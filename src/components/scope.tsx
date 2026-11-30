@@ -1,0 +1,132 @@
+import { useState } from "react";
+import { LINES, type LineDef } from "../data/lines";
+import type { Estimate, Project } from "../lib/model";
+import { Card, NumInput } from "./controls";
+
+const SUGGEST: Record<number, { v: number; label?: string }[]> = {
+  53: [{ v: 2, label: "2 simple JML" }, { v: 5, label: "5 full JML" }, { v: 9, label: "9 multi-type" }],
+  54: [{ v: 1 }],
+  59: [{ v: 4, label: "4 (teach to fish)" }],
+  62: [{ v: 5, label: "5 (teach to fish)" }],
+  63: [{ v: 1 }],
+  87: [{ v: 0 }, { v: 1, label: "1 (3 days)" }],
+  88: [{ v: 1 }],
+  89: [{ v: 0 }, { v: 1, label: "1 (5 days)" }],
+  44: [{ v: 0 }],
+  45: [{ v: 0 }, { v: 1 }],
+  46: [{ v: 0 }, { v: 1 }],
+  49: [{ v: 0 }, { v: 1 }, { v: 2 }],
+  50: [{ v: 0 }, { v: 1 }],
+  66: [{ v: 0 }],
+  67: [{ v: 0 }],
+};
+
+const HIDDEN = new Set([8, 94, 98]);
+
+interface Props {
+  project: Project;
+  est: Estimate;
+  set: (fn: (p: Project) => Project) => void;
+}
+
+export function ScopeStep({ project, est, set }: Props) {
+  const groups: string[] = [];
+  LINES.forEach((l) => {
+    if (!groups.includes(l.group) && l.group !== "Contingency, Management") groups.push(l.group);
+  });
+  const gapRows = new Set(est.gaps.filter((g) => g.id.startsWith("row-")).map((g) => Number(g.id.slice(4))));
+  const [showAuto, setShowAuto] = useState(false);
+
+  return (
+    <>
+      <Card
+        title="Scoping details"
+        subtitle="Quantities that are not derived from your applications. Items marked Required apply because of the functionality you selected. Hours come straight from the 4.2 worksheet."
+        aside={
+          <label className="check">
+            <input type="checkbox" checked={showAuto} onChange={(e) => setShowAuto(e.target.checked)} />
+            Show calculated lines
+          </label>
+        }
+      >
+        <p className="hint">Lines the worksheet calculates automatically from the Applications step are hidden unless you tick "Show calculated lines". You can override any of them there (for example set a base module to 0 for a Phase 2 estimate).</p>
+      </Card>
+      {groups.map((g) => {
+        const defs = LINES.filter((l) => l.group === g && !l.header && !HIDDEN.has(l.row));
+        const shown = defs.filter((l) => !l.auto || showAuto || project.overrides[l.row] !== undefined);
+        if (shown.length === 0) return null;
+        const hours = defs.reduce((s, l) => s + (est.lines[l.row]?.i ?? 0), 0);
+        const open = hours > 0 || defs.some((l) => gapRows.has(l.row));
+        const title = LINES.find((l) => l.group === g && l.header)?.label ?? g;
+        return (
+          <details className="card sect" key={g} open={open}>
+            <summary>
+              <h2>{title}</h2>
+              <span className="sect-hours">{hours > 0 ? `${hours} hrs` : "-"}</span>
+              {defs.some((l) => gapRows.has(l.row)) && <span className="badge">Answer needed</span>}
+            </summary>
+            <div className="lines">
+              {shown.map((l) => (
+                <LineRow key={l.row} def={l} project={project} est={est} set={set} required={gapRows.has(l.row)} />
+              ))}
+            </div>
+          </details>
+        );
+      })}
+    </>
+  );
+}
+
+function LineRow({ def, project, est, set, required }: { def: LineDef; project: Project; est: Estimate; set: Props["set"]; required: boolean }) {
+  const res = est.lines[def.row];
+  const overridden = project.overrides[def.row] !== undefined;
+  const value = def.auto ? res.e : project.inputs[def.row] ?? null;
+  const setValue = (v: number | null) =>
+    set((p) => {
+      if (def.auto) {
+        const overrides = { ...p.overrides };
+        if (v === null) delete overrides[def.row];
+        else overrides[def.row] = v;
+        return { ...p, overrides };
+      }
+      return { ...p, inputs: { ...p.inputs, [def.row]: v } };
+    });
+
+  return (
+    <div className={`line ${required && value === null ? "need" : ""}`}>
+      <div className="line-main">
+        <div className="line-label">
+          <span className="line-no">{def.row}</span>
+          {def.label}
+          {def.auto && <span className="tag auto">Calculated</span>}
+          {overridden && <span className="tag ovr">Overridden</span>}
+          {required && value === null && <span className="tag req">Required</span>}
+        </div>
+        {def.guidance && (
+          <details className="guide">
+            <summary>Guidance</summary>
+            <p>{def.guidance}</p>
+            {def.link && <a href={def.link} target="_blank" rel="noreferrer">Documentation</a>}
+          </details>
+        )}
+      </div>
+      <div className="line-ctl">
+        {!def.auto && SUGGEST[def.row] && (
+          <div className="suggest">
+            {SUGGEST[def.row].map((s) => (
+              <button key={s.v} type="button" className={value === s.v ? "on" : ""} onClick={() => setValue(s.v)}>
+                {s.label ?? s.v}
+              </button>
+            ))}
+          </div>
+        )}
+        <NumInput value={value} onChange={setValue} step={def.row === 98 ? 0.01 : 1} width={96} placeholder={def.auto ? "0" : "Qty"} />
+        <span className="mult">x {res.h} hrs</span>
+        <strong className="hrs">{res.i} hrs</strong>
+        {def.auto && overridden && (
+          <button className="btn small ghost" onClick={() => setValue(null)}>Reset</button>
+        )}
+      </div>
+    </div>
+  );
+}

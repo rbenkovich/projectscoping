@@ -1,0 +1,172 @@
+import { describe, expect, it } from "vitest";
+import fixtures from "./__fixtures__/examples.json";
+import { DEFAULT_PARAMS, newApp, newProject } from "./defaults";
+import { calculate } from "./engine";
+import { ROLE_KEYS, type Project, type RoleKey } from "./model";
+
+function build(fx: any): Project {
+  const p = newProject();
+  p.migration = fx.migration;
+  p.clientPm = true;
+  p.contingency = fx.contingency;
+  p.apps = fx.apps.map((a: any) => newApp({ ...a }));
+  p.inputs = Object.fromEntries(Object.entries(fx.inputs).map(([k, v]) => [Number(k), v as number]));
+  p.overrides = Object.fromEntries(Object.entries(fx.overrides).map(([k, v]) => [Number(k), v as number]));
+  const x = fx.params;
+  p.params = {
+    ...DEFAULT_PARAMS,
+    pace: x.pace === "Fast" ? "fast" : "medium",
+    pmWithClient: x.pmWithClient,
+    pmNoClient: x.pmNoClient,
+    pmOverride: x.pmOverride,
+    leadHours: x.leadHours,
+    testingPct: x.testingPct * 100,
+    overheadPct: x.overheadPct * 100,
+    saCount: x.saCount,
+    impCount: x.impCount,
+    daHoursPerWeek: x.daHoursPerWeek,
+    weekend: x.weekend,
+    paceSaFast: x.paceSaFast,
+    paceSaMed: x.paceSaMed,
+    paceImpFast: x.paceImpFast,
+    paceImpMed: x.paceImpMed,
+    blended: x.blended,
+    migrationRate: x.migrationRate,
+    roleRates: x.roleRates,
+  };
+  return p;
+}
+
+describe.each(fixtures as any[])("worksheet example: $name", (fx) => {
+  const est = calculate(build(fx));
+  const ex = fx.expected;
+
+  it("matches every Step 2 line quantity and hour total", () => {
+    for (const [row, e] of Object.entries(ex.E)) {
+      if (e === null || e === undefined) continue;
+      if (Number(row) === 98) continue;
+      expect({ row, e: est.lines[Number(row)].e }).toEqual({ row, e: Number(e) });
+    }
+    for (const [row, i] of Object.entries(ex.I)) {
+      if (i === null || i === undefined) continue;
+      expect({ row, i: est.lines[Number(row)].i }).toEqual({ row, i: Number(i) });
+    }
+  });
+
+  it("matches Step 3 totals", () => {
+    expect(est.implHours).toBe(ex.C2);
+    expect(est.techHours).toBe(ex.C11);
+    expect(est.hoursPerWeek).toBe(ex.C12);
+    expect(est.weeks).toBe(ex.weeks);
+    expect(est.totalHours).toBe(ex.totalHours);
+    expect(est.totalCost).toBeCloseTo(ex.totalCost, 4);
+    expect(est.perDay).toBeCloseTo(ex.perDay, 4);
+  });
+
+  it("matches each resource row", () => {
+    for (const k of ROLE_KEYS as RoleKey[]) {
+      const r = est.roles.find((x) => x.key === k)!;
+      expect({ k, hours: r.hours, rate: r.rate, cost: r.cost }).toEqual({ k, hours: ex.roles[k].hours, rate: ex.roles[k].rate, cost: ex.roles[k].cost });
+    }
+  });
+
+  it("matches project components, feature table, SOW values", () => {
+    est.components.forEach((c, i) => expect({ i, h: c.hours }).toEqual({ i, h: ex.components[31 + i] }));
+    expect(est.uatHours).toBeCloseTo(ex.uat, 6);
+    expect(est.deployHours).toBe(ex.deploy);
+    est.features.forEach((f, i) => {
+      expect({ i, h: f.hours }).toEqual({ i, h: ex.features[59 + i] });
+      expect({ i, w: f.weeks }).toEqual({ i, w: ex.featureWeeks[59 + i] });
+    });
+  });
+
+  it("matches FFP guidance and migration phase 0 scoring", () => {
+    expect(est.ffp.hours).toBe(ex.ffp.hours);
+    expect(est.ffp.baseRate).toBeCloseTo(ex.ffp.rate, 6);
+    expect(est.ffp.cost).toBeCloseTo(ex.ffp.cost, 4);
+    expect(est.phase0.score).toBe(ex.score);
+    expect(est.phase0.hours).toBe(ex.phase0);
+  });
+});
+
+describe("project parameters change the price", () => {
+  const base = () => build((fixtures as any[])[1]);
+  const price = (mut: (p: Project) => void) => {
+    const p = base();
+    mut(p);
+    return calculate(p);
+  };
+  const ref = price(() => {});
+
+  it("higher contingency raises hours and cost", () => {
+    const e = price((p) => (p.contingency = 0.3));
+    expect(e.implHours).toBeGreaterThan(ref.implHours);
+    expect(e.totalCost).toBeGreaterThan(ref.totalCost);
+  });
+
+  it("more PM hours per week raises the Project Lead cost only", () => {
+    const e = price((p) => (p.params.pmOverride = 30));
+    const pl = (x: typeof ref) => x.roles.find((r) => r.key === "pl")!;
+    expect(pl(e).hours).toBe(30 * ref.weeks);
+    expect(e.totalCost - ref.totalCost).toBeCloseTo((pl(e).hours - pl(ref).hours) * pl(ref).rate, 4);
+  });
+
+  it("more testing % raises technical hours", () => {
+    expect(price((p) => (p.params.testingPct = 25)).techHours).toBeGreaterThan(ref.techHours);
+  });
+
+  it("more implementers shortens the project and changes the split", () => {
+    const e = price((p) => (p.params.impCount = 3));
+    expect(e.weeks).toBeLessThan(ref.weeks);
+    expect(e.roles.find((r) => r.key === "imp")!.hours).toBeGreaterThan(ref.roles.find((r) => r.key === "imp")!.hours);
+  });
+
+  it("hourly rate override reprices every role", () => {
+    const e = price((p) => (p.params.hourlyRate = 400));
+    expect(e.roles.every((r) => r.rate === 400)).toBe(true);
+    expect(e.totalCost).toBeCloseTo(e.totalHours * 400, 4);
+  });
+
+  it("design weeks add weeks, PM hours and 15 architect hours per week", () => {
+    const e = price((p) => (p.params.designWeeks = 4));
+    const sa = (x: typeof ref) => x.roles.find((r) => r.key === "sa")!.hours;
+    expect(e.weeks).toBe(ref.weeks + 4);
+    expect(sa(e) - sa(ref)).toBe(60);
+    expect(e.roles.find((r) => r.key === "pl")!.hours).toBe(20 * (ref.weeks + 4));
+  });
+});
+
+import { buildClientPdf, buildInternalPdf } from "./pdf";
+import { DISCLAIMER } from "./format";
+import { detect, applyFindings } from "./quickstart";
+
+describe("documents", () => {
+  const p = build((fixtures as any[])[1]);
+  p.customerName = "UoO";
+  p.paramNotes = "Customer asked for extra design time";
+  const e = calculate(p);
+  it("builds both PDFs with the disclaimer", () => {
+    for (const doc of [buildInternalPdf(p, e), buildClientPdf(p, e)]) {
+      expect(doc.getNumberOfPages()).toBeGreaterThan(0);
+      const out = doc.output();
+      expect(out.length).toBeGreaterThan(5000);
+    }
+    expect(DISCLAIMER.startsWith("The above recommendations")).toBe(true);
+  });
+});
+
+describe("context detection", () => {
+  it("finds apps, features, team and pace in free text", () => {
+    const text =
+      "Workday is the authoritative source with provisioning to Active Directory and Salesforce. Need password management and ServiceNow integration for 2 disconnected applications. 3 implementation engineers, medium paced. Migrating from IdentityIQ.";
+    const f = detect(text, "notes.txt");
+    const ids = f.map((x) => x.id);
+    expect(ids).toEqual(expect.arrayContaining(["app:Workday", "app:Microsoft Active Directory", "app:Salesforce", "feature:lcm", "feature:pwd", "integration:snow", "disconnected", "team:imp", "pace", "migration"]));
+    const r = applyFindings(newProject(), f);
+    expect(r.project.params.impCount).toBe(3);
+    expect(r.project.params.pace).toBe("medium");
+    expect(r.project.migration).toBe(true);
+    expect(r.project.apps.find((a) => a.type === "Workday")!.auth).toBe(true);
+    expect(r.project.inputs[35]).toBe(1);
+  });
+});

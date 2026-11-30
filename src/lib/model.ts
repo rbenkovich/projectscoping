@@ -1,0 +1,152 @@
+export type WriteType = "NA" | "Auto" | "Manual" | "Ticketing";
+export type Pace = "fast" | "medium";
+
+export const WRITE_TYPES: { value: WriteType; label: string; help: string }[] = [
+  { value: "NA", label: "NA", help: "Not used in any provisioning" },
+  { value: "Auto", label: "Auto", help: "OOTB or configured connector that writes back automatically" },
+  { value: "Manual", label: "Manual", help: "Creates tasks for admins to complete provisioning manually" },
+  { value: "Ticketing", label: "Ticketing", help: "Calls out to an integration (e.g. ServiceNow) to handle provisioning" },
+];
+
+export interface AppLine {
+  id: string;
+  qty: number;
+  name: string;
+  type: string;
+  write: WriteType;
+  auth: boolean;
+  certs: boolean;
+  pwd: boolean;
+  lcm: boolean;
+  ar: boolean;
+  sod: boolean;
+  preImpl: boolean;
+  prevWS: boolean;
+  authSource: boolean;
+  blankLookup?: boolean;
+}
+
+export type RoleKey = "lead" | "pl" | "sa" | "asa" | "imp";
+export const ROLE_KEYS: RoleKey[] = ["lead", "pl", "sa", "asa", "imp"];
+export const ROLE_NAMES: Record<RoleKey, string> = {
+  lead: "Leadership Oversight",
+  pl: "Project Lead",
+  sa: "Solution Architect",
+  asa: "Additional Architect Hours (large projects)",
+  imp: "Implementer",
+};
+export const ROLE_SKU: Record<RoleKey, string> = {
+  lead: "PS-PROJ LD HR",
+  pl: "PS-PROJ LD HR",
+  sa: "PS-SOL ARCH HR",
+  asa: "PS-SOL ARCH HR",
+  imp: "PS-IMP ENG HR",
+};
+
+export interface Params {
+  pace: Pace | null;
+  pmWithClient: number;
+  pmNoClient: number;
+  pmOverride: number | null;
+  leadHours: number;
+  testingPct: number;
+  overheadPct: number;
+  saCount: number;
+  impCount: number;
+  extraPmWeeks: number;
+  daHoursPerWeek: number;
+  weekend: boolean;
+  onsiteKickoff: boolean;
+  paceSaFast: number;
+  paceSaMed: number;
+  paceImpFast: number;
+  paceImpMed: number;
+  blended: number;
+  migrationRate: number;
+  roleRates: Partial<Record<RoleKey, number>>;
+  rateLocation: string | null;
+  currency: string;
+  ffpUplift: number;
+  designWeeks: number;
+  designSaHoursPerWeek: number;
+  hourlyRate: number | null;
+}
+
+export interface Project {
+  customerName: string;
+  projectName: string;
+  preparedBy: string;
+  legacySystem: string;
+  extraAssumptions: string;
+  migration: boolean | null;
+  clientPm: boolean | null;
+  apps: AppLine[];
+  inputs: Record<number, number | null>;
+  overrides: Record<number, number>;
+  contingency: number | null;
+  paramNotes: string;
+  params: Params;
+}
+
+export interface Gap {
+  id: string;
+  step: "basics" | "apps" | "scope" | "delivery";
+  text: string;
+}
+
+export interface Warning {
+  id: string;
+  level: "warn" | "info";
+  text: string;
+}
+
+export interface LineResult {
+  row: number;
+  e: number;
+  h: number;
+  i: number;
+  auto: boolean;
+  overridden: boolean;
+}
+
+export interface RoleResult {
+  key: RoleKey;
+  name: string;
+  sku: string;
+  count: number | string;
+  perWeek: number;
+  weeks: number;
+  hours: number;
+  rate: number;
+  cost: number;
+  implementerHours?: number;
+}
+
+export interface Estimate {
+  ready: boolean;
+  gaps: Gap[];
+  warnings: Warning[];
+  lines: Record<number, LineResult>;
+  implHours: number;
+  techHours: number;
+  testingHours: number;
+  overheadHours: number;
+  hoursPerWeek: number;
+  weeks: number;
+  roles: RoleResult[];
+  weekendCost: number;
+  totalHours: number;
+  totalCost: number;
+  perDay: number;
+  currency: string;
+  uatHours: number;
+  deployHours: number;
+  components: { label: string; hours: number; weeks: number | null }[];
+  features: { label: string; requirements: number; solution: number; config: number; unitTest: number; hours: number; weeks: number }[];
+  sourcesSummary: { label: string; count: number; avgHours: number }[];
+  expenses: number;
+  ffp: { uplift: number; weeks: number; pmHours: number; hours: number; baseRate: number; upliftRate: number; dailyRate: number; cost: number };
+  phase0: { score: number; hours: number | "NA"; advisory: string };
+  licensed: string[];
+  vaMaybe: string[];
+}

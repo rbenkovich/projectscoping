@@ -1,0 +1,399 @@
+import { CONNECTORS, type Connector } from "../data/connectors";
+import { LINES } from "../data/lines";
+import { LOCATION_RATES } from "../data/ratecard";
+import { DEFAULT_CONTINGENCY } from "./defaults";
+import {
+  ROLE_KEYS,
+  ROLE_NAMES,
+  ROLE_SKU,
+  type AppLine,
+  type Estimate,
+  type Gap,
+  type LineResult,
+  type Project,
+  type RoleKey,
+  type RoleResult,
+  type Warning,
+} from "./model";
+
+export const CONNECTOR_MAP = new Map<string, Connector>(CONNECTORS.map((c) => [c.name, c]));
+export const MAX_APP_LINES = 52;
+
+/** Excel ROUNDUP(x, 0) for non-negative values, tolerant of binary floating point noise. */
+export const roundUp = (x: number) => Math.ceil(x - 1e-9) || 0;
+
+interface Row {
+  app: AppLine;
+  qty: number;
+  c: Connector | undefined;
+  s: number | "";
+  p: number | "";
+  cc: number | "";
+  w: number | "";
+  l: number | "";
+  a: number | "";
+}
+
+function toRows(apps: AppLine[]): Row[] {
+  return apps
+    .filter((a) => a.qty > 0)
+    .map((app) => {
+      const c = CONNECTOR_MAP.get(app.type);
+      const ok = !!c && !app.blankLookup;
+      return {
+        app,
+        qty: app.qty,
+        c,
+        s: ok ? c!.s : "",
+        p: ok ? c!.p : "",
+        cc: ok ? c!.c : "",
+        w: ok ? c!.w : "",
+        l: ok ? c!.l : "",
+        a: ok ? c!.a : "",
+      };
+    });
+}
+
+const AUTO_ROWS = new Set(LINES.filter((l) => l.auto).map((l) => l.row));
+
+export function calculate(project: Project): Estimate {
+  const rows = toRows(project.apps);
+  const sumQty = (pred: (r: Row) => boolean) => rows.filter(pred).reduce((s, r) => s + r.qty, 0);
+  const count = (pred: (r: Row) => boolean) => rows.filter(pred).length;
+  const migration = project.migration === true;
+  const P = project.params;
+
+  const auto: Record<number, number> = {};
+  const A = (r: Row) => r.app;
+
+  auto[10] = rows.some((r) => r.app.type === "Delimited File/Flat File Generic" || r.app.type === "Read Only WS/Flat File") ? 1 : 0;
+  auto[11] = sumQty((r) => A(r).auth && (r.s === 1 || r.s === 2) && !A(r).preImpl);
+  auto[12] = sumQty((r) => A(r).auth && r.s === 3 && A(r).prevWS && !A(r).preImpl);
+  auto[13] = sumQty((r) => A(r).auth && r.s === 3 && !A(r).prevWS && !A(r).preImpl);
+  auto[14] = sumQty((r) => A(r).type === "NELM" && !A(r).preImpl);
+  auto[15] = sumQty((r) => !A(r).auth && r.s === 1 && !A(r).preImpl);
+  auto[16] = sumQty((r) => !A(r).auth && r.s === 2 && !A(r).preImpl);
+  auto[17] = sumQty((r) => !A(r).auth && r.s === 3 && !A(r).prevWS && !A(r).preImpl);
+  auto[18] = sumQty((r) => !A(r).auth && r.s === 3 && A(r).prevWS && !A(r).preImpl);
+  auto[19] = count((r) => r.s === 4 && !A(r).preImpl);
+  auto[20] = auto[19] > 0 ? roundUp(sumQty((r) => r.s === 4 && !A(r).preImpl) / 250) - 1 : 0;
+  auto[22] = sumQty((r) => A(r).type === "Custom" && !A(r).preImpl);
+
+  const genericProv = (prevWS: boolean) => {
+    const L = (r: Row) => A(r).prevWS === prevWS;
+    return {
+      pwd: sumQty((r) => A(r).write === "Auto" && r.p === 2 && L(r) && A(r).pwd),
+      cert: sumQty((r) => A(r).write === "Auto" && r.p === 2 && A(r).certs && !A(r).lcm && !A(r).ar && L(r)),
+      full:
+        sumQty((r) => A(r).write === "Auto" && r.p === 2 && A(r).lcm && L(r)) +
+        sumQty((r) => A(r).write === "Auto" && r.p === 2 && !A(r).lcm && A(r).ar && L(r)),
+    };
+  };
+  const g0 = genericProv(false);
+  const g1 = genericProv(true);
+  auto[24] = g0.pwd;
+  auto[25] = g0.cert;
+  auto[26] = g0.full;
+  auto[27] = g1.pwd;
+  auto[28] = g1.cert;
+  auto[29] = g1.full;
+  auto[30] = sumQty((r) => A(r).write === "Auto" && A(r).type === "Custom" && A(r).pwd);
+  auto[31] = sumQty((r) => A(r).write === "Auto" && A(r).type === "Custom" && A(r).certs && !A(r).lcm && !A(r).ar);
+  auto[32] =
+    sumQty((r) => A(r).write === "Auto" && A(r).type === "Custom" && A(r).lcm) +
+    sumQty((r) => A(r).write === "Auto" && A(r).type === "Custom" && !A(r).lcm && A(r).ar);
+  auto[33] = sumQty((r) => A(r).write === "Ticketing" && A(r).certs && !A(r).lcm && !A(r).ar);
+  auto[34] =
+    sumQty((r) => A(r).write === "Ticketing" && A(r).lcm) +
+    sumQty((r) => A(r).write === "Ticketing" && !A(r).lcm && A(r).ar);
+
+  auto[39] = rows.some((r) => A(r).pwd) ? 1 : 0;
+  auto[40] = sumQty((r) => A(r).pwd && r.w === 1);
+  auto[41] = sumQty((r) => A(r).pwd && r.w === 2);
+  auto[42] = sumQty((r) => A(r).pwd && r.w === 3);
+  auto[43] = count((r) => A(r).pwd && r.w === 4);
+  auto[48] = rows.some((r) => A(r).certs) ? 1 : 0;
+  auto[52] = rows.some((r) => A(r).lcm) ? 1 : 0;
+  const lcmTier = (n: number) => sumQty((r) => A(r).lcm && r.l === n) + sumQty((r) => !A(r).lcm && A(r).ar && r.l === n);
+  auto[55] = lcmTier(1);
+  auto[56] = lcmTier(2);
+  auto[57] = lcmTier(3);
+  auto[58] = count((r) => A(r).lcm && r.l === 4) + count((r) => !A(r).lcm && A(r).ar && r.l === 4);
+  auto[61] = rows.some((r) => A(r).ar) ? 1 : 0;
+  auto[65] = rows.some((r) => A(r).sod) ? 1 : 0;
+
+  const lines: Record<number, LineResult> = {};
+  let impl = 0;
+  for (const def of LINES) {
+    if (def.header) continue;
+    if (def.row === 98) continue;
+    let e: number;
+    let overridden = false;
+    if (def.row === 8) e = migration ? 1 : 0;
+    else if (def.row === 94) e = project.clientPm === false ? 1 : 0;
+    else if (AUTO_ROWS.has(def.row)) {
+      e = auto[def.row] ?? 0;
+      if (project.overrides[def.row] !== undefined) {
+        e = project.overrides[def.row];
+        overridden = true;
+      }
+    } else e = project.inputs[def.row] ?? 0;
+    const h = migration ? def.g : def.f;
+    const i = e * h;
+    lines[def.row] = { row: def.row, e, h, i, auto: AUTO_ROWS.has(def.row), overridden };
+    impl += i;
+  }
+  const contingencyPct = project.contingency ?? DEFAULT_CONTINGENCY;
+  const contingencyHours = roundUp(impl * contingencyPct);
+  lines[98] = { row: 98, e: contingencyPct, h: 0, i: contingencyHours, auto: false, overridden: false };
+  const implHours = impl + contingencyHours;
+
+  const sumI = (a: number, b: number) => {
+    let s = 0;
+    for (let r = a; r <= b; r++) s += lines[r]?.i ?? 0;
+    return s;
+  };
+
+  const testingHours = roundUp((implHours * P.testingPct) / 100);
+  const overheadHours = roundUp((implHours * P.overheadPct) / 100);
+  const techHours = implHours + testingHours + overheadHours;
+
+  const fast = P.pace === "fast";
+  const saPerWeek = fast ? P.paceSaFast : P.paceSaMed;
+  const impPerWeek = fast ? P.paceImpFast : P.paceImpMed;
+  const hoursPerWeek = saPerWeek * P.saCount + impPerWeek * P.impCount;
+  const baseWeeks = hoursPerWeek > 0 ? roundUp(techHours / hoursPerWeek) : 0;
+  const designWeeks = Math.max(0, P.designWeeks || 0);
+  const weeks = baseWeeks + P.extraPmWeeks + designWeeks;
+
+  const clientPm = project.clientPm !== false;
+  const pmPerWeek = P.pmOverride ?? (clientPm ? P.pmWithClient : P.pmNoClient);
+
+  const locRate = P.rateLocation ? LOCATION_RATES.find((l) => l.location === P.rateLocation) : undefined;
+  const defaultRate = (k: RoleKey): number => {
+    if (locRate) {
+      return { lead: locRate.leadership, pl: locRate.projectLead, sa: locRate.architect, asa: locRate.architect, imp: locRate.implementer }[k];
+    }
+    return migration ? P.migrationRate : P.blended;
+  };
+  const rateFor = (k: RoleKey) => P.roleRates[k] ?? P.hourlyRate ?? defaultRate(k);
+  const currency = locRate ? locRate.currency : P.currency;
+
+  const denom = P.saCount + 2 * P.impCount;
+  const saImpl = denom > 0 ? roundUp(techHours * (P.saCount / denom)) : 0;
+  const impImpl = denom > 0 ? roundUp(techHours * ((2 * P.impCount) / denom)) : 0;
+  const designSaHours = designWeeks * P.designSaHoursPerWeek;
+  const addArchHours = weeks > 12 ? weeks * P.daHoursPerWeek : 0;
+
+  const mk = (key: RoleKey, count: number | string, perWeek: number, wk: number, hours: number, impHrs?: number): RoleResult => {
+    const rate = rateFor(key);
+    return { key, name: ROLE_NAMES[key], sku: ROLE_SKU[key], count, perWeek, weeks: wk, hours, rate, cost: hours * rate, implementerHours: impHrs };
+  };
+  const roles: RoleResult[] = [
+    mk("lead", "NA", P.leadHours, weeks, roundUp(P.leadHours * weeks)),
+    mk("pl", 1, pmPerWeek, weeks, roundUp(pmPerWeek * weeks)),
+    mk("sa", P.saCount, saPerWeek, weeks, saImpl + designSaHours, saImpl + designSaHours),
+    mk("asa", addArchHours === 0 ? 0 : 1, 0, 0, addArchHours, addArchHours),
+    mk("imp", P.impCount, impPerWeek, weeks, impImpl, impImpl),
+  ];
+  const weekendCost = P.weekend ? 7500 : 0;
+  const totalHours = roles.reduce((s, r) => s + r.hours, 0);
+  const totalCost = roles.reduce((s, r) => s + r.cost, 0) + weekendCost;
+  const perDay = totalCost > 0 && totalHours > 0 ? ((totalCost - weekendCost) / totalHours) * 8 : 0;
+  const projectWeeks = Math.max(...roles.map((r) => r.weeks));
+
+  const perWk = hoursPerWeek || 1;
+  const wks = (h: number) => roundUp(h / perWk);
+  const compRows: { label: string; hours: number; weeks: number | null }[] = [
+    { label: "Connect - Foundation", hours: sumI(8, 22), weeks: null },
+    { label: "Configure - Functional", hours: sumI(24, 85), weeks: null },
+    { label: "UAT Testing", hours: testingHours, weeks: null },
+    { label: "Deployments", hours: sumI(87, 89), weeks: null },
+    { label: "Other", hours: sumI(91, 96), weeks: null },
+    { label: "Contingency", hours: lines[98].i, weeks: null },
+    ...(designSaHours > 0 ? [{ label: `Design weeks (${designWeeks} wk architect time)`, hours: designSaHours, weeks: -1 }] : []),
+    { label: "Additional Governance Oversight", hours: addArchHours, weeks: -1 },
+    { label: "Technical Administrative Overhead", hours: overheadHours, weeks: -1 },
+    { label: "Project Lead / Leadership Oversight", hours: roles[0].hours + roles[1].hours, weeks: -1 },
+  ];
+  const components = compRows.map((c) => ({ ...c, weeks: c.weeks === -1 ? null : wks(c.hours) }));
+
+  const perWkFeat = saPerWeek + impPerWeek || 1;
+  const featRanges: [string, number, number][] = [
+    ["Product Installation", 8, 9],
+    ["Source Onboarding (foundation and advanced configuration)", 10, 37],
+    ["Password Management", 39, 46],
+    ["Access Certifications", 48, 50],
+    ["Provisioning", 52, 59],
+    ["Access Request", 61, 63],
+    ["SOD", 65, 67],
+    ["Advanced Integrations", 69, 76],
+    ["Extensibility", 78, 85],
+  ];
+  const features = featRanges.map(([label, a, b]) => {
+    const hours = sumI(a, b);
+    return { label, hours, requirements: 0.15 * hours, solution: 0.15 * hours, config: 0.5 * hours, unitTest: 0.2 * hours, weeks: roundUp(hours / perWkFeat) };
+  });
+  const ft = features.reduce((s, f) => s + f.hours, 0);
+  features.push({ label: "Total", hours: ft, requirements: 0.15 * ft, solution: 0.15 * ft, config: 0.5 * ft, unitTest: 0.2 * ft, weeks: roundUp(ft / perWkFeat) });
+
+  const srcLine = (label: string, rowsIn: number[]) => {
+    const n = rowsIn.reduce((s, r) => s + lines[r].e, 0);
+    const h = rowsIn.reduce((s, r) => s + lines[r].i, 0);
+    return { label, count: n, avgHours: n ? h / n : 0 };
+  };
+  const sourcesSummary = [
+    srcLine("Authoritative Sources", [11, 12, 13, 14]),
+    srcLine("Low Complexity Sources", [15]),
+    srcLine("Medium Complexity Sources", [16]),
+    srcLine("High Complexity Sources", [17]),
+    srcLine("Pre-built High Complexity Sources", [18]),
+    { label: "Multi-Host Sources", count: lines[19].e + lines[20].e, avgHours: lines[19].e + lines[20].e ? 1 : 0 },
+    srcLine("Custom Sources", [22]),
+  ];
+  const sc = sourcesSummary.reduce((s, r) => s + r.count, 0);
+  const sh = sumI(11, 20) + lines[22].i;
+  sourcesSummary.push({ label: "Total", count: sc, avgHours: sc ? sh / sc : 0 });
+
+  const kickoffPeople = 1 + P.saCount + (addArchHours > 0 ? 1 : 0);
+  const expenses = P.onsiteKickoff ? 1800 * kickoffPeople : 0;
+
+  const ffpPm = projectWeeks * 40;
+  const ffpHours = roles[0].hours + roles[2].hours + roles[3].hours + roles[4].hours + ffpPm;
+  const ffpBase = roles.reduce((s, r) => s + r.rate, 0) / roles.length;
+  const ffpRate = ffpBase * (1 + P.ffpUplift / 100);
+  const ffp = {
+    uplift: P.ffpUplift,
+    weeks: projectWeeks,
+    pmHours: ffpPm,
+    hours: ffpHours,
+    baseRate: ffpBase,
+    upliftRate: ffpRate,
+    dailyRate: ffpRate * 8,
+    cost: ffpRate * ffpHours,
+  };
+
+  let score = 0;
+  for (const r of rows) {
+    if (r.app.blankLookup) continue;
+    const m = r.c?.mig ?? null;
+    if (m === 1 || m === 2) score += m;
+    else if (m === 3) score += roundUp(r.qty / 250);
+    else if (m === 4) score += roundUp(r.qty / 100);
+    else if (m === 5) score += roundUp(r.qty / 25);
+    else if (m === 6) score += roundUp(r.qty / 10);
+    else if (m === 7) score += 50;
+  }
+  const phase0 = {
+    score,
+    hours: (score < 10 ? 120 : score < 200 ? 240 : score < 1000 ? 400 : "NA") as number | "NA",
+    advisory: score < 200 ? "Advisory Small" : score < 1000 ? "Advisory Medium" : "Advisory Large",
+  };
+
+  const licensed = Array.from(new Set(rows.filter((r) => r.c?.lic).map((r) => r.app.type)));
+  const vaMaybe = Array.from(new Set(rows.filter((r) => r.c?.va).map((r) => r.app.type)));
+
+  const { gaps, warnings } = review(project, rows, lines, { weeks: projectWeeks, pmPerWeek, clientPm });
+
+  return {
+    ready: gaps.length === 0,
+    gaps,
+    warnings,
+    lines,
+    implHours,
+    techHours,
+    testingHours,
+    overheadHours,
+    hoursPerWeek,
+    weeks: projectWeeks,
+    roles,
+    weekendCost,
+    totalHours,
+    totalCost,
+    perDay,
+    currency,
+    uatHours: (P.testingPct / 100) * implHours,
+    deployHours: roundUp(sumI(87, 89)),
+    components,
+    features,
+    sourcesSummary,
+    expenses,
+    ffp,
+    phase0,
+    licensed,
+    vaMaybe,
+  };
+}
+
+function review(
+  p: Project,
+  rows: Row[],
+  lines: Record<number, LineResult>,
+  ctx: { weeks: number; pmPerWeek: number; clientPm: boolean },
+): { gaps: Gap[]; warnings: Warning[] } {
+  const gaps: Gap[] = [];
+  const warnings: Warning[] = [];
+  const gap = (id: string, step: Gap["step"], text: string) => gaps.push({ id, step, text });
+  const warn = (id: string, level: Warning["level"], text: string) => warnings.push({ id, level, text });
+
+  if (p.migration === null) gap("migration", "basics", "Is this an IIQ to IDN SaaS upgrade / migration project?");
+  if (p.clientPm === null) gap("clientpm", "basics", "Will the customer provide a project manager?");
+  if (p.params.pace === null) gap("pace", "basics", "What project pace should be assumed (Fast or Medium)?");
+  if (p.apps.filter((a) => a.qty > 0).length === 0) gap("apps", "apps", "Add at least one application or system with a quantity above 0.");
+  if (p.apps.length > MAX_APP_LINES) gap("apps-max", "apps", `The worksheet supports up to ${MAX_APP_LINES} application lines. Combine patterned apps into quantities.`);
+  p.apps.forEach((a, i) => {
+    if (a.qty <= 0) return;
+    const label = a.name.trim() || `Line ${i + 1}`;
+    if (!a.type || !CONNECTOR_MAP.has(a.type)) gap(`app-${a.id}-type`, "apps", `${label}: choose a connector type.`);
+    else if ((a.pwd || a.lcm || a.ar) && a.write === "NA")
+      warn(`app-${a.id}-write`, "warn", `${label}: Password Mgmt / LCM / Access Request is selected but Write Type is NA, so no provisioning hours are counted. Choose Auto, Manual or Ticketing if it provisions.`);
+  });
+
+  const E = (r: number) => lines[r]?.e ?? 0;
+  const need = (row: number, text: string) => {
+    if (p.inputs[row] === undefined || p.inputs[row] === null) gap(`row-${row}`, "scope", text);
+  };
+  if (E(52) > 0) {
+    need(53, "Lifecycle Management: how many lifecycle events (business processes) are in scope?");
+    need(54, "Lifecycle Management: how many identity attribute mapping sets (default is usually 1)?");
+    need(59, 'Lifecycle Management: how many birthright roles (4 recommended - "teach to fish")?');
+  }
+  if (E(61) > 0) {
+    need(62, "Access Request: how many requestable items (apps and roles; 5 recommended)?");
+    need(63, "Access Request: how many access request workshops (1 recommended)?");
+  }
+  if (E(48) > 0) {
+    need(49, "Certifications: how many manager / source owner / search certification configurations (0 if none)?");
+    need(50, "Certifications: is a data visibility / uncorrelated accounts session needed (0 or 1)?");
+  }
+  if (E(39) > 0) {
+    need(44, "Password Mgmt: how many sources are involved in password synchronization (0 if none)?");
+    need(45, "Password Mgmt: include Password Interceptor configuration (0 or 1)?");
+    need(46, "Password Mgmt: include DPR configuration (0 or 1)?");
+  }
+  if (E(65) > 0) {
+    need(66, "SOD: how many detective policy types are in scope (0 if none)?");
+    need(67, "SOD: how many preventive access request policy types are in scope (0 if none)?");
+  }
+  need(87, "Deployments: is soft go-live support included (0 or 1)?");
+  need(88, "Deployments: how many planned go-live releases (1 recommended)?");
+  need(89, "Deployments: is post go-live / hypercare support included (0 or 1)?");
+
+  if ((p.contingency ?? DEFAULT_CONTINGENCY) < 0.2)
+    warn("contingency", "warn", "Contingency below 20% requires Director level approval.");
+  if (!ctx.clientPm && ctx.pmPerWeek < 20)
+    warn("pm", "warn", "With no customer PM, Project Lead time below 20 hrs/week requires Director approval (minimum 50% for oversight).");
+  if (p.migration === true && (p.params.hourlyRate ?? p.params.migrationRate) !== 225 && !p.params.rateLocation)
+    warn("migrationrate", "warn", "The migration blended rate should always be 225 unless otherwise approved.");
+  if (ctx.weeks > 26)
+    warn("duration", "warn", "Duration exceeds ~6 months. Guidance is under 6 months per phase; add resources or split into phases.");
+  if (ctx.weeks > 12) warn("da", "info", "Project is over 12 weeks, so additional Solution Architect governance hours are included.");
+  const certs = rows.some((r) => r.app.certs);
+  void certs;
+  return { gaps, warnings };
+}
+
+export function appComplexity(a: AppLine) {
+  const c = CONNECTOR_MAP.get(a.type);
+  return c ? { source: c.s, prov: c.p, cert: c.c, pwd: c.w, lcm: c.l, ar: c.a, lic: c.lic, va: c.va } : null;
+}
