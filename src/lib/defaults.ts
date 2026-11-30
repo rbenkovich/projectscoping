@@ -55,6 +55,10 @@ export function newApp(p: Partial<AppLine> = {}): AppLine {
 
 export function newProject(): Project {
   return {
+    title: "",
+    website: "",
+    logo: null,
+    brandColor: null,
     customerName: "",
     projectName: "",
     preparedBy: "",

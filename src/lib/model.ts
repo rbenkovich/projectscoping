@@ -73,6 +73,10 @@ export interface Params {
 }
 
 export interface Project {
+  title: string;
+  website: string;
+  logo: string | null;
+  brandColor: string | null;
   customerName: string;
   projectName: string;
   preparedBy: string;
