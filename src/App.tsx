@@ -257,7 +257,7 @@ export default function App() {
           </div>
           <div className="layout">
             <main className="content">
-              <ParamsPanel project={project} est={est} set={set} />
+              {step !== "context" && <ParamsPanel project={project} est={est} set={set} />}
               {step === "context" && (
                 <ContextStep
                   project={project}
@@ -272,6 +272,7 @@ export default function App() {
                   setApplyNotes={setApplyNotes}
                 />
               )}
+              {step === "context" && <ParamsPanel project={project} est={est} set={set} />}
               {step === "basics" && <BasicsStep project={project} est={est} set={set} />}
               {step === "apps" && <AppsStep project={project} set={set} />}
               {step === "scope" && <ScopeStep project={project} est={est} set={set} />}
