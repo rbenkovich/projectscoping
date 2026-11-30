@@ -5,11 +5,11 @@ import { ContextStep, type ContextDoc } from "./components/context";
 import { DeliveryStep } from "./components/delivery";
 import { LibraryView } from "./components/library";
 import { ParamsPanel } from "./components/params";
-import { Disclaimer, ReviewStep } from "./components/review";
+import { ReviewStep } from "./components/review";
 import { ScopeStep } from "./components/scope";
+import { SummaryView } from "./components/summary";
 import { newProject } from "./lib/defaults";
 import { calculate } from "./lib/engine";
-import { money, num } from "./lib/format";
 import { importWorksheet } from "./lib/import";
 import type { Project } from "./lib/model";
 
@@ -77,9 +77,6 @@ export default function App() {
       setImportNotes([`Could not read that file as an estimation worksheet: ${(e as Error).message}`]);
     }
   };
-
-  const pl = est.roles.find((r) => r.key === "pl")!;
-  const imp = est.roles.find((r) => r.key === "imp")!;
 
   return (
     <div className="shell">
@@ -156,25 +153,7 @@ export default function App() {
           </main>
 
           <aside className="summary">
-            <div className="sum-card">
-              <div className="sum-title">{est.ready ? "Estimate" : "Estimate (provisional)"}</div>
-              <div className="sum-big">{money(est.totalCost, est.currency)}</div>
-              <div className="sum-rows">
-                <div><span>Total hours</span><strong>{num(est.totalHours)}</strong></div>
-                <div><span>Duration</span><strong>{est.weeks} wks</strong></div>
-                <div><span>Implementers</span><strong>{project.params.impCount}</strong></div>
-                <div><span>PM hours / week</span><strong>{pl.perWeek}</strong></div>
-                <div><span>Implementer hrs</span><strong>{num(imp.hours)}</strong></div>
-                <div><span>Applications</span><strong>{project.apps.reduce((s, a) => s + (a.qty || 0), 0)}</strong></div>
-              </div>
-              {!est.ready ? (
-                <button className="gapbtn" onClick={() => go("review")}>{est.gaps.length} open question{est.gaps.length === 1 ? "" : "s"} - figures are provisional</button>
-              ) : (
-                <button className="btn primary full" onClick={() => go("review")}>Review and generate documents</button>
-              )}
-              {est.warnings.some((w) => w.level === "warn") && <div className="sum-warn">{est.warnings.filter((w) => w.level === "warn").length} review flag(s)</div>}
-              <Disclaimer />
-            </div>
+            <SummaryView project={project} est={est} compact onGaps={() => go("review")} />
           </aside>
         </div>
         </div>
