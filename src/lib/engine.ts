@@ -1,12 +1,13 @@
 import { CONNECTORS, type Connector } from "../data/connectors";
 import { LINES } from "../data/lines";
 import { LOCATION_RATES } from "../data/ratecard";
-import { DEFAULT_CONTINGENCY } from "./defaults";
+import { ASSUMED_LINES, DEFAULT_CONTINGENCY } from "./defaults";
 import {
   ROLE_KEYS,
   ROLE_NAMES,
   ROLE_SKU,
   type AppLine,
+  type Assumption,
   type Estimate,
   type Gap,
   type LineResult,
@@ -122,6 +123,13 @@ export function calculate(project: Project): Estimate {
   auto[61] = rows.some((r) => A(r).ar) ? 1 : 0;
   auto[65] = rows.some((r) => A(r).sod) ? 1 : 0;
 
+  const assumedQty = (row: number): number => {
+    const a = ASSUMED_LINES[row];
+    if (!project.assumeDefaults || !a || !project.apps.some((x) => x.qty > 0)) return 0;
+    if (a.trigger !== null && (project.overrides[a.trigger] ?? auto[a.trigger] ?? 0) <= 0) return 0;
+    return a.qty;
+  };
+
   const lines: Record<number, LineResult> = {};
   let impl = 0;
   for (const def of LINES) {
@@ -137,7 +145,7 @@ export function calculate(project: Project): Estimate {
         e = project.overrides[def.row];
         overridden = true;
       }
-    } else e = project.inputs[def.row] ?? 0;
+    } else e = project.inputs[def.row] ?? assumedQty(def.row);
     const h = migration ? def.g : def.f;
     const i = e * h;
     lines[def.row] = { row: def.row, e, h, i, auto: AUTO_ROWS.has(def.row), overridden };
@@ -293,11 +301,12 @@ export function calculate(project: Project): Estimate {
   const licensed = Array.from(new Set(rows.filter((r) => r.c?.lic).map((r) => r.app.type)));
   const vaMaybe = Array.from(new Set(rows.filter((r) => r.c?.va).map((r) => r.app.type)));
 
-  const { gaps, warnings } = review(project, rows, lines, { weeks: projectWeeks, pmPerWeek, clientPm });
+  const { gaps, warnings, assumptions } = review(project, rows, lines, { weeks: projectWeeks, pmPerWeek, clientPm });
 
   return {
     ready: gaps.length === 0,
     gaps,
+    assumptions,
     warnings,
     lines,
     implHours,
@@ -330,28 +339,33 @@ function review(
   rows: Row[],
   lines: Record<number, LineResult>,
   ctx: { weeks: number; pmPerWeek: number; clientPm: boolean },
-): { gaps: Gap[]; warnings: Warning[] } {
+): { gaps: Gap[]; warnings: Warning[]; assumptions: Assumption[] } {
   const gaps: Gap[] = [];
+  const assumptions: Assumption[] = [];
   const warnings: Warning[] = [];
   const gap = (id: string, step: Gap["step"], text: string) => gaps.push({ id, step, text });
   const warn = (id: string, level: Warning["level"], text: string) => warnings.push({ id, level, text });
 
-  if (p.migration === null) gap("migration", "basics", "Is this an IIQ to IDN SaaS upgrade / migration project?");
-  if (p.clientPm === null) gap("clientpm", "basics", "Will the customer provide a project manager?");
-  if (p.params.pace === null) gap("pace", "basics", "What project pace should be assumed (Fast or Medium)?");
-  if (p.apps.filter((a) => a.qty > 0).length === 0) gap("apps", "apps", "Add at least one application or system with a quantity above 0.");
-  if (p.apps.length > MAX_APP_LINES) gap("apps-max", "apps", `The worksheet supports up to ${MAX_APP_LINES} application lines. Combine patterned apps into quantities.`);
+  if (p.migration === null) gap("migration", "start", "Is this an IIQ to IDN SaaS upgrade / migration project?");
+  if (p.clientPm === null) gap("clientpm", "start", "Will the customer provide a project manager?");
+  if (p.params.pace === null) gap("pace", "start", "What project pace should be assumed (Fast or Medium)?");
+  if (p.apps.filter((a) => a.qty > 0).length === 0) gap("apps", "start", "Add at least one application or system with a quantity above 0.");
+  if (p.apps.length > MAX_APP_LINES) gap("apps-max", "start", `The worksheet supports up to ${MAX_APP_LINES} application lines. Combine patterned apps into quantities.`);
   p.apps.forEach((a, i) => {
     if (a.qty <= 0) return;
     const label = a.name.trim() || `Line ${i + 1}`;
-    if (!a.type || !CONNECTOR_MAP.has(a.type)) gap(`app-${a.id}-type`, "apps", `${label}: choose a connector type.`);
+    if (!a.type || !CONNECTOR_MAP.has(a.type)) gap(`app-${a.id}-type`, "start", `${label}: choose a connector type.`);
     else if ((a.pwd || a.lcm || a.ar) && a.write === "NA")
       warn(`app-${a.id}-write`, "warn", `${label}: Password Mgmt / LCM / Access Request is selected but Write Type is NA, so no provisioning hours are counted. Choose Auto, Manual or Ticketing if it provisions.`);
   });
 
   const E = (r: number) => lines[r]?.e ?? 0;
   const need = (row: number, text: string) => {
-    if (p.inputs[row] === undefined || p.inputs[row] === null) gap(`row-${row}`, "scope", text);
+    if (p.inputs[row] !== undefined && p.inputs[row] !== null) return;
+    const a = ASSUMED_LINES[row];
+    if (p.assumeDefaults && a) {
+      if (a.qty > 0 && p.apps.some((x) => x.qty > 0)) assumptions.push({ id: `row-${row}`, text: `${a.label}: ${a.qty} (${a.basis}).` });
+    } else gap(`row-${row}`, "refine", text);
   };
   if (E(52) > 0) {
     need(53, "Lifecycle Management: how many lifecycle events (business processes) are in scope?");
@@ -390,7 +404,13 @@ function review(
   if (ctx.weeks > 12) warn("da", "info", "Project is over 12 weeks, so additional Solution Architect governance hours are included.");
   const certs = rows.some((r) => r.app.certs);
   void certs;
-  return { gaps, warnings };
+  const P = p.params;
+  const rate = P.hourlyRate ?? (p.migration ? P.migrationRate : P.blended);
+  assumptions.push({
+    id: "team",
+    text: `Team and rates: ${P.saCount} Solution Architect, ${P.impCount} implementer, Project Lead ${ctx.pmPerWeek} hrs/week${ctx.clientPm ? " (customer provides a PM)" : ""}, ${Math.round((p.contingency ?? DEFAULT_CONTINGENCY) * 100)}% contingency, ${P.testingPct}% internal testing, ${P.overheadPct}% overhead, ${P.rateLocation ?? `${P.currency} ${rate}/hr blended rate`}.`,
+  });
+  return { gaps, warnings, assumptions };
 }
 
 export function appComplexity(a: AppLine) {

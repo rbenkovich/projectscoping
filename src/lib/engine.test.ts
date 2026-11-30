@@ -6,6 +6,7 @@ import { ROLE_KEYS, type Project, type RoleKey } from "./model";
 
 function build(fx: any): Project {
   const p = newProject();
+  p.assumeDefaults = false;
   p.migration = fx.migration;
   p.clientPm = true;
   p.contingency = fx.contingency;
@@ -168,5 +169,56 @@ describe("context detection", () => {
     expect(r.project.migration).toBe(true);
     expect(r.project.apps.find((a) => a.type === "Workday")!.auth).toBe(true);
     expect(r.project.inputs[35]).toBe(1);
+  });
+});
+
+describe("assumed defaults (minimal inputs)", () => {
+  const minimal = () => {
+    const p = newProject();
+    p.migration = false;
+    p.clientPm = true;
+    p.params.pace = "medium";
+    p.apps = [newApp({ name: "AD", type: "Microsoft Active Directory", auth: true, lcm: true, ar: true, pwd: true, certs: true, write: "Auto" })];
+    return p;
+  };
+
+  it("is ready with only the four required answers, and lists what it assumed", () => {
+    const est = calculate(minimal());
+    expect(est.gaps).toEqual([]);
+    expect(est.ready).toBe(true);
+    expect(est.assumptions.some((a) => a.id === "row-59" && a.text.includes("4"))).toBe(true);
+    expect(est.assumptions.some((a) => a.id === "team")).toBe(true);
+    expect(est.totalCost).toBeGreaterThan(0);
+  });
+
+  it("only asks the four questions when nothing is entered", () => {
+    const est = calculate(newProject());
+    expect(est.gaps.map((g) => g.id).sort()).toEqual(["apps", "clientpm", "migration", "pace"]);
+    expect(est.gaps.every((g) => g.step === "start")).toBe(true);
+  });
+
+  it("an explicit quantity overrides the assumption", () => {
+    const base = calculate(minimal());
+    const p = minimal();
+    p.inputs[59] = 10;
+    const more = calculate(p);
+    expect(more.lines[59].e).toBe(10);
+    expect(more.totalHours).toBeGreaterThan(base.totalHours);
+    expect(more.assumptions.some((a) => a.id === "row-59")).toBe(false);
+  });
+
+  it("does not assume quantities for functionality that is not selected", () => {
+    const p = minimal();
+    p.apps = [newApp({ name: "AD", type: "Microsoft Active Directory", write: "NA" })];
+    const est = calculate(p);
+    expect(est.lines[59].e).toBe(0);
+    expect(est.lines[62].e).toBe(0);
+    expect(est.lines[87].e).toBe(1);
+  });
+
+  it("imported worksheets stay exact (no assumptions)", () => {
+    const p = minimal();
+    p.assumeDefaults = false;
+    expect(calculate(p).gaps.some((g) => g.id === "row-59")).toBe(true);
   });
 });

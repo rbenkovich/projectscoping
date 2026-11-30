@@ -1,13 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { AppsStep } from "./components/apps";
-import { BasicsStep } from "./components/basics";
-import { ContextStep, type ContextDoc } from "./components/context";
-import { DeliveryStep } from "./components/delivery";
+import type { ContextDoc } from "./components/context";
 import { LibraryView } from "./components/library";
-import { ParamsPanel } from "./components/params";
+import { RefineStep } from "./components/refine";
 import { ReviewStep } from "./components/review";
 import { ScopeDialog, type ScopeMeta } from "./components/scopedialog";
-import { ScopeStep } from "./components/scope";
+import { StartStep } from "./components/start";
 import { SummaryView } from "./components/summary";
 import { customerFromTitle, extractBrandColor, fetchLogo, THEME_KEYS, themeVars } from "./lib/branding";
 import { newProject, uid } from "./lib/defaults";
@@ -16,11 +13,8 @@ import { importWorksheet } from "./lib/import";
 import type { Project } from "./lib/model";
 
 const STEPS = [
-  { id: "context", label: "Context and documents" },
-  { id: "basics", label: "Basics and team" },
-  { id: "apps", label: "Applications" },
-  { id: "scope", label: "Scoping details" },
-  { id: "delivery", label: "Rates and risk" },
+  { id: "start", label: "Start" },
+  { id: "refine", label: "Refine assumptions (optional)" },
   { id: "review", label: "Review and documents" },
 ];
 
@@ -67,9 +61,9 @@ function loadStore(): Store {
 
 export default function App() {
   const [store, setStore] = useState<Store>(loadStore);
-  const [step, setStep] = useState("context");
+  const [step, setStep] = useState("start");
   const [library, setLibrary] = useState(false);
-  const [dialog, setDialog] = useState<null | "new" | "edit">(null);
+  const [dialog, setDialog] = useState<null | "edit">(null);
   const [docs, setDocs] = useState<ContextDoc[]>([]);
   const [applied, setApplied] = useState<Set<string>>(new Set());
   const [importNotes, setImportNotes] = useState<string[]>([]);
@@ -117,11 +111,11 @@ export default function App() {
     setApplyNotes([]);
   };
 
-  const fillLogo = async (id: string, website: string) => {
+  const fillLogo = async (id: string, website: string, replace = false) => {
     const url = await fetchLogo(website);
     if (!url) return;
     const color = await extractBrandColor(url);
-    patchScope(id, (p) => (p.logo ? p : { ...p, logo: url, brandColor: color }), false);
+    patchScope(id, (p) => (p.logo && !replace ? p : { ...p, logo: url, brandColor: color ?? p.brandColor }), false);
   };
 
   const createScope = (m: ScopeMeta) => {
@@ -137,7 +131,7 @@ export default function App() {
     setStore((s) => ({ current: id, list: [{ id, project: p, updated: Date.now() }, ...s.list] }));
     clearSession();
     setDialog(null);
-    setStep("context");
+    setStep("start");
     setLibrary(false);
     if (!m.logo && m.website) void fillLogo(id, m.website);
   };
@@ -160,7 +154,7 @@ export default function App() {
     if (id === store.current) return;
     setStore((s) => ({ ...s, current: id }));
     clearSession();
-    setStep("context");
+    setStep("start");
     setLibrary(false);
   };
 
@@ -173,7 +167,7 @@ export default function App() {
       return { list: [{ id, project: newProject(), updated: Date.now() }], current: id };
     });
     clearSession();
-    setStep("context");
+    setStep("start");
   };
 
   const onImport = async (f: File) => {
@@ -219,7 +213,7 @@ export default function App() {
               ))}
             </select>
           </label>
-          <button className="btn primary" onClick={() => setDialog("new")}>New scoping project</button>
+          <button className="btn primary" onClick={() => createScope({ title: "", website: "", logo: null, brandColor: null })}>New scoping project</button>
           <button className={`btn ${library ? "primary" : ""}`} onClick={() => setLibrary((l) => !l)}>Connector library</button>
         </div>
       </header>
@@ -232,18 +226,18 @@ export default function App() {
             <div className="title-row">
               {project.logo && <img className="client-logo" src={project.logo} alt={`${headline} logo`} />}
               <h1>{headline}</h1>
-              <span className={`status ${est.ready ? "ready" : "draft"}`}>{est.ready ? "Ready for documents" : `Draft - ${est.gaps.length} open question${est.gaps.length === 1 ? "" : "s"}`}</span>
+              <span className={`status ${est.ready ? "ready" : "draft"}`}>{est.ready ? "Ready for documents" : `${est.gaps.length} required answer${est.gaps.length === 1 ? "" : "s"} left`}</span>
               <button className="btn small ghost title-edit" onClick={() => setDialog("edit")}>Edit name and logo</button>
               <button className="btn small ghost danger" onClick={deleteScope}>Delete scope</button>
             </div>
             <nav className="tabs" aria-label="Scoping steps">
               {STEPS.map((s) => {
-                const gaps = s.id === "review" ? est.gaps.length : gapsFor(s.id);
+                const gaps = s.id === "start" ? gapsFor("start") : 0;
                 return (
                   <button key={s.id} className={`tab ${step === s.id ? "active" : ""}`} onClick={() => go(s.id)}>
                     {s.label}
-                    {s.id === "context" && docs.length > 0 && <span className="badge ok">{docs.length}</span>}
-                    {s.id !== "context" && gaps > 0 && <span className="badge">{gaps}</span>}
+                    {s.id === "start" && gaps === 0 && est.ready && <span className="badge ok">Done</span>}
+                    {gaps > 0 && <span className="badge">{gaps}</span>}
                   </button>
                 );
               })}
@@ -252,40 +246,41 @@ export default function App() {
           <div className="pagehead">
             <div>
               <h1 className="page-title">SailPoint PS Scoping Studio</h1>
-              <p className="sub">Level-of-effort estimate for <strong>{project.customerName.trim() || "your customer"}</strong>, computed by the ISC Services Estimation Worksheet 4.2 logic. Drafts are saved in this browser.</p>
+              <p className="sub">Answer a few quick questions and the estimate builds live, using the ISC Services Estimation Worksheet 4.2 logic. Drafts are saved in this browser.</p>
             </div>
           </div>
           <div className="layout">
             <main className="content">
-              {step !== "context" && <ParamsPanel project={project} est={est} set={set} />}
-              {step === "context" && (
-                <ContextStep
+              {step === "start" && (
+                <StartStep
                   project={project}
+                  est={est}
+                  set={set}
+                  setProject={setProject}
                   docs={docs}
                   setDocs={setDocs}
                   applied={applied}
                   setApplied={setApplied}
-                  setProject={setProject}
                   onImport={onImport}
                   importNotes={importNotes}
                   applyNotes={applyNotes}
                   setApplyNotes={setApplyNotes}
+                  onLookupLogo={(w) => void fillLogo(store.current, w, true)}
+                  go={go}
                 />
               )}
-              {step === "context" && <ParamsPanel project={project} est={est} set={set} />}
-              {step === "basics" && <BasicsStep project={project} est={est} set={set} />}
-              {step === "apps" && <AppsStep project={project} set={set} />}
-              {step === "scope" && <ScopeStep project={project} est={est} set={set} />}
-              {step === "delivery" && <DeliveryStep project={project} est={est} set={set} />}
+              {step === "refine" && <RefineStep project={project} est={est} set={set} />}
               {step === "review" && <ReviewStep project={project} est={est} goto={go} />}
-              <div className="pager">
-                <button className="btn" disabled={idx === 0} onClick={() => go(STEPS[idx - 1].id)}>Back</button>
-                {idx < STEPS.length - 1 && <button className="btn primary" onClick={() => go(STEPS[idx + 1].id)}>Continue</button>}
-              </div>
+              {step !== "start" && (
+                <div className="pager">
+                  <button className="btn" onClick={() => go(STEPS[idx - 1].id)}>Back</button>
+                  {idx < STEPS.length - 1 && <button className="btn primary" onClick={() => go(STEPS[idx + 1].id)}>Continue to review</button>}
+                </div>
+              )}
             </main>
 
             <aside className="summary">
-              <SummaryView project={project} est={est} compact onGaps={() => go("review")} />
+              <SummaryView project={project} est={est} compact onGaps={() => go(est.ready ? "review" : "start")} />
             </aside>
           </div>
         </div>
@@ -293,13 +288,9 @@ export default function App() {
 
       {dialog && (
         <ScopeDialog
-          mode={dialog}
-          initial={
-            dialog === "new"
-              ? { title: "", website: "", logo: null, brandColor: null }
-              : { title: project.title, website: project.website, logo: project.logo, brandColor: project.brandColor }
-          }
-          onSave={dialog === "new" ? createScope : editScope}
+          mode="edit"
+          initial={{ title: project.title, website: project.website, logo: project.logo, brandColor: project.brandColor }}
+          onSave={editScope}
           onClose={() => setDialog(null)}
         />
       )}

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { LINES, type LineDef } from "../data/lines";
+import { ASSUMED_LINES } from "../lib/defaults";
 import type { Estimate, Project } from "../lib/model";
 import { Card, NumInput } from "./controls";
 
@@ -41,7 +42,7 @@ export function ScopeStep({ project, est, set }: Props) {
     <>
       <Card
         title="Scoping details"
-        subtitle="Quantities that are not derived from your applications. Items marked Required apply because of the functionality you selected. Hours come straight from the 4.2 worksheet."
+        subtitle="Quantities that are not derived from your applications. Anything you leave blank uses the assumed value shown in grey. Hours come straight from the 4.2 worksheet."
         aside={
           <label className="check">
             <input type="checkbox" checked={showAuto} onChange={(e) => setShowAuto(e.target.checked)} />
@@ -49,7 +50,7 @@ export function ScopeStep({ project, est, set }: Props) {
           </label>
         }
       >
-        <p className="hint">Lines the worksheet calculates automatically from the Applications step are hidden unless you tick "Show calculated lines". You can override any of them there (for example set a base module to 0 for a Phase 2 estimate).</p>
+        <p className="hint">Lines the worksheet calculates automatically from your applications are hidden unless you tick "Show calculated lines". You can override any of them there (for example set a base module to 0 for a Phase 2 estimate).</p>
       </Card>
       {groups.map((g) => {
         const defs = LINES.filter((l) => l.group === g && !l.header && !HIDDEN.has(l.row));
@@ -81,6 +82,7 @@ function LineRow({ def, project, est, set, required }: { def: LineDef; project: 
   const res = est.lines[def.row];
   const overridden = project.overrides[def.row] !== undefined;
   const value = def.auto ? res.e : project.inputs[def.row] ?? null;
+  const assumed = !def.auto && !!project.assumeDefaults && value === null && res.e > 0 && !!ASSUMED_LINES[def.row];
   const setValue = (v: number | null) =>
     set((p) => {
       if (def.auto) {
@@ -100,6 +102,7 @@ function LineRow({ def, project, est, set, required }: { def: LineDef; project: 
           {def.label}
           {def.auto && <span className="tag auto">Calculated</span>}
           {overridden && <span className="tag ovr">Overridden</span>}
+          {assumed && <span className="tag auto">Assumed</span>}
           {required && value === null && <span className="tag req">Required</span>}
         </div>
         {def.guidance && (
@@ -120,7 +123,7 @@ function LineRow({ def, project, est, set, required }: { def: LineDef; project: 
             ))}
           </div>
         )}
-        <NumInput value={value} onChange={setValue} step={def.row === 98 ? 0.01 : 1} width={96} placeholder={def.auto ? "0" : "Qty"} />
+        <NumInput value={value} onChange={setValue} step={def.row === 98 ? 0.01 : 1} width={96} placeholder={assumed ? String(res.e) : def.auto ? "0" : "Qty"} />
         <span className="mult">x {res.h} hrs</span>
         <strong className="hrs">{res.i} hrs</strong>
         {def.auto && overridden && (

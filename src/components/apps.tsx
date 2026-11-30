@@ -24,7 +24,7 @@ function Badge({ label, v }: { label: string; v: number }) {
   );
 }
 
-export function AppsStep({ project, set }: { project: Project; set: (fn: (p: Project) => Project) => void }) {
+export function AppsStep({ project, set, compact = false }: { project: Project; set: (fn: (p: Project) => Project) => void; compact?: boolean }) {
   const update = (id: string, patch: Partial<AppLine>) =>
     set((p) => ({ ...p, apps: p.apps.map((a) => (a.id === id ? { ...a, ...patch } : a)) }));
   const add = (patch: Partial<AppLine> = {}) => set((p) => ({ ...p, apps: [...p.apps, newApp(patch)] }));
@@ -37,8 +37,8 @@ export function AppsStep({ project, set }: { project: Project; set: (fn: (p: Pro
 
   return (
     <Card
-      title="Applications and sources"
-      subtitle="Add every application or system, its connector type and the functionality it provides. Complexity and hours are derived from the connector type - you do not choose them."
+      title={compact ? "Applications and what they do" : "Application details"}
+      subtitle={compact ? "Add each application or system, its connector type and the functionality it provides. Complexity and hours come from the connector library." : "Names for the SOW table, extra flags and patterned connectors. Complexity and hours come from the connector library."}
       aside={
         <div className="row">
           <button className="btn" onClick={() => add({ auth: true })}>+ Authoritative source</button>
@@ -47,7 +47,7 @@ export function AppsStep({ project, set }: { project: Project; set: (fn: (p: Pro
       }
     >
       <datalist id="connectors">{CONNECTORS.map((c) => <option key={c.name} value={c.name} />)}</datalist>
-      {project.apps.length === 0 && <div className="empty">No applications yet. Add one above, import a worksheet, or describe the project on the Basics step.</div>}
+      {project.apps.length === 0 && <div className="empty">No applications yet. Add one above, or drop documents and add what the Studio finds.</div>}
       <div className="apps">
         {project.apps.map((a, i) => {
           const cx = appComplexity(a);
@@ -56,13 +56,15 @@ export function AppsStep({ project, set }: { project: Project; set: (fn: (p: Pro
             <div className={`app ${a.qty === 0 ? "dim" : ""}`} key={a.id}>
               <div className="app-top">
                 <span className="num">{i + 1}</span>
-                <div className="grid-app">
+                <div className={`grid-app ${compact ? "compact" : ""}`}>
                   <Field label="Qty">
                     <NumInput value={a.qty} onChange={(v) => update(a.id, { qty: v ?? 0 })} width={80} />
                   </Field>
-                  <Field label="Name (for the SOW table)">
-                    <input value={a.name} placeholder="e.g. Workday - Employees" onChange={(e) => update(a.id, { name: e.target.value })} />
-                  </Field>
+                  {!compact && (
+                    <Field label="Name (for the SOW table)">
+                      <input value={a.name} placeholder="e.g. Workday - Employees" onChange={(e) => update(a.id, { name: e.target.value })} />
+                    </Field>
+                  )}
                   <Field label="Connector type">
                     <input list="connectors" className={unknown ? "invalid" : ""} value={a.type} placeholder="Start typing to search 148 connectors" onChange={(e) => update(a.id, { type: e.target.value })} />
                   </Field>
@@ -80,20 +82,24 @@ export function AppsStep({ project, set }: { project: Project; set: (fn: (p: Pro
               <div className="app-bottom">
                 <div className="flags">
                   {FLAGS.map((f) => (
-                    <button key={f.key} type="button" title={f.title} className={`flag ${a[f.key] ? "on" : ""}`} onClick={() => update(a.id, { [f.key]: !a[f.key] } as Partial<AppLine>)}>
+                    <button key={f.key} type="button" title={f.title} className={`flag ${a[f.key] ? "on" : ""}`} onClick={() => {
+                      const on = !a[f.key];
+                      const provisions = on && (f.key === "pwd" || f.key === "lcm" || f.key === "ar") && a.write === "NA";
+                      update(a.id, { [f.key]: on, ...(compact && provisions ? { write: "Auto" } : {}) } as Partial<AppLine>);
+                    }}>
                       {f.label}
                     </button>
                   ))}
-                  <span className="sep" />
-                  <button type="button" className={`flag subtle ${a.authSource ? "on" : ""}`} title="Authentication source (shown in documents only, no hours)" onClick={() => update(a.id, { authSource: !a.authSource })}>
+                  {!compact && <span className="sep" />}
+                  {!compact && <button type="button" className={`flag subtle ${a.authSource ? "on" : ""}`} title="Authentication source (shown in documents only, no hours)" onClick={() => update(a.id, { authSource: !a.authSource })}>
                     Authentication src
-                  </button>
-                  <button type="button" className={`flag subtle ${a.preImpl ? "on" : ""}`} title="Already implemented: adds features to an existing source without foundation hours" onClick={() => update(a.id, { preImpl: !a.preImpl })}>
+                  </button>}
+                  {!compact && <button type="button" className={`flag subtle ${a.preImpl ? "on" : ""}`} title="Already implemented: adds features to an existing source without foundation hours" onClick={() => update(a.id, { preImpl: !a.preImpl })}>
                     Pre-implemented
-                  </button>
-                  <button type="button" className={`flag subtle ${a.prevWS ? "on" : ""}`} title="Previously Services-built WebServices connector: reduces complexity" onClick={() => update(a.id, { prevWS: !a.prevWS })}>
+                  </button>}
+                  {!compact && <button type="button" className={`flag subtle ${a.prevWS ? "on" : ""}`} title="Previously Services-built WebServices connector: reduces complexity" onClick={() => update(a.id, { prevWS: !a.prevWS })}>
                     Prior WS build
-                  </button>
+                  </button>}
                 </div>
                 {cx && (
                   <div className="badges">
@@ -113,10 +119,14 @@ export function AppsStep({ project, set }: { project: Project; set: (fn: (p: Pro
         })}
       </div>
       {project.apps.length > MAX_APP_LINES && <p className="needs">The worksheet supports up to {MAX_APP_LINES} lines. Enter repeated apps of the same type as a quantity instead.</p>}
+      {compact ? (
+        <p className="hint">Choosing Password Mgmt, Auto LCM or Access Req sets the write type to Auto. You can change it under Refine.</p>
+      ) : (
       <p className="hint">
         Patterned connectors: for many apps of the same type that reuse work, enter one line with quantity 1 and all use cases, then a second line with the remaining quantity and no use cases.
         An application can differ by feature (Active Directory is often Low for connectivity but High for LCM) - those complexities come from the connector library.
       </p>
+      )}
     </Card>
   );
 }

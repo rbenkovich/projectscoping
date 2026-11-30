@@ -30,6 +30,7 @@ export async function importWorksheet(file: File): Promise<ImportResult> {
   const s3 = pick("Step 3 Summary");
   const notes: string[] = [];
   const p = newProject();
+  p.assumeDefaults = false;
   p.customerName = file.name.replace(/\.(xlsx|xltx|xlsm)$/i, "").replace(/ISC[ _]Services[ _-]*Estimation[ _]Worksheet[ _-]*[\d.]*[ _-]*/i, "").replace(/[_-]+/g, " ").replace(/\s+[0-9a-f]{4}$/i, "").replace(/\s*\(\d+\)\s*$/, "").trim();
 
   for (let r = 3; r <= 54; r++) {

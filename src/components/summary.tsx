@@ -73,12 +73,20 @@ export function SummaryView({ project, est, compact = false, onGaps }: Props) {
           (est.ready ? (
             <button className="btn primary full" onClick={onGaps}>Review and generate documents</button>
           ) : (
-            <button className="gapbtn" onClick={onGaps}>{est.gaps.length} open question{est.gaps.length === 1 ? "" : "s"} - figures are provisional</button>
+            <button className="gapbtn" onClick={onGaps}>{est.gaps.length} required answer{est.gaps.length === 1 ? "" : "s"} left - figures are provisional</button>
           ))}
         {est.warnings.filter((w) => w.level === "warn").map((w) => (
           <div className="sum-flag" key={w.id}>{w.text}</div>
         ))}
       </div>
+
+      <Section title="Assumptions applied" open={open} meta={`${est.assumptions.length}`}>
+        <ul className="assumed">
+          {est.assumptions.map((a) => (
+            <li key={a.id}>{a.text}</li>
+          ))}
+        </ul>
+      </Section>
 
       <Section title="Summary estimate variables" open={open}>
         <table className="tbl mini">

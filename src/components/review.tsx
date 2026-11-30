@@ -18,7 +18,7 @@ export function ReviewStep({ project, est, goto }: { project: Project; est: Esti
   return (
     <>
       {!est.ready && (
-        <Card title={`Open questions (${est.gaps.length})`} subtitle="The Studio does not assume answers. Figures below are provisional until every item is resolved, and documents stay locked.">
+        <Card title={`Required answers left (${est.gaps.length})`} subtitle="These are the only questions the Studio cannot assume. Figures are provisional and documents stay locked until they are answered.">
           <ul className="gaps">
             {est.gaps.map((g) => (
               <li key={g.id}>
@@ -48,7 +48,7 @@ export function ReviewStep({ project, est, goto }: { project: Project; est: Esti
           <button className="btn primary" disabled={!est.ready} onClick={client}>Client Budget Document</button>
           <button className="btn" disabled={!est.ready} onClick={() => { internal(); setTimeout(client, 500); }}>Download both</button>
         </div>
-        {!est.ready && <p className="needs">Resolve the {est.gaps.length} open question(s) above to unlock documents.</p>}
+        {!est.ready && <p className="needs">Answer the {est.gaps.length} required question(s) above to unlock documents.</p>}
       </Card>
     </>
   );

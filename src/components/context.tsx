@@ -97,7 +97,7 @@ export function ContextStep({ project, docs, setDocs, applied, setApplied, setPr
     <>
       <Card
         title="Drop in anything that gives context"
-        subtitle="Customer scoping call notes, emails, tender documents, RFPs, statements of work, spreadsheets. The Studio reads them in your browser, finds the applications, functionality and team hints, and suggests what to add to the scope. You decide what is applied."
+        subtitle="Scoping call notes, emails, tender documents, RFPs, statements of work. The Studio reads them in your browser and suggests the applications and functionality to add."
       >
         <div
           className={`drop ${over ? "over" : ""}`}
@@ -121,6 +121,25 @@ export function ContextStep({ project, docs, setDocs, applied, setApplied, setPr
           <input ref={input} type="file" multiple hidden onChange={(e) => { ingest(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
         </div>
         <p className="hint">Private by design: files are processed locally in this browser tab and are not uploaded or stored. Matching is keyword based, so always review the suggestions.</p>
+
+        <div className="import-row">
+          <span>Already have a completed worksheet?</span>
+          <label className={`link-btn ${busy ? "disabled" : ""}`}>
+            {busy ? "Reading..." : "Import an .xlsx worksheet"}
+            <input
+              type="file"
+              accept=".xlsx,.xlsm"
+              hidden
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                if (!f) return;
+                setBusy(true);
+                try { await onImport(f); } finally { setBusy(false); e.target.value = ""; }
+              }}
+            />
+          </label>
+        </div>
+        {importNotes.length > 0 && <ul className="notes">{importNotes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
 
         <details className="adv">
           <summary>Paste text instead (call notes, email body)</summary>
@@ -157,7 +176,7 @@ export function ContextStep({ project, docs, setDocs, applied, setApplied, setPr
       {docs.some((d) => d.status === "done") && (
         <Card
           title="Suggested from your documents"
-          subtitle={open.length ? "Tick what is correct and add it to the scope. Evidence from the source text is shown under each item." : findings.length ? "All suggestions have been handled." : "Nothing recognised yet. Add the applications manually in the next steps, or drop more documents."}
+          subtitle={open.length ? "Tick what is correct and add it to the scope. Evidence from the source text is shown under each item." : findings.length ? "All suggestions have been handled." : "Nothing recognised yet. Add the applications below, or drop more documents."}
           aside={
             open.length > 0 && (
               <button className="btn primary" disabled={chosen.length === 0} onClick={apply}>Add {chosen.length} selected to scope</button>
@@ -190,26 +209,6 @@ export function ContextStep({ project, docs, setDocs, applied, setApplied, setPr
           {applyNotes.length > 0 && <ul className="notes">{applyNotes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
         </Card>
       )}
-
-      <Card title="Already have a completed worksheet?" subtitle="Upload an ISC Services Estimation Worksheet (4.x). The Studio loads its application table, scoping answers and delivery settings, then recalculates with the same logic.">
-        <div className="row">
-          <label className={`btn primary ${busy ? "disabled" : ""}`}>
-            {busy ? "Reading..." : "Import .xlsx worksheet"}
-            <input
-              type="file"
-              accept=".xlsx,.xlsm"
-              hidden
-              onChange={async (e) => {
-                const f = e.target.files?.[0];
-                if (!f) return;
-                setBusy(true);
-                try { await onImport(f); } finally { setBusy(false); e.target.value = ""; }
-              }}
-            />
-          </label>
-        </div>
-        {importNotes.length > 0 && <ul className="notes">{importNotes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
-      </Card>
     </>
   );
 }

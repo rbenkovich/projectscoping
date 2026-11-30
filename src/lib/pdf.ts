@@ -258,6 +258,7 @@ export function buildInternalPdf(p: Project, e: Estimate): jsPDF {
     `Go-live releases planned: ${L[88]?.e ?? 0}. Soft go-live support: ${(L[87]?.e ?? 0) > 0 ? "included" : "not included"}. Post go-live support: ${(L[89]?.e ?? 0) > 0 ? "included" : "not included"}.`,
   ];
   if (p.params.designWeeks > 0) scope.push(`Design weeks: ${p.params.designWeeks} extra discovery week(s) up front.`);
+  scope.push(...e.assumptions.map((a) => a.text));
   if (p.paramNotes.trim()) scope.push(`Parameter notes: ${p.paramNotes.trim()}`);
   if (e.licensed.length) scope.push(`Licensed connectors in scope: ${e.licensed.join(", ")}.`);
   if (e.vaMaybe.length) scope.push(`Connectors that may require a Virtual Appliance: ${e.vaMaybe.join(", ")}.`);
@@ -291,6 +292,7 @@ export function buildClientPdf(p: Project, e: Estimate): jsPDF {
   if (p.legacySystem.trim()) items.push(`The goal is to match the legacy functionality of ${p.legacySystem.trim()} where it is supported by Identity Security Cloud.`);
   if (live(p).some((a) => a.write === "Ticketing")) items.push("A ticketing system (such as ServiceNow) will be the mechanism for provisioning to disconnected applications.");
   items.push(`${e.lines[88]?.e ?? 1} go-live release(s) are assumed.`);
+  items.push(...e.assumptions.filter((a) => a.id.startsWith("row-") && a.id !== "row-88").map((a) => a.text));
   if (p.extraAssumptions.trim()) items.push(...p.extraAssumptions.split("\n").filter((l) => l.trim()));
   d.bullets(items);
 

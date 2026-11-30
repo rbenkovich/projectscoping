@@ -297,3 +297,22 @@ em.down, .delta.down { color: var(--green); }
 .swatch { width: 18px; height: 18px; border-radius: 6px; border: 1px solid rgba(0, 0, 0, 0.1); }
 .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
 .hint.warn { color: var(--amber); }
+
+.grid-app.compact { grid-template-columns: 90px 2fr 1.4fr; }
+.import-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; color: var(--muted); font-size: 13px; }
+.link-btn { color: var(--blue); font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.link-btn.disabled { opacity: 0.5; cursor: wait; }
+.todo, .assumed { margin: 0 0 14px; padding-left: 20px; }
+.todo li { color: var(--amber); margin: 4px 0; }
+.assumed { font-size: 13px; }
+.assumed li { margin: 5px 0; color: #38455c; }
+.sumview .assumed { margin: 0; font-size: 12px; }
+.refine-sec { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.refine-sec > summary { display: flex; flex-direction: column; gap: 2px; padding: 14px 20px; cursor: pointer; list-style: none; position: relative; padding-right: 50px; }
+.refine-sec > summary::-webkit-details-marker { display: none; }
+.refine-sec > summary::after { content: "+"; position: absolute; right: 20px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; border-radius: 6px; background: var(--blue-soft); color: var(--blue); font-weight: 700; display: grid; place-items: center; }
+.refine-sec[open] > summary::after { content: "-"; }
+.refine-title { font-weight: 600; font-size: 15px; }
+.refine-hint { color: var(--muted); font-size: 12px; }
+.refine-body { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 14px; }
+.refine-body .card { box-shadow: none; }

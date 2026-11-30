@@ -208,7 +208,7 @@ export function applyFindings(base: Project, chosen: Finding[]): { project: Proj
     p.params[field] = f.payload.value as number;
   }
   if (added.some((a) => a.type === "SAP Direct")) notes.push('"SAP ERP" was mapped to the SAP Direct connector. Change it if a different SAP connector applies.');
-  notes.push("Quantities, scoping answers and commercials are never guessed. Resolve them from the open-questions list.");
+  notes.push("Quantities that were not in your documents use worksheet defaults. They are listed under Assumptions and can be changed under Refine.");
   return { project: p, notes };
 }
 

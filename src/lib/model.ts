@@ -89,12 +89,18 @@ export interface Project {
   overrides: Record<number, number>;
   contingency: number | null;
   paramNotes: string;
+  assumeDefaults?: boolean;
   params: Params;
 }
 
 export interface Gap {
   id: string;
-  step: "basics" | "apps" | "scope" | "delivery";
+  step: "start" | "refine";
+  text: string;
+}
+
+export interface Assumption {
+  id: string;
   text: string;
 }
 
@@ -129,6 +135,7 @@ export interface RoleResult {
 export interface Estimate {
   ready: boolean;
   gaps: Gap[];
+  assumptions: Assumption[];
   warnings: Warning[];
   lines: Record<number, LineResult>;
   implHours: number;
