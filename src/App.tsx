@@ -204,7 +204,7 @@ export default function App() {
             <svg viewBox="0 0 32 32" width="22" height="22"><path d="M7 21l6-11 5 8 3-5 4 8" stroke="#fff" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </div>
           <div>
-            <strong>PS Scoping Studio</strong>
+            <strong>SailPoint PS Scoping Studio</strong>
             <span>ISC Services estimation, powered by the 4.2 worksheet logic</span>
           </div>
         </div>
@@ -251,7 +251,7 @@ export default function App() {
           </section>
           <div className="pagehead">
             <div>
-              <h1 className="page-title">Project LOE Scoping</h1>
+              <h1 className="page-title">SailPoint PS Scoping Studio</h1>
               <p className="sub">Level-of-effort estimate for <strong>{project.customerName.trim() || "your customer"}</strong>, computed by the ISC Services Estimation Worksheet 4.2 logic. Drafts are saved in this browser.</p>
             </div>
           </div>
