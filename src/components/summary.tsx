@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { regionName } from "../data/regions";
 import { DISCLAIMER, money, num } from "../lib/format";
 import type { Estimate, Project } from "../lib/model";
 
@@ -52,7 +53,7 @@ export function SummaryView({ project, est, compact = false, onGaps }: Props) {
   const pl = est.roles.find((r) => r.key === "pl")!;
   const lead = est.roles.find((r) => r.key === "lead")!;
   const sa = est.roles.find((r) => r.key === "sa")!;
-  const rateLabel = P.rateLocation ?? (P.hourlyRate !== null ? "Custom hourly rate" : project.migration ? "Blended - migration" : "Blended - standard");
+  const rateLabel = P.hourlyRate !== null ? `Custom hourly rate (${cur})` : P.rateLocation ? `${regionName(project)} (${cur})` : `${project.migration ? "Blended - migration" : "Blended - standard"} (${cur})`;
   const extraWeeks = P.extraPmWeeks + P.designWeeks;
   const paceLabel = P.pace === "fast" ? "Fast" : P.pace === "medium" ? "Medium" : "Not set";
 
@@ -133,7 +134,7 @@ export function SummaryView({ project, est, compact = false, onGaps }: Props) {
           <tbody>
             <tr><td>Hours for UAT</td><td className="r">{num(est.uatHours)}</td></tr>
             <tr><td>Hours for deployments</td><td className="r">{num(est.deployHours)}</td></tr>
-            {est.expenses > 0 && <tr><td>Onsite kickoff expenses (not in total)</td><td className="r">{money(est.expenses, "USD")}</td></tr>}
+            {est.expenses > 0 && <tr><td>Onsite kickoff expenses (not in total)</td><td className="r">{money(est.expenses, cur)}</td></tr>}
           </tbody>
         </table>
       </Section>

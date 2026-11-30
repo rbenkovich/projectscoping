@@ -1,5 +1,7 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
+import { regionName } from "../data/regions";
+import { themeVars } from "./branding";
 import { DISCLAIMER, STANDARD_ASSUMPTIONS, money, num } from "./format";
 import type { AppLine, Estimate, Project } from "./model";
 
@@ -15,14 +17,30 @@ class Doc {
   h = this.pdf.internal.pageSize.getHeight();
   textW = this.w - MARGIN * 2;
 
-  constructor(public title: string, public subtitle: string, public meta: string[]) {
+  constructor(
+    public title: string,
+    public subtitle: string,
+    public meta: string[],
+    public brand: [number, number, number] = BLUE,
+    logo: { data: string; w: number; h: number } | null = null,
+  ) {
     const p = this.pdf;
-    p.setFillColor(...BLUE);
+    p.setFillColor(...brand);
     p.rect(0, 0, this.w, 86, "F");
+    const reserve = logo ? 84 : 0;
     p.setTextColor(255);
-    p.setFont("helvetica", "bold").setFontSize(21).text(title, MARGIN, 40);
-    p.setFont("helvetica", "normal").setFontSize(11).text(subtitle, MARGIN, 60);
-    p.setFontSize(9).text(meta.join("   |   "), MARGIN, 76);
+    p.setFont("helvetica", "bold").setFontSize(21).text(p.splitTextToSize(title, this.textW - reserve)[0], MARGIN, 40);
+    p.setFont("helvetica", "normal").setFontSize(11).text(p.splitTextToSize(subtitle, this.textW - reserve)[0], MARGIN, 60);
+    p.setFontSize(9).text(p.splitTextToSize(meta.join("   |   "), this.textW - reserve)[0], MARGIN, 76);
+    if (logo) {
+      const box = 62;
+      const x = this.w - MARGIN - box;
+      p.setFillColor(255, 255, 255).roundedRect(x, 12, box, box, 8, 8, "F");
+      const scale = Math.min((box - 12) / logo.w, (box - 12) / logo.h);
+      const lw = logo.w * scale;
+      const lh = logo.h * scale;
+      p.addImage(logo.data, "PNG", x + (box - lw) / 2, 12 + (box - lh) / 2, lw, lh);
+    }
     p.setTextColor(...INK);
     this.y = 116;
   }
@@ -36,8 +54,8 @@ class Doc {
 
   h1(text: string) {
     this.ensure(50);
-    this.pdf.setFont("helvetica", "bold").setFontSize(14).setTextColor(...BLUE).text(text, MARGIN, this.y);
-    this.pdf.setDrawColor(...BLUE).setLineWidth(1).line(MARGIN, this.y + 6, this.w - MARGIN, this.y + 6);
+    this.pdf.setFont("helvetica", "bold").setFontSize(14).setTextColor(...this.brand).text(text, MARGIN, this.y);
+    this.pdf.setDrawColor(...this.brand).setLineWidth(1).line(MARGIN, this.y + 6, this.w - MARGIN, this.y + 6);
     this.pdf.setTextColor(...INK);
     this.y += 24;
   }
@@ -86,7 +104,7 @@ class Doc {
       foot: opts.foot,
       margin: { left: MARGIN, right: MARGIN },
       styles: { fontSize: 9, cellPadding: 5, textColor: INK },
-      headStyles: { fillColor: BLUE, textColor: 255 },
+      headStyles: { fillColor: this.brand, textColor: 255 },
       footStyles: { fillColor: [232, 237, 250], textColor: INK, fontStyle: "bold" },
       alternateRowStyles: { fillColor: [247, 249, 253] },
       columnStyles,
@@ -161,6 +179,22 @@ function sourceTables(d: Doc, p: Project, internal: boolean) {
   }
 }
 
+function customerSection(d: Doc, p: Project) {
+  const c = p.customer;
+  const details: [string, string][] = [
+    ["Company", c.officialName || p.customerName],
+    ["Head office", c.address],
+    ["Main phone", c.phone],
+    ["General email", c.email],
+    ["Website", c.domain || p.website],
+  ].filter(([, v]) => v) as [string, string][];
+  const contacts = p.contacts.filter((x) => x.name || x.email);
+  if (details.length <= 1 && contacts.length === 0) return;
+  d.h1("Customer");
+  d.table(["Detail", ""], details);
+  if (contacts.length) d.table(["Contact", "Role", "Email", "Phone"], contacts.map((x) => [[x.name, x.title].filter(Boolean).join(", "), x.role, x.email, x.phone]));
+}
+
 function overview(p: Project, e: Estimate): string[] {
   const L = e.lines;
   const items = ["Foundation: project kickoff, requirements gathering, identity profile configuration, source connectivity, aggregation and data loading."];
@@ -194,7 +228,7 @@ function feesTable(d: Doc, e: Estimate, discountedHeader: boolean) {
 function head(p: Project, e: Estimate): [string, string[]] {
   return [
     p.projectName || "Identity Security Cloud Implementation",
-    [p.customerName ? `Prepared for ${p.customerName}` : "Budgetary quote", p.params.rateLocation ?? "Blended rate", today(), e.currency],
+    [p.customerName ? `Prepared for ${p.customerName}` : "Budgetary quote", regionName(p), today(), e.currency],
   ];
 }
 
@@ -202,6 +236,7 @@ export function buildInternalPdf(p: Project, e: Estimate): jsPDF {
   const [sub, meta] = head(p, e);
   const d = new Doc("In-House Budget Document", sub, meta);
   d.para("INTERNAL USE ONLY - not for distribution to the customer.", { muted: true, italic: true });
+  customerSection(d, p);
 
   d.h1("Overview of Work - Phase 1");
   const L = e.lines;
@@ -276,6 +311,7 @@ export function buildClientPdf(p: Project, e: Estimate): jsPDF {
   const [sub, meta] = head(p, e);
   const d = new Doc("Budgetary Quote", sub, meta);
 
+  customerSection(d, p);
   d.h1("Overview of Work");
   d.para(
     p.legacySystem.trim()
@@ -307,5 +343,144 @@ export function buildClientPdf(p: Project, e: Estimate): jsPDF {
     d.h2(`${a.id} ${a.title}`);
     d.para(a.text);
   }
+  return d.finish();
+}
+
+export const fileSlug = (s: string) => s.trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "project";
+
+function hexToRgb(hex: string | null): [number, number, number] {
+  const vars = themeVars(hex);
+  const h = (vars["--blue"] ?? "").replace("#", "");
+  if (h.length !== 6) return BLUE;
+  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+}
+
+function logoToPng(src: string | null): Promise<{ data: string; w: number; h: number } | null> {
+  if (!src) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const scale = Math.min(1, 256 / Math.max(img.naturalWidth, img.naturalHeight));
+        const w = Math.max(1, Math.round(img.naturalWidth * scale));
+        const h = Math.max(1, Math.round(img.naturalHeight * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext("2d")!.drawImage(img, 0, 0, w, h);
+        resolve({ data: canvas.toDataURL("image/png"), w, h });
+      } catch {
+        resolve(null);
+      }
+    };
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+const yn = (v: boolean | null) => (v === null ? "Not answered" : v ? "Yes" : "No");
+
+export async function buildSummaryPdf(p: Project, e: Estimate, sourceDocs: string[] = []): Promise<jsPDF> {
+  const logo = await logoToPng(p.logo);
+  const name = p.title.trim() || p.customerName.trim() || "Scoping project";
+  const cur = e.currency;
+  const d = new Doc(
+    "Scoping Summary",
+    name,
+    [p.customerName ? `Prepared for ${p.customerName}` : "Budgetary scope", regionName(p), today(), cur, ...(p.preparedBy ? [`By ${p.preparedBy}`] : [])],
+    hexToRgb(p.brandColor),
+    logo,
+  );
+  d.para("INTERNAL USE ONLY - contains hours, rates and assumptions. Not for distribution to the customer.", { muted: true, italic: true });
+
+  const c = p.customer;
+  const details: [string, string][] = [
+    ["Company", c.officialName || p.customerName],
+    ["Website", c.domain || p.website],
+    ["Head office", c.address],
+    ["Country", c.country],
+    ["Main phone", c.phone],
+    ["General email", c.email],
+    ["Founded / employees", [c.founded, c.employees && `${c.employees} employees`].filter(Boolean).join(" / ")],
+    ["LinkedIn", c.linkedin],
+  ].filter(([, v]) => v) as [string, string][];
+  d.h1("Customer");
+  if (details.length) d.table(["Detail", ""], details);
+  if (c.description) d.para(c.description, { muted: true });
+  const contacts = p.contacts.filter((x) => x.name || x.email);
+  if (contacts.length) d.table(["Contact", "Role", "Email", "Phone"], contacts.map((x) => [[x.name, x.title].filter(Boolean).join(", "), x.role, x.email, x.phone]));
+  else d.para("No customer contacts recorded.", { muted: true });
+
+  d.h1("Scope at a glance");
+  d.table(
+    ["Item", "Value"],
+    [
+      ["Project", p.projectName || "Identity Security Cloud implementation"],
+      ["Migration from IdentityIQ", yn(p.migration)],
+      ...(p.legacySystem.trim() ? [["Migrating from", p.legacySystem.trim()]] : []),
+      ["Customer provides a project manager", yn(p.clientPm)],
+      ["Pace", p.params.pace === "fast" ? "Fast" : p.params.pace === "medium" ? "Medium" : "Not set"],
+      ["Region and currency", `${regionName(p)} (${cur})`],
+      ["Applications and sources", String(live(p).reduce((n, a) => n + a.qty, 0))],
+      ["Total hours", num(e.totalHours)],
+      ["Duration", `${e.weeks} weeks`],
+      ["Estimated total", money(e.totalCost, cur)],
+      ["Fixed-fee guidance", money(e.ffp.cost, cur)],
+    ],
+  );
+
+  d.h1("Applications and sources");
+  sourceTables(d, p, true);
+
+  d.h1("Functionality in scope");
+  d.bullets(overview(p, e));
+
+  d.h1("Resourcing and fees");
+  feesTable(d, e, false);
+  d.para(`Estimate: ${num(e.totalHours)} hours for a total of ${money(e.totalCost, cur)} over ${e.weeks} weeks (${money(e.perDay, cur)} per day).`);
+
+  d.h1("Project components");
+  d.table(
+    ["Component", "Hours", "Weeks"],
+    e.components.map((x) => [x.label, num(x.hours), x.weeks ?? "N/A"]),
+    { right: [1, 2], foot: [["Total", num(e.components.reduce((n, x) => n + x.hours, 0)), e.weeks]] },
+  );
+
+  d.h1("Technical configuration by feature");
+  d.table(
+    ["Feature", "Hours", "Weeks"],
+    e.features.filter((f) => f.hours > 0 || f.label === "Total").map((f) => [f.label.replace(" (foundation and advanced configuration)", ""), num(f.hours), f.weeks]),
+    { right: [1, 2] },
+  );
+
+  d.h1("Connector onboarding");
+  d.table(
+    ["Source type", "Sources", "Average hours"],
+    e.sourcesSummary.filter((x) => x.count > 0 || x.label === "Total").map((x) => [x.label, x.count, num(x.avgHours)]),
+    { right: [1, 2] },
+  );
+  if (e.licensed.length) d.para(`Licensed connectors in scope: ${e.licensed.join(", ")}.`);
+  if (e.vaMaybe.length) d.para(`Connectors that may require a Virtual Appliance: ${e.vaMaybe.join(", ")}.`);
+
+  d.h1("Assumptions");
+  const notes = [
+    ...e.assumptions.map((a) => a.text),
+    ...(p.paramNotes.trim() ? [`Parameter notes: ${p.paramNotes.trim()}`] : []),
+    ...(p.extraAssumptions.trim() ? p.extraAssumptions.split("\n").filter((l) => l.trim()) : []),
+  ];
+  d.bullets(notes.length ? notes : ["No additional assumptions."]);
+
+  const flags = [...e.warnings.map((w) => w.text), ...e.gaps.map((g) => `Open: ${g.text}`)];
+  if (flags.length) {
+    d.h1("Review flags");
+    d.bullets(flags);
+  }
+
+  if (sourceDocs.length) {
+    d.h1("Context documents used");
+    d.bullets(sourceDocs);
+  }
+
+  d.disclaimer();
   return d.finish();
 }

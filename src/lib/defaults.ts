@@ -23,6 +23,8 @@ export const DEFAULT_PARAMS: Params = {
   roleRates: {},
   rateLocation: null,
   currency: "USD",
+  fxRate: null,
+  fxDate: null,
   ffpUplift: 35,
   designWeeks: 0,
   designSaHoursPerWeek: 15,
@@ -78,6 +80,26 @@ export function newApp(p: Partial<AppLine> = {}): AppLine {
   };
 }
 
+export function newCustomer() {
+  return {
+    domain: "",
+    officialName: "",
+    description: "",
+    address: "",
+    phone: "",
+    email: "",
+    founded: "",
+    employees: "",
+    linkedin: "",
+    country: "",
+    addressGuessed: false,
+    foundEmails: [] as string[],
+    sources: [] as string[],
+    fetchedAt: null as string | null,
+    status: "idle" as const,
+  };
+}
+
 export function newProject(): Project {
   return {
     title: "",
@@ -96,6 +118,9 @@ export function newProject(): Project {
     overrides: {},
     contingency: DEFAULT_CONTINGENCY,
     paramNotes: "",
+    region: null,
+    customer: newCustomer(),
+    contacts: [],
     assumeDefaults: true,
     params: structuredClone(DEFAULT_PARAMS),
   };

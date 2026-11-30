@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import fixtures from "./__fixtures__/examples.json";
 import { DEFAULT_PARAMS, newApp, newProject } from "./defaults";
 import { calculate } from "./engine";
+import { buildSummaryPdf } from "./pdf";
 import { ROLE_KEYS, type Project, type RoleKey } from "./model";
 
 function build(fx: any): Project {
@@ -177,6 +178,8 @@ describe("assumed defaults (minimal inputs)", () => {
     const p = newProject();
     p.migration = false;
     p.clientPm = true;
+    p.region = "AMS - US/CA";
+    p.params.rateLocation = "AMS - US/CA";
     p.params.pace = "medium";
     p.apps = [newApp({ name: "AD", type: "Microsoft Active Directory", auth: true, lcm: true, ar: true, pwd: true, certs: true, write: "Auto" })];
     return p;
@@ -193,7 +196,7 @@ describe("assumed defaults (minimal inputs)", () => {
 
   it("only asks the four questions when nothing is entered", () => {
     const est = calculate(newProject());
-    expect(est.gaps.map((g) => g.id).sort()).toEqual(["apps", "clientpm", "migration", "pace"]);
+    expect(est.gaps.map((g) => g.id).sort()).toEqual(["apps", "clientpm", "migration", "pace", "region"]);
     expect(est.gaps.every((g) => g.step === "start")).toBe(true);
   });
 
@@ -220,5 +223,77 @@ describe("assumed defaults (minimal inputs)", () => {
     const p = minimal();
     p.assumeDefaults = false;
     expect(calculate(p).gaps.some((g) => g.id === "row-59")).toBe(true);
+  });
+});
+
+describe("currency by country or region", () => {
+  const base = () => {
+    const p = newProject();
+    p.migration = false;
+    p.clientPm = true;
+    p.params.pace = "medium";
+    p.apps = [newApp({ name: "AD", type: "Microsoft Active Directory", auth: true })];
+    return p;
+  };
+
+  it("asks for the region until it is answered", () => {
+    expect(calculate(base()).gaps.some((g) => g.id === "region")).toBe(true);
+  });
+
+  it("uses the rate card currency and rates for a region", () => {
+    const p = base();
+    p.region = "EMEA - UK";
+    p.params.rateLocation = "EMEA - UK";
+    p.params.currency = "GBP";
+    const e = calculate(p);
+    expect(e.currency).toBe("GBP");
+    expect(e.roles.find((r) => r.key === "imp")!.rate).toBe(250);
+    expect(e.gaps.some((g) => g.id === "region")).toBe(false);
+  });
+
+  it("converts USD blended rates into another currency and needs a rate", () => {
+    const p = base();
+    p.region = "OTHER";
+    p.params.currency = "CAD";
+    expect(calculate(p).gaps.some((g) => g.id === "fx")).toBe(true);
+    p.params.fxRate = 1.4;
+    const e = calculate(p);
+    expect(e.currency).toBe("CAD");
+    expect(e.roles.find((r) => r.key === "imp")!.rate).toBe(420);
+    expect(e.gaps.some((g) => g.id === "fx")).toBe(false);
+    expect(e.assumptions.some((a) => a.id === "fx")).toBe(true);
+  });
+
+  it("scales the weekend go-live charge when converting", () => {
+    const p = base();
+    p.region = "OTHER";
+    p.params.currency = "CAD";
+    p.params.fxRate = 2;
+    p.params.weekend = true;
+    expect(calculate(p).weekendCost).toBe(15000);
+  });
+});
+
+describe("scope summary pdf", () => {
+  it("builds a multi-section summary including customer and contacts", async () => {
+    const p = newProject();
+    p.title = "CustomerX Scoping";
+    p.customerName = "CustomerX";
+    p.migration = false;
+    p.clientPm = true;
+    p.region = "EMEA - UK";
+    p.params.rateLocation = "EMEA - UK";
+    p.params.currency = "GBP";
+    p.params.pace = "fast";
+    p.apps = [newApp({ name: "AD", type: "Microsoft Active Directory", auth: true, lcm: true, write: "Auto" })];
+    p.customer.officialName = "CustomerX Ltd";
+    p.customer.address = "1 High Street, London";
+    p.contacts = [{ id: "c1", name: "Alex Rivers", title: "CIO", role: "Executive sponsor", email: "alex@customerx.com", phone: "", notes: "" }];
+    const est = calculate(p);
+    expect(est.ready).toBe(true);
+    const pdf = await buildSummaryPdf(p, est, ["notes.eml"]);
+    expect(pdf.getNumberOfPages()).toBeGreaterThanOrEqual(2);
+    const text = pdf.output();
+    expect(text.length).toBeGreaterThan(5000);
   });
 });

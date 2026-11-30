@@ -6,14 +6,18 @@ import { ReviewStep } from "./components/review";
 import { ScopeDialog, type ScopeMeta } from "./components/scopedialog";
 import { StartStep } from "./components/start";
 import { SummaryView } from "./components/summary";
-import { customerFromTitle, extractBrandColor, fetchLogo, THEME_KEYS, themeVars } from "./lib/branding";
+import { CustomerStep } from "./components/customer";
+import { lookupCompany } from "./lib/company";
+import { cleanDomain, customerFromTitle, extractBrandColor, fetchLogo, THEME_KEYS, themeVars } from "./lib/branding";
 import { newProject, uid } from "./lib/defaults";
 import { calculate } from "./lib/engine";
 import { importWorksheet } from "./lib/import";
+import { buildSummaryPdf, fileSlug } from "./lib/pdf";
 import type { Project } from "./lib/model";
 
 const STEPS = [
   { id: "start", label: "Start" },
+  { id: "customer", label: "Customer" },
   { id: "refine", label: "Refine assumptions (optional)" },
   { id: "review", label: "Review and documents" },
 ];
@@ -35,7 +39,14 @@ interface Store {
 
 function hydrate(raw: Partial<Project> | undefined): Project {
   const base = newProject();
-  return { ...base, ...raw, params: { ...base.params, ...raw?.params } };
+  const status = raw?.customer?.status === "fetching" ? "idle" : raw?.customer?.status;
+  return {
+    ...base,
+    ...raw,
+    params: { ...base.params, ...raw?.params },
+    customer: { ...base.customer, ...raw?.customer, ...(status ? { status } : {}) },
+    contacts: raw?.contacts ?? [],
+  };
 }
 
 function loadStore(): Store {
@@ -118,6 +129,52 @@ export default function App() {
     patchScope(id, (p) => (p.logo && !replace ? p : { ...p, logo: url, brandColor: color ?? p.brandColor }), false);
   };
 
+  const findCompany = async (id: string, website: string, force: boolean) => {
+    const domain = cleanDomain(website);
+    if (!domain.includes(".")) return;
+    patchScope(id, (p) => ({ ...p, customer: { ...p.customer, domain, status: "fetching" } }), false);
+    const r = await lookupCompany(domain);
+    patchScope(
+      id,
+      (p) => {
+        const c = p.customer;
+        const take = (cur: string, next?: string) => ((force || !cur) && next ? next : cur);
+        const addressTaken = (force || !c.address) && !!r.address;
+        return {
+          ...p,
+          customer: {
+            ...c,
+            domain,
+            status: r.status,
+            sources: r.sources ?? c.sources,
+            fetchedAt: r.fetchedAt ?? c.fetchedAt,
+            foundEmails: r.foundEmails ?? c.foundEmails,
+            country: take(c.country, r.country),
+            addressGuessed: addressTaken ? !!r.addressGuessed : c.addressGuessed,
+            officialName: take(c.officialName, r.officialName),
+            description: take(c.description, r.description),
+            address: take(c.address, r.address),
+            phone: take(c.phone, r.phone),
+            email: take(c.email, r.email),
+            founded: take(c.founded, r.founded),
+            employees: take(c.employees, r.employees),
+            linkedin: take(c.linkedin, r.linkedin),
+          },
+        };
+      },
+      false,
+    );
+  };
+
+  const lookupWebsite = (website: string, force = false) => {
+    const domain = cleanDomain(website);
+    const c = project.customer;
+    const unchanged = domain === c.domain && ["found", "partial", "fetching"].includes(c.status);
+    if (!force && unchanged) return;
+    if (domain !== c.domain || !project.logo) void fillLogo(store.current, website, true);
+    void findCompany(store.current, website, force || domain !== c.domain);
+  };
+
   const createScope = (m: ScopeMeta) => {
     const id = uid();
     const p: Project = {
@@ -134,6 +191,7 @@ export default function App() {
     setStep("start");
     setLibrary(false);
     if (!m.logo && m.website) void fillLogo(id, m.website);
+    if (m.website) void findCompany(id, m.website, false);
   };
 
   const editScope = (m: ScopeMeta) => {
@@ -148,6 +206,7 @@ export default function App() {
     }));
     setDialog(null);
     if (!m.logo && websiteChanged && m.website) void fillLogo(store.current, m.website);
+    if (websiteChanged && m.website) void findCompany(store.current, m.website, true);
   };
 
   const openScope = (id: string) => {
@@ -184,6 +243,17 @@ export default function App() {
       setImportNotes(r.notes);
     } catch (e) {
       setImportNotes([`Could not read that file as an estimation worksheet: ${(e as Error).message}`]);
+    }
+  };
+
+  const [summaryBusy, setSummaryBusy] = useState(false);
+  const downloadSummary = async () => {
+    setSummaryBusy(true);
+    try {
+      const pdf = await buildSummaryPdf(project, est, docs.filter((d) => d.status === "done").map((d) => d.name));
+      pdf.save(`${fileSlug(project.title || project.customerName)}-scope-summary.pdf`);
+    } finally {
+      setSummaryBusy(false);
     }
   };
 
@@ -228,6 +298,14 @@ export default function App() {
               <h1>{headline}</h1>
               <span className={`status ${est.ready ? "ready" : "draft"}`}>{est.ready ? "Ready for documents" : `${est.gaps.length} required answer${est.gaps.length === 1 ? "" : "s"} left`}</span>
               <button className="btn small ghost title-edit" onClick={() => setDialog("edit")}>Edit name and logo</button>
+              <button
+                className="btn small primary"
+                disabled={!est.ready || summaryBusy}
+                title={est.ready ? "Download a PDF summarising the whole scope" : `Answer the ${est.gaps.length} required question(s) on the Start tab first`}
+                onClick={() => void downloadSummary()}
+              >
+                {summaryBusy ? "Building PDF..." : "Download scope summary (PDF)"}
+              </button>
               <button className="btn small ghost danger" onClick={deleteScope}>Delete scope</button>
             </div>
             <nav className="tabs" aria-label="Scoping steps">
@@ -238,6 +316,7 @@ export default function App() {
                     {s.label}
                     {s.id === "start" && gaps === 0 && est.ready && <span className="badge ok">Done</span>}
                     {gaps > 0 && <span className="badge">{gaps}</span>}
+                    {s.id === "customer" && project.contacts.length > 0 && <span className="badge ok">{project.contacts.length}</span>}
                   </button>
                 );
               })}
@@ -265,10 +344,11 @@ export default function App() {
                   importNotes={importNotes}
                   applyNotes={applyNotes}
                   setApplyNotes={setApplyNotes}
-                  onLookupLogo={(w) => void fillLogo(store.current, w, true)}
+                  onLookupLogo={(w) => lookupWebsite(w)}
                   go={go}
                 />
               )}
+              {step === "customer" && <CustomerStep project={project} set={set} onLookup={lookupWebsite} />}
               {step === "refine" && <RefineStep project={project} est={est} set={set} />}
               {step === "review" && <ReviewStep project={project} est={est} goto={go} />}
               {step !== "start" && (

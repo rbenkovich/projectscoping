@@ -1,3 +1,4 @@
+import { localBlended } from "../lib/currency";
 import { calculate } from "../lib/engine";
 import { DEFAULT_CONTINGENCY, DEFAULT_PARAMS } from "../lib/defaults";
 import { money, num } from "../lib/format";
@@ -31,7 +32,7 @@ export function ParamsPanel({ project, est, set }: Props) {
   const pmDefault = project.clientPm === false ? P.pmNoClient : P.pmWithClient;
   const pmValue = P.pmOverride ?? pmDefault;
   const contingencyPct = Math.round((project.contingency ?? DEFAULT_CONTINGENCY) * 100);
-  const rateDefault = project.migration ? P.migrationRate : P.blended;
+  const rateDefault = localBlended(P, !!project.migration);
   const mixedRates = !!P.rateLocation;
   const rateValue = P.hourlyRate ?? (mixedRates ? null : rateDefault);
 

@@ -66,10 +66,40 @@ export interface Params {
   roleRates: Partial<Record<RoleKey, number>>;
   rateLocation: string | null;
   currency: string;
+  fxRate: number | null;
+  fxDate: string | null;
   ffpUplift: number;
   designWeeks: number;
   designSaHoursPerWeek: number;
   hourlyRate: number | null;
+}
+
+export interface Contact {
+  id: string;
+  name: string;
+  title: string;
+  role: string;
+  email: string;
+  phone: string;
+  notes: string;
+}
+
+export interface Customer {
+  domain: string;
+  officialName: string;
+  description: string;
+  address: string;
+  phone: string;
+  email: string;
+  founded: string;
+  employees: string;
+  linkedin: string;
+  country: string;
+  addressGuessed: boolean;
+  foundEmails: string[];
+  sources: string[];
+  fetchedAt: string | null;
+  status: "idle" | "fetching" | "found" | "partial" | "none" | "error";
 }
 
 export interface Project {
@@ -89,6 +119,9 @@ export interface Project {
   overrides: Record<number, number>;
   contingency: number | null;
   paramNotes: string;
+  customer: Customer;
+  contacts: Contact[];
+  region?: string | null;
   assumeDefaults?: boolean;
   params: Params;
 }

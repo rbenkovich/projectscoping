@@ -26,7 +26,9 @@ export const STANDARD_ASSUMPTIONS: { id: string; title: string; text: string }[]
 
 export function money(n: number, currency = "USD", digits = 0) {
   try {
-    return new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: digits, minimumFractionDigits: digits }).format(n);
+    const out = new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: digits, minimumFractionDigits: digits }).format(n);
+    if (/[^\u0000-\u00ff]/.test(out)) return `${currency} ${new Intl.NumberFormat("en-US", { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(n)}`;
+    return out;
   } catch {
     return `${currency} ${n.toFixed(digits)}`;
   }

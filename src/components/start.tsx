@@ -3,6 +3,9 @@ import type { Estimate, Pace, Project } from "../lib/model";
 import { AppsStep } from "./apps";
 import { Card, Field, Q, YesNo } from "./controls";
 import { ContextStep, type ContextDoc } from "./context";
+import { REGION_LABELS } from "../data/regions";
+import { suggestRegion } from "../lib/company";
+import { applyRegion, RegionPicker } from "./region";
 
 type SetFn = (fn: (p: Project) => Project) => void;
 
@@ -35,6 +38,7 @@ function PaceChoice({ value, onChange }: { value: Pace | null; onChange: (v: Pac
 export function StartStep(props: Props) {
   const { project, est, set, go, onLookupLogo } = props;
   const P = project.params;
+  const suggested = suggestRegion(project.customer);
 
   return (
     <>
@@ -82,6 +86,16 @@ export function StartStep(props: Props) {
           </Q>
           <Q label="Will the customer provide a project manager?" hint="If not, SailPoint Project Lead hours increase.">
             <YesNo value={project.clientPm} onChange={(v) => set((p) => ({ ...p, clientPm: v }))} />
+          </Q>
+          <Q label="Which country or region is this for?" hint="Sets the rate card and the currency of the quote and documents.">
+            <div className="region-wrap">
+              <RegionPicker project={project} set={set} />
+              {!project.region && !P.rateLocation && suggested && (
+                <button className="chip suggest-chip" onClick={() => applyRegion(set, suggested)}>
+                  Website says {project.customer.country || "this region"}: use {REGION_LABELS[suggested] ?? suggested}
+                </button>
+              )}
+            </div>
           </Q>
           <Q label="What project pace should we assume?" hint="Sets how many hours each architect and implementer delivers per week.">
             <PaceChoice value={P.pace} onChange={(v) => set((p) => ({ ...p, params: { ...p.params, pace: v } }))} />

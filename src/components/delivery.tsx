@@ -1,6 +1,7 @@
-import { LOCATION_RATES } from "../data/ratecard";
 import { ROLE_KEYS, ROLE_NAMES, type Estimate, type Params, type Project } from "../lib/model";
 import { money } from "../lib/format";
+import { RegionPicker } from "./region";
+import { localFixed } from "../lib/currency";
 import { Card, NumInput, Q, YesNo } from "./controls";
 
 interface Props {
@@ -28,25 +29,11 @@ export function DeliveryStep({ project, est, set }: Props) {
 
       <Card title="Rates" subtitle="Use the blended rate or pick a delivery location from the rate card. Individual roles can be overridden.">
         <div className="qlist">
-          <Q label="Rate basis">
-            <select value={P.rateLocation ?? ""} onChange={(e) => {
-              const loc = e.target.value || null;
-              const cur = loc ? LOCATION_RATES.find((l) => l.location === loc)!.currency : "USD";
-              setP({ rateLocation: loc, currency: cur, roleRates: {}, hourlyRate: null });
-            }}>
-              <option value="">Blended rate (per project type)</option>
-              {LOCATION_RATES.map((l) => <option key={l.location} value={l.location}>{l.location} ({l.currency})</option>)}
-            </select>
-          </Q>
+          <Q label="Country or region" hint="Sets the rate card and the currency of the quote."><RegionPicker project={project} set={set} /></Q>
           {!P.rateLocation && (
             <>
-              <Q label="Blended rate - standard project" hint="Currency below"><NumInput value={P.blended} onChange={(v) => setP({ blended: v ?? 0 })} width={110} /></Q>
+              <Q label="Blended rate - standard project" hint="USD, converted to the chosen currency"><NumInput value={P.blended} onChange={(v) => setP({ blended: v ?? 0 })} width={110} /></Q>
               <Q label="Blended rate - migration project" hint="Should stay at 225 unless otherwise approved"><NumInput value={P.migrationRate} onChange={(v) => setP({ migrationRate: v ?? 0 })} width={110} /></Q>
-              <Q label="Currency label">
-                <select value={P.currency} onChange={(e) => setP({ currency: e.target.value })}>
-                  {["USD", "AUD", "CAD", "EUR", "GBP", "NZD", "SGD", "CHF"].map((c) => <option key={c}>{c}</option>)}
-                </select>
-              </Q>
             </>
           )}
         </div>
@@ -74,7 +61,7 @@ export function DeliveryStep({ project, est, set }: Props) {
 
       <Card title="Other options">
         <div className="qlist">
-          <Q label="Weekend go-live" hint={`Adds ${money(7500, est.currency)}. Discuss early in sales.`}><YesNo value={P.weekend} onChange={(v) => setP({ weekend: v })} /></Q>
+          <Q label="Weekend go-live" hint={`Adds ${money(localFixed(P, 7500), est.currency)}. Discuss early in sales.`}><YesNo value={P.weekend} onChange={(v) => setP({ weekend: v })} /></Q>
           <Q label="Onsite kickoff expenses" hint="USD 1,800 per person (3 days) for Project Lead and Architect(s)."><YesNo value={P.onsiteKickoff} onChange={(v) => setP({ onsiteKickoff: v })} /></Q>
           <Q label="FFP uplift (guidance only)" hint="30% is the minimum uplift, 35% is the default."><NumInput value={P.ffpUplift} onChange={(v) => setP({ ffpUplift: v ?? 35 })} width={96} suffix="%" /></Q>
         </div>

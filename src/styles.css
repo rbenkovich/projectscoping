@@ -316,3 +316,22 @@ em.down, .delta.down { color: var(--green); }
 .refine-hint { color: var(--muted); font-size: 12px; }
 .refine-body { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 14px; }
 .refine-body .card { box-shadow: none; }
+
+.region-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.region { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+.region select { min-width: 280px; }
+.region-other { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; max-width: 380px; }
+.region-other .hint { margin: 0; text-align: right; }
+.fx { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.suggest-chip { background: var(--blue-soft); color: var(--blue); border-color: transparent; font-weight: 600; }
+.grid2.spaced { margin: 16px 0; }
+.lookup-status { padding: 10px 12px; border-radius: 10px; background: var(--tint); font-size: 13px; align-self: end; }
+.lookup-status.found { background: var(--green-soft); color: #0b5b42; }
+.lookup-status.partial, .lookup-status.none { background: var(--amber-soft); color: #6d4200; }
+.lookup-status.error { background: var(--red-soft); color: var(--red); }
+.lookup-status.fetching { background: var(--blue-soft); color: var(--blue); }
+.contacts { display: flex; flex-direction: column; gap: 12px; }
+.contact { display: flex; gap: 10px; align-items: flex-start; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--tint); }
+.contact-grid { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.found-emails { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+@media (max-width: 900px) { .contact-grid { grid-template-columns: 1fr 1fr; } .region-wrap, .region, .region-other { align-items: flex-start; } }

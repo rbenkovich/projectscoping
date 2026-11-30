@@ -1,6 +1,7 @@
 import { CONNECTORS, type Connector } from "../data/connectors";
 import { LINES } from "../data/lines";
 import { LOCATION_RATES } from "../data/ratecard";
+import { isConverted, localBlended, localFixed } from "./currency";
 import { ASSUMED_LINES, DEFAULT_CONTINGENCY } from "./defaults";
 import {
   ROLE_KEYS,
@@ -182,7 +183,7 @@ export function calculate(project: Project): Estimate {
     if (locRate) {
       return { lead: locRate.leadership, pl: locRate.projectLead, sa: locRate.architect, asa: locRate.architect, imp: locRate.implementer }[k];
     }
-    return migration ? P.migrationRate : P.blended;
+    return localBlended(P, migration);
   };
   const rateFor = (k: RoleKey) => P.roleRates[k] ?? P.hourlyRate ?? defaultRate(k);
   const currency = locRate ? locRate.currency : P.currency;
@@ -204,7 +205,7 @@ export function calculate(project: Project): Estimate {
     mk("asa", addArchHours === 0 ? 0 : 1, 0, 0, addArchHours, addArchHours),
     mk("imp", P.impCount, impPerWeek, weeks, impImpl, impImpl),
   ];
-  const weekendCost = P.weekend ? 7500 : 0;
+  const weekendCost = P.weekend ? localFixed(P, 7500) : 0;
   const totalHours = roles.reduce((s, r) => s + r.hours, 0);
   const totalCost = roles.reduce((s, r) => s + r.cost, 0) + weekendCost;
   const perDay = totalCost > 0 && totalHours > 0 ? ((totalCost - weekendCost) / totalHours) * 8 : 0;
@@ -264,7 +265,7 @@ export function calculate(project: Project): Estimate {
   sourcesSummary.push({ label: "Total", count: sc, avgHours: sc ? sh / sc : 0 });
 
   const kickoffPeople = 1 + P.saCount + (addArchHours > 0 ? 1 : 0);
-  const expenses = P.onsiteKickoff ? 1800 * kickoffPeople : 0;
+  const expenses = P.onsiteKickoff ? localFixed(P, 1800) * kickoffPeople : 0;
 
   const ffpPm = projectWeeks * 40;
   const ffpHours = roles[0].hours + roles[2].hours + roles[3].hours + roles[4].hours + ffpPm;
@@ -301,7 +302,7 @@ export function calculate(project: Project): Estimate {
   const licensed = Array.from(new Set(rows.filter((r) => r.c?.lic).map((r) => r.app.type)));
   const vaMaybe = Array.from(new Set(rows.filter((r) => r.c?.va).map((r) => r.app.type)));
 
-  const { gaps, warnings, assumptions } = review(project, rows, lines, { weeks: projectWeeks, pmPerWeek, clientPm });
+  const { gaps, warnings, assumptions } = review(project, rows, lines, { weeks: projectWeeks, pmPerWeek, clientPm, rate: rateFor("imp"), currency });
 
   return {
     ready: gaps.length === 0,
@@ -338,7 +339,7 @@ function review(
   p: Project,
   rows: Row[],
   lines: Record<number, LineResult>,
-  ctx: { weeks: number; pmPerWeek: number; clientPm: boolean },
+  ctx: { weeks: number; pmPerWeek: number; clientPm: boolean; rate: number; currency: string },
 ): { gaps: Gap[]; warnings: Warning[]; assumptions: Assumption[] } {
   const gaps: Gap[] = [];
   const assumptions: Assumption[] = [];
@@ -348,6 +349,8 @@ function review(
 
   if (p.migration === null) gap("migration", "start", "Is this an IIQ to IDN SaaS upgrade / migration project?");
   if (p.clientPm === null) gap("clientpm", "start", "Will the customer provide a project manager?");
+  if (p.assumeDefaults && !p.region && !p.params.rateLocation) gap("region", "start", "Which country or region is this for? It sets the currency for the quote.");
+  if (isConverted(p.params) && !(p.params.fxRate && p.params.fxRate > 0)) gap("fx", "start", `Enter the exchange rate from USD to ${p.params.currency}.`);
   if (p.params.pace === null) gap("pace", "start", "What project pace should be assumed (Fast or Medium)?");
   if (p.apps.filter((a) => a.qty > 0).length === 0) gap("apps", "start", "Add at least one application or system with a quantity above 0.");
   if (p.apps.length > MAX_APP_LINES) gap("apps-max", "start", `The worksheet supports up to ${MAX_APP_LINES} application lines. Combine patterned apps into quantities.`);
@@ -405,11 +408,15 @@ function review(
   const certs = rows.some((r) => r.app.certs);
   void certs;
   const P = p.params;
-  const rate = P.hourlyRate ?? (p.migration ? P.migrationRate : P.blended);
   assumptions.push({
     id: "team",
-    text: `Team and rates: ${P.saCount} Solution Architect, ${P.impCount} implementer, Project Lead ${ctx.pmPerWeek} hrs/week${ctx.clientPm ? " (customer provides a PM)" : ""}, ${Math.round((p.contingency ?? DEFAULT_CONTINGENCY) * 100)}% contingency, ${P.testingPct}% internal testing, ${P.overheadPct}% overhead, ${P.rateLocation ?? `${P.currency} ${rate}/hr blended rate`}.`,
+    text: `Team and rates: ${P.saCount} Solution Architect, ${P.impCount} implementer, Project Lead ${ctx.pmPerWeek} hrs/week${ctx.clientPm ? " (customer provides a PM)" : ""}, ${Math.round((p.contingency ?? DEFAULT_CONTINGENCY) * 100)}% contingency, ${P.testingPct}% internal testing, ${P.overheadPct}% overhead, ${P.rateLocation ? `${P.rateLocation} rate card` : `${ctx.currency} ${ctx.rate}/hr blended rate`}.`,
   });
+  if (isConverted(P) && P.fxRate)
+    assumptions.push({
+      id: "fx",
+      text: `Currency: SailPoint rates are set in USD and converted to ${P.currency} at 1 USD = ${P.fxRate} ${P.currency}${P.fxDate ? ` (indicative rate, ${P.fxDate})` : ""}, rounded to the nearest 5. Rates are subject to change before the quote is issued.`,
+    });
   return { gaps, warnings, assumptions };
 }
 
