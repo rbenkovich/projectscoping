@@ -123,6 +123,7 @@ export interface Project {
   contacts: Contact[];
   region?: string | null;
   assumeDefaults?: boolean;
+  fromWorksheet?: boolean;
   params: Params;
 }
 

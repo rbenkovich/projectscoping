@@ -11,6 +11,7 @@ import { lookupCompany } from "./lib/company";
 import { cleanDomain, customerFromTitle, extractBrandColor, fetchLogo, THEME_KEYS, themeVars } from "./lib/branding";
 import { newProject, uid } from "./lib/defaults";
 import { calculate } from "./lib/engine";
+import type { Step3Check } from "./lib/sheetcheck";
 import { importWorksheet } from "./lib/import";
 import { buildSummaryPdf, fileSlug } from "./lib/pdf";
 import type { Project } from "./lib/model";
@@ -79,6 +80,7 @@ export default function App() {
   const [applied, setApplied] = useState<Set<string>>(new Set());
   const [importNotes, setImportNotes] = useState<string[]>([]);
   const [applyNotes, setApplyNotes] = useState<string[]>([]);
+  const [sheetCheck, setSheetCheck] = useState<Step3Check | null>(null);
 
   const project = useMemo(
     () => store.list.find((s) => s.id === store.current)?.project ?? newProject(),
@@ -120,6 +122,7 @@ export default function App() {
     setApplied(new Set());
     setImportNotes([]);
     setApplyNotes([]);
+    setSheetCheck(null);
   };
 
   const fillLogo = async (id: string, website: string, replace = false) => {
@@ -229,7 +232,7 @@ export default function App() {
     setStep("start");
   };
 
-  const onImport = async (f: File) => {
+  const onImport = async (f: File, quiet = false): Promise<boolean> => {
     try {
       const r = await importWorksheet(f);
       setProject((p) => ({
@@ -241,8 +244,11 @@ export default function App() {
         customerName: p.title ? r.project.customerName || customerFromTitle(p.title) : r.project.customerName,
       }));
       setImportNotes(r.notes);
+      setSheetCheck(r.check);
+      return true;
     } catch (e) {
-      setImportNotes([`Could not read that file as an estimation worksheet: ${(e as Error).message}`]);
+      if (!quiet) setImportNotes([`Could not read that file as an estimation worksheet: ${(e as Error).message}`]);
+      return false;
     }
   };
 
@@ -334,6 +340,7 @@ export default function App() {
                   applied={applied}
                   setApplied={setApplied}
                   onImport={onImport}
+                  sheetCheck={sheetCheck}
                   importNotes={importNotes}
                   applyNotes={applyNotes}
                   setApplyNotes={setApplyNotes}

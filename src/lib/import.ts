@@ -1,21 +1,15 @@
 import readExcelFile from "read-excel-file/browser";
 import { LINES } from "../data/lines";
-import { DEFAULT_PARAMS, newApp, newProject } from "./defaults";
+import { newApp, newProject } from "./defaults";
 import { CONNECTOR_MAP, calculate } from "./engine";
-import type { AppLine, Project, RoleKey, WriteType } from "./model";
-
-type Grid = (string | number | boolean | Date | null)[][];
-const cell = (g: Grid, a1: string) => {
-  const m = /^([A-Z]+)(\d+)$/.exec(a1)!;
-  const col = m[1].split("").reduce((s, ch) => s * 26 + ch.charCodeAt(0) - 64, 0) - 1;
-  return g[Number(m[2]) - 1]?.[col] ?? null;
-};
-const numOrNull = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
-const yes = (v: unknown) => typeof v === "string" && v.trim().toLowerCase() === "yes";
+import type { AppLine, Project, WriteType } from "./model";
+import { readStep3, type Step3Check } from "./sheetcheck";
+import { cell, numOrNull, yes, type Grid } from "./xl";
 
 export interface ImportResult {
   project: Project;
   notes: string[];
+  check: Step3Check | null;
 }
 
 export async function importWorksheet(file: File): Promise<ImportResult> {
@@ -27,10 +21,11 @@ export async function importWorksheet(file: File): Promise<ImportResult> {
   };
   const s1 = pick("Step 1 App Input");
   const s2 = pick("Step 2 Questionnaire");
-  const s3 = pick("Step 3 Summary");
+  const s3 = sheets.find((x) => x.sheet === "Step 3 Summary")?.data as Grid | undefined;
   const notes: string[] = [];
   const p = newProject();
   p.assumeDefaults = false;
+  p.fromWorksheet = true;
   p.customerName = file.name.replace(/\.(xlsx|xltx|xlsm)$/i, "").replace(/ISC[ _]Services[ _-]*Estimation[ _]Worksheet[ _-]*[\d.]*[ _-]*/i, "").replace(/[_-]+/g, " ").replace(/\s+[0-9a-f]{4}$/i, "").replace(/\s*\(\d+\)\s*$/, "").trim();
 
   for (let r = 3; r <= 54; r++) {
@@ -68,35 +63,7 @@ export async function importWorksheet(file: File): Promise<ImportResult> {
     if (v !== null) p.inputs[def.row] = v;
   }
 
-  const g3 = (a: string) => cell(s3, a);
-  const pace = String(g3("C3") ?? "").toLowerCase();
-  const prm = p.params;
-  prm.pace = pace === "fast" ? "fast" : pace === "medium" ? "medium" : null;
-  prm.pmWithClient = numOrNull(g3("C4")) ?? DEFAULT_PARAMS.pmWithClient;
-  prm.pmNoClient = numOrNull(g3("C5")) ?? DEFAULT_PARAMS.pmNoClient;
-  prm.blended = numOrNull(g3("C6")) ?? DEFAULT_PARAMS.blended;
-  prm.migrationRate = numOrNull(g3("C7")) ?? DEFAULT_PARAMS.migrationRate;
-  prm.leadHours = numOrNull(g3("F18")) ?? numOrNull(g3("C8")) ?? DEFAULT_PARAMS.leadHours;
-  prm.testingPct = (numOrNull(g3("C9")) ?? 0.1) * 100;
-  prm.overheadPct = (numOrNull(g3("C10")) ?? 0.05) * 100;
-  prm.extraPmWeeks = numOrNull(g3("C14")) ?? 0;
-  prm.daHoursPerWeek = numOrNull(g3("C15")) ?? DEFAULT_PARAMS.daHoursPerWeek;
-  prm.saCount = numOrNull(g3("C20")) ?? 1;
-  prm.impCount = numOrNull(g3("C22")) ?? 1;
-  prm.weekend = String(g3("C23")).toLowerCase() === "yes";
-  prm.paceSaFast = numOrNull(g3("C89")) ?? DEFAULT_PARAMS.paceSaFast;
-  prm.paceSaMed = numOrNull(g3("D89")) ?? DEFAULT_PARAMS.paceSaMed;
-  prm.paceImpFast = numOrNull(g3("C90")) ?? DEFAULT_PARAMS.paceImpFast;
-  prm.paceImpMed = numOrNull(g3("D90")) ?? DEFAULT_PARAMS.paceImpMed;
-
-  const defaultPm = p.clientPm ? prm.pmWithClient : prm.pmNoClient;
-  const f19 = numOrNull(g3("F19"));
-  if (f19 !== null && f19 !== defaultPm) prm.pmOverride = f19;
-  const blendedRate = p.migration ? prm.migrationRate : prm.blended;
-  (["lead", "pl", "sa", "asa", "imp"] as RoleKey[]).forEach((k, i) => {
-    const v = numOrNull(g3(`I${18 + i}`));
-    if (v !== null && v !== blendedRate) prm.roleRates[k] = v;
-  });
+  p.region = "OTHER";
 
   const est = calculate(p);
   for (const def of LINES) {
@@ -108,6 +75,7 @@ export async function importWorksheet(file: File): Promise<ImportResult> {
       notes.push(`Line ${def.row} "${def.label.slice(0, 48)}": worksheet shows ${imported} but the app table calculates ${computed}. Kept the worksheet value as an override.`);
     }
   }
-  notes.unshift(`Imported ${p.apps.length} application line(s), ${Object.keys(p.inputs).length} scoping answers and the delivery settings from "${file.name}".`);
-  return { project: p, notes };
+  notes.unshift(`Read Step 1 and Step 2 only: ${p.apps.length} application line(s) and ${Object.keys(p.inputs).length} questionnaire answers from "${file.name}".`);
+  const check = s3 ? readStep3(s3, file.name, { clientPm: p.clientPm !== false, migration: p.migration === true }) : null;
+  return { project: p, notes, check };
 }

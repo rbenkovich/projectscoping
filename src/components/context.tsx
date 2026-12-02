@@ -21,7 +21,7 @@ interface Props {
   applied: Set<string>;
   setApplied: React.Dispatch<React.SetStateAction<Set<string>>>;
   setProject: (p: Project) => void;
-  onImport: (f: File) => Promise<void>;
+  onImport: (f: File, quiet?: boolean) => Promise<boolean>;
   importNotes: string[];
   applyNotes: string[];
   setApplyNotes: (n: string[]) => void;
@@ -54,6 +54,10 @@ export function ContextStep({ project, docs, setDocs, applied, setApplied, setPr
       const id = Math.random().toString(36).slice(2);
       setDocs((d) => [...d, { id, name: file.name, size: file.size, status: "reading", text: "" }]);
       try {
+        if (/\.(xlsx|xlsm|xltx)$/i.test(file.name) && (await onImport(file, true))) {
+          setDocs((d) => d.map((x) => (x.id === id ? { ...x, status: "done", text: "", note: "Worksheet: Step 1 and Step 2 imported" } : x)));
+          continue;
+        }
         const r = await extractText(file);
         setDocs((d) => d.map((x) => (x.id === id ? { ...x, status: "done", text: r.text, note: r.note } : x)));
       } catch (e) {
@@ -161,7 +165,7 @@ export function ContextStep({ project, docs, setDocs, applied, setApplied, setPr
                 <span className="doc-name">{d.name}</span>
                 <span className="doc-meta">
                   {d.status === "reading" && "Reading..."}
-                  {d.status === "done" && `${kb(d.size)} - ${d.text.length.toLocaleString()} characters read`}
+                  {d.status === "done" && (d.text ? `${kb(d.size)} - ${d.text.length.toLocaleString()} characters read` : kb(d.size))}
                   {d.status === "error" && <span className="needs">{d.error}</span>}
                 </span>
                 {d.note && <span className="doc-note">{d.note}</span>}

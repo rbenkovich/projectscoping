@@ -5,6 +5,8 @@ import { Card, Field, Q, YesNo } from "./controls";
 import { ContextStep, type ContextDoc } from "./context";
 import { REGION_LABELS } from "../data/regions";
 import { suggestRegion } from "../lib/company";
+import type { Step3Check } from "../lib/sheetcheck";
+import { SheetCheck } from "./sheetcheck";
 import { applyRegion, RegionPicker } from "./region";
 
 type SetFn = (fn: (p: Project) => Project) => void;
@@ -18,7 +20,8 @@ interface Props {
   setDocs: React.Dispatch<React.SetStateAction<ContextDoc[]>>;
   applied: Set<string>;
   setApplied: React.Dispatch<React.SetStateAction<Set<string>>>;
-  onImport: (f: File) => Promise<void>;
+  onImport: (f: File, quiet?: boolean) => Promise<boolean>;
+  sheetCheck: Step3Check | null;
   importNotes: string[];
   applyNotes: string[];
   setApplyNotes: (n: string[]) => void;
@@ -54,6 +57,8 @@ export function StartStep(props: Props) {
         applyNotes={props.applyNotes}
         setApplyNotes={props.setApplyNotes}
       />
+
+      {props.sheetCheck && <SheetCheck check={props.sheetCheck} est={est} project={project} set={set} />}
 
       <Card title="Quick questions">
         <div className="grid2">

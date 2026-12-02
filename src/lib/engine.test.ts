@@ -3,6 +3,7 @@ import fixtures from "./__fixtures__/examples.json";
 import { DEFAULT_PARAMS, newApp, newProject } from "./defaults";
 import { calculate } from "./engine";
 import { buildSummaryPdf } from "./pdf";
+import { applyStep3, compareStep3, settingDiffs, type Step3Check } from "./sheetcheck";
 import { ROLE_KEYS, type Project, type RoleKey } from "./model";
 
 function build(fx: any): Project {
@@ -224,6 +225,15 @@ describe("assumed defaults (minimal inputs)", () => {
     p.assumeDefaults = false;
     expect(calculate(p).gaps.some((g) => g.id === "row-59")).toBe(true);
   });
+
+  it("imported worksheets count blanks as 0 and list them instead of blocking", () => {
+    const p = minimal();
+    p.assumeDefaults = false;
+    p.fromWorksheet = true;
+    const e = calculate(p);
+    expect(e.gaps.some((g) => g.id === "row-59")).toBe(false);
+    expect(e.assumptions.some((a) => a.id === "row-59" && a.text.includes("counted as 0"))).toBe(true);
+  });
 });
 
 describe("currency by country or region", () => {
@@ -295,5 +305,47 @@ describe("scope summary pdf", () => {
     expect(pdf.getNumberOfPages()).toBeGreaterThanOrEqual(2);
     const text = pdf.output();
     expect(text.length).toBeGreaterThan(5000);
+  });
+});
+
+describe.each(fixtures as any[])("Step 3 check: $name", (fx) => {
+  const x = fx.params;
+  const check: Step3Check = {
+    fileName: fx.name,
+    settings: {
+      pace: x.pace === "Fast" ? "fast" : "medium",
+      pmWithClient: x.pmWithClient,
+      pmNoClient: x.pmNoClient,
+      pmOverride: x.pmOverride,
+      blended: x.blended,
+      migrationRate: x.migrationRate,
+      leadHours: x.leadHours,
+      testingPct: x.testingPct * 100,
+      overheadPct: x.overheadPct * 100,
+      extraPmWeeks: x.extraPmWeeks ?? 0,
+      daHoursPerWeek: x.daHoursPerWeek,
+      saCount: x.saCount,
+      impCount: x.impCount,
+      weekend: x.weekend,
+      paceSaFast: x.paceSaFast,
+      paceSaMed: x.paceSaMed,
+      paceImpFast: x.paceImpFast,
+      paceImpMed: x.paceImpMed,
+      roleRates: x.roleRates,
+    },
+    totals: { hours: fx.expected.totalHours, cost: fx.expected.totalCost, weeks: fx.expected.weeks },
+  };
+
+  it("scope only (Step 1 and 2) with Studio defaults, then Step 3 settings, reproduces the worksheet Step 3 totals", () => {
+    const scopeOnly = build(fx);
+    scopeOnly.params = { ...DEFAULT_PARAMS, pace: "medium" };
+    scopeOnly.fromWorksheet = true;
+    const applied = applyStep3(scopeOnly, check);
+    expect(settingDiffs(applied, check)).toEqual([]);
+    const est = calculate(applied);
+    expect(compareStep3(est, check)).toEqual({ comparable: true, match: true });
+    expect(est.totalHours).toBe(fx.expected.totalHours);
+    expect(est.totalCost).toBeCloseTo(fx.expected.totalCost, 4);
+    expect(est.weeks).toBe(fx.expected.weeks);
   });
 });

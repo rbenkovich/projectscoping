@@ -368,6 +368,9 @@ function review(
     const a = ASSUMED_LINES[row];
     if (p.assumeDefaults && a) {
       if (a.qty > 0 && p.apps.some((x) => x.qty > 0)) assumptions.push({ id: `row-${row}`, text: `${a.label}: ${a.qty} (${a.basis}).` });
+    } else if (p.fromWorksheet) {
+      const label = LINES.find((l) => l.row === row)?.label ?? `Line ${row}`;
+      assumptions.push({ id: `row-${row}`, text: `${label.slice(0, 70)}: blank in the worksheet, counted as 0.` });
     } else gap(`row-${row}`, "refine", text);
   };
   if (E(52) > 0) {
