@@ -37,6 +37,7 @@ export function ScopeStep({ project, est, set }: Props) {
   });
   const gapRows = new Set(est.gaps.filter((g) => g.id.startsWith("row-")).map((g) => Number(g.id.slice(4))));
   const [showAuto, setShowAuto] = useState(false);
+  const hiddenRequired = [...gapRows].filter((r) => (est.lines[r]?.i ?? 0) <= 0).length;
 
   return (
     <>
@@ -49,10 +50,13 @@ export function ScopeStep({ project, est, set }: Props) {
           </label>
         }
       >
+        {showAuto && hiddenRequired > 0 && (
+          <p className="hint">Only lines with hours above 0 are shown. {hiddenRequired} line{hiddenRequired === 1 ? "" : "s"} still needing an answer {hiddenRequired === 1 ? "is" : "are"} hidden; turn this option off to answer {hiddenRequired === 1 ? "it" : "them"}.</p>
+        )}
       </Card>
       {groups.map((g) => {
         const defs = LINES.filter((l) => l.group === g && !l.header && !HIDDEN.has(l.row));
-        const shown = defs.filter((l) => !l.auto || (showAuto ? (est.lines[l.row]?.i ?? 0) > 0 : project.overrides[l.row] !== undefined));
+        const shown = defs.filter((l) => (showAuto ? (est.lines[l.row]?.i ?? 0) > 0 : !l.auto || project.overrides[l.row] !== undefined));
         if (shown.length === 0) return null;
         const hours = defs.reduce((s, l) => s + (est.lines[l.row]?.i ?? 0), 0);
         const open = hours > 0 || defs.some((l) => gapRows.has(l.row));
