@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { runSearch } from "../lib/tabsearch";
 import type { AdjustItem, Estimate, Project } from "../lib/model";
-import { AppsStep } from "./apps";
 import { BasicsStep } from "./basics";
 import { Card } from "./controls";
 import { DeliveryStep } from "./delivery";
@@ -102,9 +101,6 @@ export function RefineStep({ project, est, set }: { project: Project; est: Estim
 
       <Section title="Scoping details" open={open}>
         <ScopeStep project={project} est={est} set={set} />
-      </Section>
-      <Section title="Application details">
-        <AppsStep project={project} set={set} />
       </Section>
       <Section title="Rates, risk and delivery">
         <DeliveryStep project={project} est={est} set={set} />
