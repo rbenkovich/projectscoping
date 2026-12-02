@@ -366,3 +366,8 @@ em.down, .delta.down { color: var(--green); }
 a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .share-row .btn { white-space: nowrap; }
+.refine-root { display: contents; }
+.refine-search { order: -1000; display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 12px; position: sticky; top: 0; z-index: 5; box-shadow: var(--shadow); }
+.refine-search input { border: 0; box-shadow: none; outline: none; flex: 1; font-size: 14px; background: transparent; padding: 6px 0; }
+.refine-count { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.refine-root [data-s="miss"] { display: none !important; }

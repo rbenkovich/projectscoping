@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ContextDoc } from "./components/context";
 import { LibraryView } from "./components/library";
+import { ParamsPanel } from "./components/params";
 import { RefineStep } from "./components/refine";
 import { ReviewStep } from "./components/review";
 import { ScopeDialog, type ScopeMeta } from "./components/scopedialog";
@@ -28,6 +29,7 @@ const STEPS = [
   { id: "start", label: "Start" },
   { id: "apps", label: "Applications" },
   { id: "detail", label: "Detailed Breakdown" },
+  { id: "params", label: "Project parameters" },
   { id: "refine", label: "Refine assumptions (optional)" },
   { id: "review", label: "Review and documents" },
   { id: "customer", label: "Customer" },
@@ -444,6 +446,7 @@ export default function App() {
               {step === "apps" && <AppsStep project={project} set={set} compact />}
               {step === "detail" && <Card title="Detailed Breakdown"><SummaryView project={project} est={est} part="detail" /></Card>}
               {step === "customer" && <CustomerStep project={project} set={set} onLookup={lookupCompanyDetails} />}
+              {step === "params" && <ParamsPanel project={project} est={est} set={set} />}
               {step === "refine" && <RefineStep project={project} est={est} set={set} />}
               {step === "review" && <ReviewStep project={project} est={est} goto={go} />}
               {step !== "start" && step !== "customer" && (
