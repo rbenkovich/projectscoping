@@ -112,6 +112,7 @@ export interface Project {
   projectName: string;
   preparedBy: string;
   legacySystem: string;
+  startDate?: string;
   extraAssumptions: string;
   migration: boolean | null;
   clientPm: boolean | null;

@@ -377,3 +377,22 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .group-head h3 { margin: 0; font-size: 14px; display: flex; align-items: center; gap: 8px; }
 .group-head .count { background: var(--blue-soft); color: var(--blue); border-radius: 99px; padding: 1px 8px; font-size: 12px; font-weight: 600; }
 .empty.small { padding: 10px; font-size: 13px; }
+.tl-start { display: flex; flex-direction: column; gap: 4px; }
+.tl-start input { width: 170px; }
+.gantt-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+.gantt { display: grid; align-items: stretch; font-size: 12px; }
+.g-label { position: sticky; left: 0; z-index: 2; background: #fff; padding: 8px 10px; border-right: 1px solid var(--line); border-top: 1px solid var(--line); font-weight: 500; display: flex; align-items: center; }
+.g-head { font-weight: 600; color: var(--muted); background: #f6f8fc; border-top: 0; }
+.g-month { background: #f6f8fc; text-align: left; padding: 6px 6px; font-weight: 600; color: var(--muted); border-left: 1px solid var(--line); overflow: hidden; white-space: nowrap; }
+.g-week { font-size: 11px; background: #f6f8fc; text-align: center; padding: 6px 0; color: var(--muted); border-left: 1px solid #eef1f7; }
+.g-cell { border-top: 1px solid var(--line); border-left: 1px solid #eef1f7; min-height: 34px; }
+.g-bar { margin: 7px 1px; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 600; font-size: 11px; z-index: 1; min-height: 20px; }
+.g-bar.plan, .g-dot.plan { background: #7b8ba8; }
+.g-bar.build, .g-dot.build { background: var(--blue); }
+.g-bar.test, .g-dot.test { background: #e0932b; }
+.g-bar.live, .g-dot.live { background: #1f9d63; }
+.g-bar.support, .g-dot.support { background: #8d6fd1; }
+.g-legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; color: var(--muted); font-size: 12px; }
+.g-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.g-dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.gantt > * { min-width: 0; }
