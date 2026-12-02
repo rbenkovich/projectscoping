@@ -26,7 +26,7 @@ export const DEFAULT_PARAMS: Params = {
   currency: "USD",
   fxRate: null,
   fxDate: null,
-  ffpUplift: 35,
+  ffpUplift: 30,
   designWeeks: 0,
   designSaHoursPerWeek: 15,
   hourlyRate: null,

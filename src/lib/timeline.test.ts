@@ -54,3 +54,13 @@ describe("timeline", () => {
     expect(weekDate(undefined, 1)).toBeNull();
   });
 });
+
+describe("fixed price", () => {
+  it("is always 30% above the time and materials total, even for saved scopes with an old uplift", () => {
+    const p = scoped();
+    p.params.ffpUplift = 35;
+    const e = calculate(p);
+    expect(e.ffp.cost).toBeCloseTo(e.totalCost * 1.3, 6);
+    expect(e.ffp.uplift).toBe(30);
+  });
+});

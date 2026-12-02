@@ -530,7 +530,7 @@ export async function buildSummaryPdf(p: Project, e: Estimate, sourceDocs: strin
 
   d.h2("What it costs");
   d.para(
-    `The estimate is ${num(e.totalHours)} hours for ${money(e.totalCost, cur)} over ${e.weeks} weeks, which works out at about ${money(e.perDay, cur)} per working day. It is based on time and materials, so you pay for the effort used. A fixed-price option would be about ${money(e.ffp.cost, cur)}.`,
+    `The estimate is ${num(e.totalHours)} hours for ${money(e.totalCost, cur)} over ${e.weeks} weeks, which works out at about ${money(e.perDay, cur)} per working day. It is based on time and materials, so you pay for the effort used. A fixed-price option would be about ${money(e.ffp.cost, cur)}, which is 30% above the time and materials estimate.`,
   );
   d.callout("This is a budgetary quote: a reliable planning figure, not a final price. It will be firmed up in a detailed Statement of Work after further discovery. This document is for internal use, as it shows hours and rates.");
 
@@ -571,7 +571,7 @@ export async function buildSummaryPdf(p: Project, e: Estimate, sourceDocs: strin
       ["Total effort", `${num(e.totalHours)} hours`],
       ["Duration", `${e.weeks} weeks`],
       ["Estimated total", money(e.totalCost, cur)],
-      ["Fixed-price option (guidance)", money(e.ffp.cost, cur)],
+      ["Fixed-price option (30% above T&M)", money(e.ffp.cost, cur)],
     ],
     { widths: [0.4, 0.6] },
   );

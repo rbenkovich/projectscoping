@@ -84,10 +84,9 @@ describe.each(fixtures as any[])("worksheet example: $name", (fx) => {
     });
   });
 
-  it("matches FFP guidance and migration phase 0 scoring", () => {
-    expect(est.ffp.hours).toBe(ex.ffp.hours);
-    expect(est.ffp.baseRate).toBeCloseTo(ex.ffp.rate, 6);
-    expect(est.ffp.cost).toBeCloseTo(ex.ffp.cost, 4);
+  it("prices fixed price at 30% over T&M and matches migration phase 0 scoring", () => {
+    expect(est.ffp.cost).toBeCloseTo(est.totalCost * 1.3, 6);
+    expect(est.ffp.hours).toBe(est.totalHours);
     expect(est.phase0.score).toBe(ex.score);
     expect(est.phase0.hours).toBe(ex.phase0);
   });

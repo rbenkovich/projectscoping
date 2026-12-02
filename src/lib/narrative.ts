@@ -93,7 +93,7 @@ export function buildNarrative(p: Project, e: Estimate, tl: Timeline): Narrative
       `Total effort: ${num(e.totalHours)} hours`,
       `Systems connected: ${sys}`,
       `Delivery team: ${[...team, "a Project Lead with leadership oversight"].join(", ")}`,
-      `Fixed-price option (guidance): ${money(e.ffp.cost, cur)}`,
+      `Fixed-price option (30% above T&M): ${money(e.ffp.cost, cur)}`,
     ],
   });
   sections.push({ title: "What is included", bullets: includedItems(p, e).map(([t, text]) => `${t}: ${text}`) });
@@ -124,7 +124,7 @@ export function buildNarrative(p: Project, e: Estimate, tl: Timeline): Narrative
   sections.push({
     title: "Cost",
     paragraphs: [
-      `The estimate is ${num(e.totalHours)} hours for ${money(e.totalCost, cur)} over ${e.weeks} weeks, about ${money(e.perDay, cur)} per working day. It is based on time and materials, so you pay for the effort used. A fixed-price option would be about ${money(e.ffp.cost, cur)}.`,
+      `The estimate is ${num(e.totalHours)} hours for ${money(e.totalCost, cur)} over ${e.weeks} weeks, about ${money(e.perDay, cur)} per working day. It is based on time and materials, so you pay for the effort used. A fixed-price option would be about ${money(e.ffp.cost, cur)}, which is 30% above the time and materials estimate.`,
       "This is a budgetary quote: a reliable planning figure, not a final price. It will be firmed up in a detailed Statement of Work after further discovery.",
     ],
   });

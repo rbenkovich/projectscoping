@@ -20,6 +20,7 @@ import {
 } from "./model";
 
 export const CONNECTOR_MAP = new Map<string, Connector>(CONNECTORS.map((c) => [c.name, c]));
+export const FFP_UPLIFT = 30;
 export const MAX_APP_LINES = 52;
 
 /** Excel ROUNDUP(x, 0) for non-negative values, tolerant of binary floating point noise. */
@@ -274,19 +275,18 @@ export function calculate(project: Project): Estimate {
   const kickoffPeople = 1 + P.saCount + (addArchHours > 0 ? 1 : 0);
   const expenses = P.onsiteKickoff ? localFixed(P, 1800) * kickoffPeople : 0;
 
-  const ffpPm = projectWeeks * 40;
-  const ffpHours = roles[0].hours + roles[2].hours + roles[3].hours + roles[4].hours + ffpPm;
-  const ffpBase = roles.reduce((s, r) => s + r.rate, 0) / roles.length;
-  const ffpRate = ffpBase * (1 + P.ffpUplift / 100);
+  const ffpHours = totalHours;
+  const ffpBase = totalHours > 0 ? totalCost / totalHours : 0;
+  const ffpRate = ffpBase * (1 + FFP_UPLIFT / 100);
   const ffp = {
-    uplift: P.ffpUplift,
+    uplift: FFP_UPLIFT,
     weeks: projectWeeks,
-    pmHours: ffpPm,
+    pmHours: roles[1].hours,
     hours: ffpHours,
     baseRate: ffpBase,
     upliftRate: ffpRate,
     dailyRate: ffpRate * 8,
-    cost: ffpRate * ffpHours,
+    cost: totalCost * (1 + FFP_UPLIFT / 100),
   };
 
   let score = 0;

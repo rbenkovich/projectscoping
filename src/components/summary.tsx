@@ -216,11 +216,11 @@ export function SummaryView({ project, est: live, compact = false, part = "side"
       <Section title="Fixed-fee (FFP) guidance" open={open}>
         <table className="tbl mini">
           <tbody>
-            <tr><td>Uplift</td><td className="r">{est.ffp.uplift}%</td></tr>
-            <tr><td>Project weeks / PM hours (40/wk)</td><td className="r">{est.ffp.weeks} / {num(est.ffp.pmHours)}</td></tr>
+            <tr><td>Time and materials total</td><td className="r">{money(est.totalCost, cur)}</td></tr>
+            <tr><td>Fixed-price uplift</td><td className="r">{est.ffp.uplift}%</td></tr>
             <tr><td>Total hours</td><td className="r">{num(est.ffp.hours)}</td></tr>
-            <tr><td>Base / uplift hourly rate</td><td className="r">{money(est.ffp.baseRate, cur, 2)} / {money(est.ffp.upliftRate, cur, 2)}</td></tr>
-            <tr><td>FFP daily rate</td><td className="r">{money(est.ffp.dailyRate, cur)}</td></tr>
+            <tr><td>T&amp;M / fixed-price hourly rate</td><td className="r">{money(est.ffp.baseRate, cur, 2)} / {money(est.ffp.upliftRate, cur, 2)}</td></tr>
+            <tr><td>Fixed-price daily rate</td><td className="r">{money(est.ffp.dailyRate, cur)}</td></tr>
             <tr className="tot"><td>Total FFP cost</td><td className="r"><Flash v={Math.round(est.ffp.cost)}>{money(est.ffp.cost, cur)}</Flash></td></tr>
           </tbody>
         </table>
