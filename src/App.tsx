@@ -5,7 +5,9 @@ import { RefineStep } from "./components/refine";
 import { ReviewStep } from "./components/review";
 import { ScopeDialog, type ScopeMeta } from "./components/scopedialog";
 import { countryForLegacyRegion } from "./data/countries";
+import { ShareDialog } from "./components/share";
 import { SfdcDialog } from "./components/sfdc";
+import { decodeScope, payloadFromHash } from "./lib/share";
 import { buildOpportunity } from "./lib/salesforce";
 import { Card } from "./components/controls";
 import { AppsStep } from "./components/apps";
@@ -89,6 +91,8 @@ export default function App() {
   const [library, setLibrary] = useState(false);
   const [dialog, setDialog] = useState<null | "edit">(null);
   const [sfdc, setSfdc] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const [notice, setNotice] = useState("");
   const [naming, setNaming] = useState(false);
   const [docs, setDocs] = useState<ContextDoc[]>([]);
   const [applied, setApplied] = useState<Set<string>>(new Set());
@@ -130,6 +134,21 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const gapsFor = (id: string) => est.gaps.filter((g) => g.step === id).length;
+
+  useEffect(() => {
+    const payload = payloadFromHash(window.location.hash);
+    if (!payload) return;
+    history.replaceState(null, "", window.location.pathname + window.location.search);
+    decodeScope(payload)
+      .then((shared) => {
+        const id = uid();
+        const p = hydrate(shared);
+        setStore((s) => ({ current: id, list: [{ id, project: p, updated: Date.now() }, ...s.list] }));
+        setStep("start");
+        setNotice(`Added a shared scope: ${p.title || p.customerName || "Untitled"}. It is your own copy.`);
+      })
+      .catch(() => setNotice("That share link could not be opened. Ask for a new one."));
+  }, []);
 
   const clearSession = () => {
     setDocs([]);
@@ -329,6 +348,12 @@ export default function App() {
         <main className="content solo"><LibraryView onClose={() => setLibrary(false)} /></main>
       ) : (
         <div className="page">
+          {notice && (
+            <div className="notice" role="status">
+              <span>{notice}</span>
+              <button className="icon-btn" aria-label="Dismiss" onClick={() => setNotice("")}>x</button>
+            </div>
+          )}
           <section className="titlecard">
             <div className="title-row">
               {project.logo && (
@@ -379,6 +404,7 @@ export default function App() {
               >
                 Create Salesforce Opportunity
               </button>
+              <button className="btn small" onClick={() => setSharing(true)}>Share</button>
               <button className="btn small ghost danger" onClick={deleteScope}>Delete scope</button>
             </div>
             <nav className="tabs" aria-label="Scoping steps">
@@ -434,6 +460,8 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {sharing && <ShareDialog project={project} onClose={() => setSharing(false)} />}
 
       {sfdc && <SfdcDialog opp={buildOpportunity(project, est)} onClose={() => setSfdc(false)} />}
 

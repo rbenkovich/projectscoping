@@ -360,3 +360,9 @@ em.down, .delta.down { color: var(--green); }
 .country-rate .rate-field { min-height: 38px; }
 .country-rate .region select { min-width: 200px; width: 200px; }
 .tabs .tab[data-id="customer"] { margin-left: auto; }
+.share-row { display: flex; gap: 8px; margin-top: 14px; }
+.share-row input { font-size: 12px; }
+.notice { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--green-soft); color: var(--green); border-radius: 10px; padding: 8px 14px; margin-bottom: 10px; font-size: 13px; font-weight: 600; }
+a.btn { text-decoration: none; display: inline-flex; align-items: center; }
+a.btn.disabled { opacity: 0.5; pointer-events: none; }
+.share-row .btn { white-space: nowrap; }
