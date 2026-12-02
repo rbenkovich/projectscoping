@@ -132,3 +132,28 @@ describe("authoritative source", () => {
     expect(calculate(p).gaps.some((g) => g.id === "apps-auth")).toBe(false);
   });
 });
+
+describe("editable hours per unit", () => {
+  it("flows an edited per-unit value through every total and can be reset", () => {
+    const p = scoped();
+    p.inputs[53] = 2;
+    const base = calculate(p);
+    const row = 53;
+    const baseH = base.lines[row].h;
+    expect(base.lines[row].e).toBe(2);
+    p.hourOverrides = { [row]: baseH + 10 };
+    const e = calculate(p);
+    expect(e.lines[row].hEdited).toBe(true);
+    expect(e.lines[row].i - base.lines[row].i).toBe(20);
+    expect(e.implHours).toBe(base.implHours + 20 + (e.lines[98].i - base.lines[98].i));
+    expect(e.totalHours).toBeGreaterThan(base.totalHours);
+    expect(e.totalCost).toBeGreaterThan(base.totalCost);
+    expect(e.warnings.some((w) => w.id === "hours-edited")).toBe(true);
+    p.hourOverrides = { [row]: baseH };
+    const same = calculate(p);
+    expect(same.lines[row].hEdited).toBe(false);
+    expect(same.totalHours).toBe(base.totalHours);
+    p.hourOverrides = { [row]: 0 };
+    expect(calculate(p).lines[row].i).toBe(0);
+  });
+});

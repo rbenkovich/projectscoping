@@ -37,6 +37,7 @@ export function ScopeStep({ project, est, set }: Props) {
   });
   const gapRows = new Set(est.gaps.filter((g) => g.id.startsWith("row-")).map((g) => Number(g.id.slice(4))));
   const [onlyHours, setOnlyHours] = useState(false);
+  const editedCount = Object.values(est.lines).filter((l) => l.hEdited).length;
   const hiddenRequired = [...gapRows].filter((r) => (est.lines[r]?.i ?? 0) <= 0).length;
 
   return (
@@ -50,6 +51,12 @@ export function ScopeStep({ project, est, set }: Props) {
           </label>
         }
       >
+        <div className="row">
+          <span className="hint">Each line is quantity x hours per unit. Change the hours per unit if the standard value is too low; every total updates straight away.</span>
+          {editedCount > 0 && (
+            <button className="btn small" onClick={() => set((p) => ({ ...p, hourOverrides: {} }))}>Reset {editedCount} hour edit{editedCount === 1 ? "" : "s"}</button>
+          )}
+        </div>
         {onlyHours && hiddenRequired > 0 && (
           <p className="hint">Only lines with hours above 0 are shown. {hiddenRequired} line{hiddenRequired === 1 ? "" : "s"} still needing an answer {hiddenRequired === 1 ? "is" : "are"} hidden; turn this option off to answer {hiddenRequired === 1 ? "it" : "them"}.</p>
         )}
@@ -85,11 +92,45 @@ export function ScopeStep({ project, est, set }: Props) {
   );
 }
 
+function HoursInput({ value, base, onChange }: { value: number; base: number; onChange: (v: number | null) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <input
+      className="hrs-input"
+      type="number"
+      inputMode="decimal"
+      min={0}
+      step={0.5}
+      aria-label="Hours per unit"
+      title={`Hours per unit. Standard value is ${base}.`}
+      value={draft ?? String(value)}
+      onChange={(e) => {
+        setDraft(e.target.value);
+        const n = Number(e.target.value);
+        if (e.target.value !== "" && Number.isFinite(n) && n >= 0) onChange(Math.round(n * 100) / 100);
+      }}
+      onBlur={() => {
+        if (draft === "") onChange(null);
+        setDraft(null);
+      }}
+      onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+    />
+  );
+}
+
 function LineRow({ def, project, est, set, required }: { def: LineDef; project: Project; est: Estimate; set: Props["set"]; required: boolean }) {
   const res = est.lines[def.row];
   const overridden = project.overrides[def.row] !== undefined;
   const value = def.auto ? res.e : project.inputs[def.row] ?? null;
   const assumed = !def.auto && !!project.assumeDefaults && value === null && res.e > 0 && !!ASSUMED_LINES[def.row];
+  const baseH = res.baseH ?? res.h;
+  const setHours = (v: number | null) =>
+    set((p) => {
+      const hourOverrides = { ...(p.hourOverrides ?? {}) };
+      if (v === null || v === baseH) delete hourOverrides[def.row];
+      else hourOverrides[def.row] = v;
+      return { ...p, hourOverrides };
+    });
   const setValue = (v: number | null) =>
     set((p) => {
       if (def.auto) {
@@ -109,6 +150,7 @@ function LineRow({ def, project, est, set, required }: { def: LineDef; project: 
           {def.label}
           {def.auto && <span className="tag auto">Calculated</span>}
           {overridden && <span className="tag ovr">Overridden</span>}
+          {res.hEdited && <span className="tag ovr" title={`Standard value is ${baseH} hrs per unit`}>Hours edited</span>}
           {assumed && <span className="tag auto">Assumed</span>}
           {required && value === null && <span className="tag req">Required</span>}
         </div>
@@ -131,7 +173,8 @@ function LineRow({ def, project, est, set, required }: { def: LineDef; project: 
           </div>
         )}
         <NumInput value={value} onChange={setValue} step={def.row === 98 ? 0.01 : 1} width={96} placeholder={assumed ? String(res.e) : def.auto ? "0" : "Qty"} />
-        <span className="mult">x {res.h} hrs</span>
+        <span className="mult">x <HoursInput value={res.h} base={baseH} onChange={setHours} /> hrs</span>
+        {res.hEdited && <button className="btn small ghost" title={`Back to ${baseH} hrs per unit`} onClick={() => setHours(null)}>Reset hrs</button>}
         <strong className="hrs">{res.i} hrs</strong>
         {def.auto && overridden && (
           <button className="btn small ghost" onClick={() => setValue(null)}>Reset</button>

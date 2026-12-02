@@ -149,6 +149,7 @@ export interface Project {
   apps: AppLine[];
   inputs: Record<number, number | null>;
   overrides: Record<number, number>;
+  hourOverrides?: Record<number, number>;
   contingency: number | null;
   paramNotes: string;
   customer: Customer;
@@ -183,6 +184,8 @@ export interface LineResult {
   i: number;
   auto: boolean;
   overridden: boolean;
+  baseH?: number;
+  hEdited?: boolean;
 }
 
 export interface RoleResult {

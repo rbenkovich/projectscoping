@@ -151,9 +151,11 @@ export function calculate(project: Project): Estimate {
         overridden = true;
       }
     } else e = (project.inputs[def.row] ?? assumedQty(def.row)) + (def.row === 88 && project.thirdTenant ? 1 : 0);
-    const h = migration ? def.g : def.f;
-    const i = e * h;
-    lines[def.row] = { row: def.row, e, h, i, auto: AUTO_ROWS.has(def.row), overridden };
+    const baseH = migration ? def.g : def.f;
+    const edited = project.hourOverrides?.[def.row];
+    const h = edited !== undefined ? edited : baseH;
+    const i = Math.round(e * h * 100) / 100;
+    lines[def.row] = { row: def.row, e, h, i, auto: AUTO_ROWS.has(def.row), overridden, baseH, hEdited: edited !== undefined && edited !== baseH };
     impl += i;
   }
   const contingencyPct = project.contingency ?? DEFAULT_CONTINGENCY;
@@ -442,6 +444,9 @@ function review(
     const item = SKU_MAP.get(sku);
     if (qty > 0 && item && item.fee === null) warn(`sku-${sku}`, "warn", `${sku} (${item.name}) has no fee in the price book. Enter one on the Price Book tab.`);
   });
+  const adjusted = Object.entries(lines).filter(([, l]) => l.hEdited);
+  if (adjusted.length)
+    warn("hours-edited", "info", `Hours per unit were adjusted from the worksheet on ${adjusted.length} line${adjusted.length === 1 ? "" : "s"}: ${adjusted.map(([r, l]) => `${LINES.find((d) => d.row === Number(r))?.label.slice(0, 48) ?? `Line ${r}`} (${l.baseH} to ${l.h} hrs)`).join("; ")}.`);
   if (p.thirdTenant)
     assumptions.push({
       id: "third-tenant",
