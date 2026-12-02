@@ -321,7 +321,17 @@ export default function App() {
 
   const clearScope = () => {
     const id = store.current;
-    const p = newScopeProject();
+    const fresh = newScopeProject();
+    const p: Project = {
+      ...fresh,
+      title: project.title,
+      customerName: project.customerName,
+      logo: project.logo,
+      logoAuto: project.logoAuto,
+      brandColor: project.brandColor,
+      customer: project.customer,
+      contacts: project.contacts,
+    };
     patchScope(id, () => p);
     if (isConverted(p.params)) {
       const code = p.params.currency;
@@ -333,7 +343,7 @@ export default function App() {
     setConfirmClear(false);
     setStep("start");
     setPanel("");
-    setLandingFor(id);
+    setLandingFor(null);
     setNotice("");
   };
 
@@ -596,7 +606,7 @@ export default function App() {
           <div className="modal confirm" role="alertdialog" aria-modal="true" aria-labelledby="clear-title" aria-describedby="clear-desc" onMouseDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.key === "Escape" && setConfirmClear(false)}>
             <h2 id="clear-title">Clear this scope?</h2>
             <p id="clear-desc">
-              Are you sure? This removes everything entered for <strong>{project.title.trim() || project.customerName.trim() || "this scope"}</strong>: the customer name, applications, answers, assumptions, timeline edits, price book items and any dropped documents. It cannot be undone.
+              Are you sure? This wipes the contents of the scope for <strong>{project.title.trim() || project.customerName.trim() || "this scope"}</strong>: applications, answers, assumptions, adjusted hours, timeline edits, price book items and any dropped documents. The customer name, logo and details are kept. It cannot be undone.
             </p>
             <div className="row confirm-actions">
               <button className="btn" autoFocus onClick={() => setConfirmClear(false)}>Cancel</button>
