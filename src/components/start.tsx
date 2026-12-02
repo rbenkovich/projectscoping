@@ -1,12 +1,20 @@
 import type { Estimate, Pace, Project } from "../lib/model";
 import { AppsStep } from "./apps";
-import { Card, Q, YesNo } from "./controls";
+import { Card, NumInput, Q, YesNo } from "./controls";
 import { ContextStep, type ContextDoc } from "./context";
 import { COUNTRY_BY_CODE } from "../data/countries";
 import { suggestRegion } from "../lib/company";
 import type { Step3Check } from "../lib/sheetcheck";
 import { SheetCheck } from "./sheetcheck";
 import { applyRegion, RegionPicker } from "./region";
+
+function currencySymbol(code: string): string {
+  try {
+    return new Intl.NumberFormat("en", { style: "currency", currency: code, currencyDisplay: "narrowSymbol" }).formatToParts(0).find((x) => x.type === "currency")?.value ?? code;
+  } catch {
+    return code;
+  }
+}
 
 type SetFn = (fn: (p: Project) => Project) => void;
 
@@ -74,6 +82,18 @@ export function StartStep(props: Props) {
                   Company looks to be in {COUNTRY_BY_CODE[suggested]?.name ?? suggested}: use it
                 </button>
               )}
+            </div>
+          </Q>
+          <Q label="Hourly rate">
+            <div className="rate-field">
+              <span className="cur-sym">{currencySymbol(est.currency)}</span>
+              <NumInput
+                value={P.hourlyRate}
+                width={110}
+                placeholder={String(est.roles.find((r) => r.key === "imp")?.rate ?? "")}
+                onChange={(v) => set((p) => ({ ...p, params: { ...p.params, hourlyRate: v && v > 0 ? v : null } }))}
+              />
+              <span className="cur-code">{est.currency}</span>
             </div>
           </Q>
           <Q label="Pace">

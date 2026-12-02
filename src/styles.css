@@ -352,3 +352,6 @@ em.down, .delta.down { color: var(--green); }
 .stepper { top: 52px; }
 .name-input { font-size: 20px; font-weight: 700; width: min(360px, 100%); padding: 6px 12px; border: 2px solid var(--blue); border-radius: 10px; background: #f5f8ff; }
 .name-input::placeholder { color: #7f93c4; font-weight: 600; }
+.rate-field { display: flex; align-items: center; gap: 8px; }
+.rate-field .cur-sym { color: var(--muted); font-weight: 600; }
+.rate-field .cur-code { font-weight: 700; }
