@@ -47,10 +47,9 @@ const STEPS = [
   { id: "summary", label: "Scope Summary" },
   { id: "pricebook", label: "Price Book" },
   { id: "review", label: "Review and Documents" },
-  { id: "customer", label: "Customer" },
 ];
 
-const FLOW = STEPS.filter((s) => s.id !== "customer");
+const FLOW = STEPS;
 
 const LIST_KEY = "scoping-studio:scopes:v1";
 const CURRENT_KEY = "scoping-studio:current:v1";
@@ -310,7 +309,7 @@ export default function App() {
     setLandingFor(m.title.trim() ? null : id);
   };
 
-  const editScope = (m: ScopeMeta) => {
+  const applyMeta = (m: ScopeMeta) =>
     patchScope(store.current, (p) => ({
       ...p,
       title: m.title,
@@ -319,6 +318,9 @@ export default function App() {
       brandColor: m.brandColor,
       customerName: p.customerName === customerFromTitle(p.title) ? customerFromTitle(m.title) : p.customerName,
     }));
+
+  const editScope = (m: ScopeMeta) => {
+    applyMeta(m);
     setDialog(null);
   };
 
@@ -507,7 +509,7 @@ export default function App() {
                   className="client-logo editable"
                   src={project.logo}
                   alt={`${headline} logo`}
-                  title="Double-click to edit name and logo"
+                  title="Double-click to edit customer details"
                   onDoubleClick={() => setDialog("edit")}
                 />
               )}
@@ -531,7 +533,7 @@ export default function App() {
                   }}
                 />
               ) : (
-                <h1 className="editable" title="Double-click to edit name and logo" onDoubleClick={() => setDialog("edit")}>{headline}</h1>
+                <h1 className="editable" title="Double-click to edit customer details" onDoubleClick={() => setDialog("edit")}>{headline}</h1>
               )}
               <span className={`status ${est.ready ? "ready" : "draft"}`}>{est.ready ? "Ready for documents" : `${est.gaps.length} required answer${est.gaps.length === 1 ? "" : "s"} left`}</span>
               <div className="menu-wrap" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setQuoteMenu(false); }}>
@@ -586,7 +588,6 @@ export default function App() {
                     {s.id === "start" && gaps === 0 && est.ready && <span className="badge ok">Done</span>}
                     {gaps > 0 && <span className="badge">{gaps}</span>}
                     {s.id === "pricebook" && est.skuLines.length > 0 && <span className="badge ok">{est.skuLines.length}</span>}
-                    {s.id === "customer" && project.contacts.length > 0 && <span className="badge ok">{project.contacts.length}</span>}
                   </button>
                 );
               })}
@@ -614,14 +615,13 @@ export default function App() {
               )}
               {step === "apps" && <AppsStep project={project} set={set} compact />}
               {step === "detail" && <DetailStep project={project} est={est} />}
-              {step === "customer" && <CustomerStep project={project} set={set} onLookup={lookupCompanyDetails} />}
               {step === "timeline" && <TimelineStep project={project} est={est} set={set} />}
               {step === "params" && <ParamsPanel project={project} est={est} set={set} />}
               {step === "refine" && <RefineStep project={project} est={est} set={set} />}
               {step === "pricebook" && <PriceBookStep project={project} est={est} set={set} />}
               {step === "summary" && <ScopeSummaryStep project={project} est={est} />}
               {step === "review" && <ReviewStep project={project} est={est} set={set} goto={go} onDownload={(k) => void downloadSummary(k)} busy={summaryBusy} />}
-              {step !== "start" && step !== "customer" && (
+              {step !== "start" && (
                 <div className="pager">
                   <button className="btn" onClick={() => go(FLOW[flowIdx - 1].id)}>Back</button>
                   {flowIdx < FLOW.length - 1 && <button className="btn primary" onClick={() => go(FLOW[flowIdx + 1].id)}>Continue</button>}
@@ -676,6 +676,8 @@ export default function App() {
           mode="edit"
           initial={{ title: project.title, logo: project.logo, brandColor: project.brandColor }}
           onSave={editScope}
+          live={applyMeta}
+          extra={<CustomerStep project={project} set={set} onLookup={lookupCompanyDetails} />}
           onClose={() => setDialog(null)}
         />
       )}

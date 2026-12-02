@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { customerFromTitle, extractBrandColor, findLogoByName, logoFromFile } from "../lib/branding";
 import { Field } from "./controls";
 
@@ -13,17 +13,22 @@ interface Props {
   initial: ScopeMeta;
   onSave: (m: ScopeMeta) => void;
   onClose: () => void;
+  live?: (m: ScopeMeta) => void;
+  extra?: ReactNode;
 }
 
-export function ScopeDialog({ mode, initial, onSave, onClose }: Props) {
+export function ScopeDialog({ mode, initial, onSave, onClose, live, extra }: Props) {
   const [title, setTitle] = useState(initial.title);
   const [logo, setLogo] = useState(initial.logo);
   const [brand, setBrand] = useState(initial.brandColor);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
 
+  const push = (m: Partial<ScopeMeta>) => live?.({ title, logo, brandColor: brand, ...m });
+
   const onTitle = (v: string) => {
     setTitle(v);
+    push({ title: v });
   };
 
   const adopt = async (url: string | null) => {
@@ -31,8 +36,10 @@ export function ScopeDialog({ mode, initial, onSave, onClose }: Props) {
       setMsg("No logo found for that name. Upload one instead.");
       return;
     }
+    const color = await extractBrandColor(url);
     setLogo(url);
-    setBrand(await extractBrandColor(url));
+    setBrand(color);
+    push({ logo: url, brandColor: color });
   };
 
   const fetchNow = async () => {
@@ -55,8 +62,8 @@ export function ScopeDialog({ mode, initial, onSave, onClose }: Props) {
 
   return (
     <div className="modal-backdrop" onMouseDown={onClose}>
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="scope-dialog-title" onMouseDown={(e) => e.stopPropagation()}>
-        <h2 id="scope-dialog-title">{mode === "new" ? "New scoping project" : "Project branding"}</h2>
+      <div className={`modal${extra ? " modal-wide" : ""}`} role="dialog" aria-modal="true" aria-labelledby="scope-dialog-title" onMouseDown={(e) => e.stopPropagation()}>
+        <h2 id="scope-dialog-title">{mode === "new" ? "New scoping project" : extra ? "Customer" : "Project branding"}</h2>
         
         <div className="modal-fields">
           <Field label="Scoping project name">
@@ -91,6 +98,7 @@ export function ScopeDialog({ mode, initial, onSave, onClose }: Props) {
                   onClick={() => {
                     setLogo(null);
                     setBrand(null);
+                    push({ logo: null, brandColor: null });
                   }}
                 >
                   Remove
@@ -111,13 +119,23 @@ export function ScopeDialog({ mode, initial, onSave, onClose }: Props) {
           </div>
         </div>
 
+        {extra}
+
         <div className="modal-foot">
-          <button className="btn ghost" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="btn primary" disabled={!title.trim() || busy} onClick={save}>
-            {mode === "new" ? "Create scoping project" : "Save"}
-          </button>
+          {live ? (
+            <button className="btn primary" disabled={busy} onClick={onClose}>
+              Done
+            </button>
+          ) : (
+            <>
+              <button className="btn ghost" onClick={onClose}>
+                Cancel
+              </button>
+              <button className="btn primary" disabled={!title.trim() || busy} onClick={save}>
+                {mode === "new" ? "Create scoping project" : "Save"}
+              </button>
+            </>
+          )}
         </div>
       </div>
     </div>
