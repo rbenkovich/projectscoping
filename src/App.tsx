@@ -108,6 +108,7 @@ export default function App() {
   const [dialog, setDialog] = useState<null | "edit">(null);
   const [sfdc, setSfdc] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
   const [notice, setNotice] = useState("");
   const [naming, setNaming] = useState(false);
   const [landingFor, setLandingFor] = useState<string | null>(() => {
@@ -318,6 +319,24 @@ export default function App() {
     setStep("start");
   };
 
+  const clearScope = () => {
+    const id = store.current;
+    const p = newScopeProject();
+    patchScope(id, () => p);
+    if (isConverted(p.params)) {
+      const code = p.params.currency;
+      void fetchFx(code).then((r) => {
+        if (r) patchScope(id, (x) => (x.params.currency === code ? { ...x, params: { ...x.params, fxRate: Math.round(r.rate * 10000) / 10000, fxDate: r.date } } : x), false);
+      });
+    }
+    clearSession();
+    setConfirmClear(false);
+    setStep("start");
+    setPanel("");
+    setLandingFor(id);
+    setNotice("");
+  };
+
   const finishLanding = (name: string, notes: string) => {
     patchScope(store.current, (p) => ({ ...p, title: name, customerName: p.customerName && p.customerName !== customerFromTitle(p.title) ? p.customerName : customerFromTitle(name) }));
     if (notes) setDocs((d) => [...d, { id: uid(), name: "Notes", size: notes.length, status: "done", text: notes }]);
@@ -511,6 +530,7 @@ export default function App() {
                 Create Salesforce Opportunity
               </button>
               <button className="btn small" onClick={() => setSharing(true)}>Share</button>
+              <button className="btn small ghost danger" onClick={() => setConfirmClear(true)}>Clear scope</button>
             </div>
             <nav className="tabs" aria-label="Scoping steps">
               {STEPS.map((s) => {
@@ -567,6 +587,21 @@ export default function App() {
             <aside className="summary">
               <SummaryView project={project} est={est} compact onGaps={() => go(est.ready ? "review" : "start")} />
             </aside>
+          </div>
+        </div>
+      )}
+
+      {confirmClear && (
+        <div className="modal-backdrop" onMouseDown={() => setConfirmClear(false)}>
+          <div className="modal confirm" role="alertdialog" aria-modal="true" aria-labelledby="clear-title" aria-describedby="clear-desc" onMouseDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.key === "Escape" && setConfirmClear(false)}>
+            <h2 id="clear-title">Clear this scope?</h2>
+            <p id="clear-desc">
+              Are you sure? This removes everything entered for <strong>{project.title.trim() || project.customerName.trim() || "this scope"}</strong>: the customer name, applications, answers, assumptions, timeline edits, price book items and any dropped documents. It cannot be undone.
+            </p>
+            <div className="row confirm-actions">
+              <button className="btn" autoFocus onClick={() => setConfirmClear(false)}>Cancel</button>
+              <button className="btn danger-solid" onClick={clearScope}>Yes, clear scope</button>
+            </div>
           </div>
         </div>
       )}
