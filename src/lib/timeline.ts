@@ -1,6 +1,6 @@
-import type { Estimate, Project } from "./model";
+import type { CustomBar, Estimate, Project, TimelineEdit, TimelineEdits, TrackKey } from "./model";
 
-export type Track = "plan" | "build" | "test" | "live" | "support";
+export type Track = TrackKey;
 
 export interface TimelineItem {
   id: string;
@@ -28,7 +28,7 @@ export const TRACK_LABEL: Record<Track, string> = {
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
-export function buildTimeline(project: Project, est: Estimate): Timeline {
+export function defaultTimeline(project: Project, est: Estimate): Timeline {
   const W = est.weeks;
   if (!est.ready || W <= 0) return { weeks: 0, items: [], milestones: [] };
 
@@ -128,3 +128,107 @@ export function weekDate(startIso: string | undefined, week: number, end = false
 }
 
 export const shortDate = (d: Date | null) => (d ? d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "");
+
+const end = (i: { start: number; weeks: number }) => i.start + i.weeks - 1;
+const whole = (n: number, lo: number) => Math.max(lo, Math.round(Number.isFinite(n) ? n : lo));
+
+export function hasTimelineEdits(p: Project): boolean {
+  const e = p.timelineEdits;
+  return !!e && (Object.keys(e.items).length > 0 || e.custom.length > 0);
+}
+
+export function applyTimelineEdits(base: Timeline, ed: TimelineEdits): Timeline {
+  const edited = (id: string) => ed.items[id];
+  const items: TimelineItem[] = base.items
+    .filter((it) => !edited(it.id)?.hidden)
+    .map((it) => {
+      const e = edited(it.id);
+      if (!e) return it;
+      return { ...it, label: e.label?.trim() || it.label, track: e.track ?? it.track, start: whole(e.start ?? it.start, 1), weeks: whole(e.weeks ?? it.weeks, 1) };
+    });
+  ed.custom.forEach((c) => items.push({ id: c.id, label: c.label.trim() || "New bar", note: "Added by you.", track: c.track, start: whole(c.start, 1), weeks: whole(c.weeks, 1), hours: 0 }));
+
+  const pmFree = (() => {
+    const e = edited("pm");
+    return !e || (e.start === undefined && e.weeks === undefined);
+  })();
+  const others = items.filter((i) => !(i.id === "pm" && pmFree));
+  const total = Math.max(base.weeks, ...others.map(end));
+  const pm = items.find((i) => i.id === "pm");
+  if (pm && pmFree) {
+    pm.start = 1;
+    pm.weeks = total;
+  }
+
+  const get = (id: string) => items.find((i) => i.id === id);
+  const builds = items.filter((i) => i.track === "build");
+  const milestones: { label: string; week: number }[] = [];
+  base.milestones.forEach((m) => {
+    if (m.label === "Project kickoff") {
+      const k = get("kickoff");
+      if (k) milestones.push({ label: m.label, week: k.start });
+    } else if (m.label === "Build complete") {
+      if (builds.length) milestones.push({ label: m.label, week: Math.max(...builds.map(end)) });
+    } else if (m.label === "Testing complete") {
+      const u = get("uat");
+      if (u) milestones.push({ label: m.label, week: end(u) });
+    } else if (m.label === "Go-live") {
+      const g = get("golive");
+      if (g) milestones.push({ label: m.label, week: g.start });
+    } else if (m.label === "Project complete") {
+      milestones.push({ label: m.label, week: total });
+    } else {
+      milestones.push(m);
+    }
+  });
+  milestones.sort((a, b) => a.week - b.week);
+  return { weeks: total, items, milestones };
+}
+
+export function buildTimeline(project: Project, est: Estimate): Timeline {
+  const base = defaultTimeline(project, est);
+  if (base.weeks === 0 || !hasTimelineEdits(project)) return base;
+  return applyTimelineEdits(base, project.timelineEdits!);
+}
+
+const empty = (): TimelineEdits => ({ items: {}, custom: [] });
+
+export function editTimelineItem(project: Project, id: string, patch: TimelineEdit): Project {
+  const cur = project.timelineEdits ?? empty();
+  const custom = cur.custom.find((c) => c.id === id);
+  if (custom) {
+    const { hidden, ...rest } = patch;
+    if (hidden) return { ...project, timelineEdits: { ...cur, custom: cur.custom.filter((c) => c.id !== id) } };
+    return { ...project, timelineEdits: { ...cur, custom: cur.custom.map((c) => (c.id === id ? ({ ...c, ...stripUndefined(rest) } as CustomBar) : c)) } };
+  }
+  return { ...project, timelineEdits: { ...cur, items: { ...cur.items, [id]: { ...cur.items[id], ...stripUndefined(patch) } } } };
+}
+
+function stripUndefined<T extends object>(o: T): T {
+  return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
+}
+
+export function resetTimelineItem(project: Project, id: string): Project {
+  const cur = project.timelineEdits;
+  if (!cur) return project;
+  const { [id]: _drop, ...items } = cur.items;
+  return { ...project, timelineEdits: { ...cur, items } };
+}
+
+export function addTimelineBar(project: Project, bar: CustomBar): Project {
+  const cur = project.timelineEdits ?? empty();
+  return { ...project, timelineEdits: { ...cur, custom: [...cur.custom, bar] } };
+}
+
+export function resetTimeline(project: Project): Project {
+  const { timelineEdits: _t, ...rest } = project;
+  return rest as Project;
+}
+
+export function removedBars(project: Project, est: Estimate): { id: string; label: string }[] {
+  const e = project.timelineEdits;
+  if (!e) return [];
+  return defaultTimeline(project, est)
+    .items.filter((i) => e.items[i.id]?.hidden)
+    .map((i) => ({ id: i.id, label: i.label }));
+}

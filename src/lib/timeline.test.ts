@@ -64,3 +64,39 @@ describe("fixed price", () => {
     expect(e.ffp.uplift).toBe(30);
   });
 });
+
+describe("timeline edits", () => {
+  it("moves, renames, hides and adds bars, and resets to the default", async () => {
+    const { addTimelineBar, defaultTimeline, editTimelineItem, hasTimelineEdits, resetTimeline } = await import("./timeline");
+    const p = scoped();
+    const e = calculate(p);
+    const base = defaultTimeline(p, e);
+    const uat = base.items.find((i) => i.id === "uat")!;
+
+    let q = editTimelineItem(p, "uat", { start: uat.start + 2, label: "Customer testing" });
+    q = editTimelineItem(q, "kickoff", { hidden: true });
+    q = addTimelineBar(q, { id: "custom-1", label: "Training", track: "support", start: 3, weeks: 2 });
+    const t = buildTimeline(q, e);
+    const moved = t.items.find((i) => i.id === "uat")!;
+    expect(moved.start).toBe(uat.start + 2);
+    expect(moved.label).toBe("Customer testing");
+    expect(t.items.find((i) => i.id === "kickoff")).toBeUndefined();
+    expect(t.items.find((i) => i.id === "custom-1")?.weeks).toBe(2);
+    expect(t.weeks).toBeGreaterThanOrEqual(base.weeks);
+    expect(t.items.find((i) => i.id === "pm")!.weeks).toBe(t.weeks);
+    expect(hasTimelineEdits(q)).toBe(true);
+
+    const r = resetTimeline(q);
+    expect(hasTimelineEdits(r)).toBe(false);
+    expect(buildTimeline(r, e)).toEqual(base);
+  });
+
+  it("extends the project when a bar is moved past the end", async () => {
+    const { editTimelineItem } = await import("./timeline");
+    const p = scoped();
+    const e = calculate(p);
+    const base = buildTimeline(p, e);
+    const q = editTimelineItem(p, "uat", { start: base.weeks + 3, weeks: 2 });
+    expect(buildTimeline(q, e).weeks).toBe(base.weeks + 4);
+  });
+});

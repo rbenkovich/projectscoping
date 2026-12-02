@@ -106,7 +106,28 @@ export interface Customer {
   status: "idle" | "fetching" | "found" | "partial" | "none" | "error";
 }
 
+export type TrackKey = "plan" | "build" | "test" | "live" | "support";
+export interface TimelineEdit {
+  start?: number;
+  weeks?: number;
+  label?: string;
+  track?: TrackKey;
+  hidden?: boolean;
+}
+export interface CustomBar {
+  id: string;
+  label: string;
+  track: TrackKey;
+  start: number;
+  weeks: number;
+}
+export interface TimelineEdits {
+  items: Record<string, TimelineEdit>;
+  custom: CustomBar[];
+}
+
 export interface Project {
+  timelineEdits?: TimelineEdits;
   appDefaults?: Partial<AppLine>;
   title: string;
   logo: string | null;

@@ -1,9 +1,24 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { download, timelineCsv, timelinePdf, timelinePng } from "../lib/timelineexport";
 import { fileSlug } from "../lib/pdf";
 import { num } from "../lib/format";
 import type { Estimate, Project } from "../lib/model";
-import { TRACK_LABEL, buildTimeline, shortDate, weekDate, type Track } from "../lib/timeline";
+import { uid } from "../lib/defaults";
+import {
+  TRACK_LABEL,
+  addTimelineBar,
+  buildTimeline,
+  editTimelineItem,
+  hasTimelineEdits,
+  removedBars,
+  resetTimeline,
+  resetTimelineItem,
+  shortDate,
+  weekDate,
+  type Timeline,
+  type TimelineItem,
+  type Track,
+} from "../lib/timeline";
 import { Card } from "./controls";
 
 type SetFn = (fn: (p: Project) => Project) => void;
@@ -15,6 +30,26 @@ export function TimelineStep({ project, est, set }: { project: Project; est: Est
   const tl = useMemo(() => buildTimeline(project, est), [project, est]);
   const start = project.startDate;
   const [busy, setBusy] = useState("");
+  const [selected, setSelected] = useState<string | null>(null);
+  const [drag, setDrag] = useState<{ id: string; start: number; weeks: number } | null>(null);
+  const ganttRef = useRef<HTMLDivElement>(null);
+  const edited = hasTimelineEdits(project);
+  const removed = useMemo(() => removedBars(project, est), [project, est]);
+  const patch = (id: string, p: Parameters<typeof editTimelineItem>[2]) => set((pr) => editTimelineItem(pr, id, p));
+  const view: Timeline = useMemo(() => (drag ? { ...tl, items: tl.items.map((i) => (i.id === drag.id ? { ...i, start: drag.start, weeks: drag.weeks } : i)) } : tl), [tl, drag]);
+  const sel = tl.items.find((i) => i.id === selected) ?? null;
+  const isCustom = !!project.timelineEdits?.custom.some((c) => c.id === selected);
+
+  const addBar = () => {
+    const id = `custom-${uid()}`;
+    set((pr) => addTimelineBar(pr, { id, label: "New bar", track: "build", start: 1, weeks: Math.min(2, Math.max(1, tl.weeks)) }));
+    setSelected(id);
+  };
+  const resetAll = () => {
+    if (!window.confirm("Reset the timeline to the default plan? Your changes to bars will be lost.")) return;
+    set(resetTimeline);
+    setSelected(null);
+  };
   const base = fileSlug(project.customerName || project.title) + "-timeline";
   const run = (kind: string, job: () => Promise<void>) => async () => {
     setBusy(kind);
@@ -69,8 +104,16 @@ export function TimelineStep({ project, est, set }: { project: Project; est: Est
           <div className="empty">The timeline appears once the scope is ready. Answer the open questions on the Start tab and add at least one application.</div>
         ) : (
           <>
+            <div className="tl-toolbar">
+              <span className="hint">Drag a bar to move it, drag its edges to change its length, or click it to edit. Arrow keys also work on a selected bar (hold Shift to change its length). Edits change the plan only, not the price.</span>
+              <div className="row">
+                <button className="btn small" onClick={addBar}>+ Add bar</button>
+                <button className="btn small" disabled={!edited} onClick={resetAll} title="Put every bar back to the calculated plan">Reset to default</button>
+              </div>
+            </div>
             <div className="gantt-scroll">
               <div
+                ref={ganttRef}
                 className="gantt"
                 role="table"
                 aria-label="Project timeline"
@@ -89,8 +132,19 @@ export function TimelineStep({ project, est, set }: { project: Project; est: Est
                   <div key={i} className="g-week" style={{ gridRow: start ? 2 : 1, gridColumn: i + 2 }}>{i + 1}</div>
                 ))}
 
-                {tl.items.map((it, idx) => (
-                  <Row key={it.id} index={idx} item={it} weeks={tl.weeks} start={start} />
+                {view.items.map((it, idx) => (
+                  <Row
+                    key={it.id}
+                    index={idx}
+                    item={it}
+                    weeks={tl.weeks}
+                    start={start}
+                    selected={selected === it.id}
+                    onSelect={() => setSelected(it.id)}
+                    gantt={ganttRef}
+                    onDrag={(v) => setDrag(v ? { id: it.id, ...v } : null)}
+                    onCommit={(v) => patch(it.id, v)}
+                  />
                 ))}
               </div>
             </div>
@@ -103,6 +157,46 @@ export function TimelineStep({ project, est, set }: { project: Project; est: Est
           </>
         )}
       </Card>
+
+      {tl.weeks > 0 && sel && (
+        <Card
+          title={`Edit bar: ${sel.label}`}
+          subtitle={`${start ? `${shortDate(weekDate(start, sel.start))} to ${shortDate(weekDate(start, sel.start + sel.weeks - 1, true))}. ` : ""}Changes apply straight away to the chart, the tables, the exports and the documents.`}
+          aside={<button className="btn small" onClick={() => setSelected(null)}>Close</button>}
+        >
+          <div className="bar-edit">
+            <label>
+              <span className="field-label">Name</span>
+              <input value={sel.label} onChange={(e) => patch(sel.id, { label: e.target.value })} />
+            </label>
+            <label>
+              <span className="field-label">Type (colour)</span>
+              <select value={sel.track} onChange={(e) => patch(sel.id, { track: e.target.value as Track })}>
+                {(Object.keys(TRACK_LABEL) as Track[]).map((t) => <option key={t} value={t}>{TRACK_LABEL[t]}</option>)}
+              </select>
+            </label>
+            <label>
+              <span className="field-label">Starts in week</span>
+              <input type="number" min={1} value={sel.start} onChange={(e) => patch(sel.id, { start: Math.max(1, Math.round(Number(e.target.value) || 1)) })} />
+            </label>
+            <label>
+              <span className="field-label">Lasts (weeks)</span>
+              <input type="number" min={1} value={sel.weeks} onChange={(e) => patch(sel.id, { weeks: Math.max(1, Math.round(Number(e.target.value) || 1)) })} />
+            </label>
+          </div>
+          <div className="row" style={{ marginTop: 12 }}>
+            {!isCustom && <button className="btn small" onClick={() => set((pr) => resetTimelineItem(pr, sel.id))}>Reset this bar</button>}
+            <button className="btn small danger" onClick={() => { patch(sel.id, { hidden: true }); setSelected(null); }}>Remove bar</button>
+          </div>
+        </Card>
+      )}
+
+      {tl.weeks > 0 && removed.length > 0 && (
+        <div className="notice">
+          Removed bars: {removed.map((r) => r.label).join(", ")}.{" "}
+          <button className="link-btn" style={{ marginLeft: 0 }} onClick={() => removed.forEach((r) => set((pr) => resetTimelineItem(pr, r.id)))}>Restore them</button>
+        </div>
+      )}
 
       {tl.weeks > 0 && (
         <>
@@ -150,18 +244,92 @@ export function TimelineStep({ project, est, set }: { project: Project; est: Est
   );
 }
 
-function Row({ item, index, weeks, start }: { item: ReturnType<typeof buildTimeline>["items"][number]; index: number; weeks: number; start?: string }) {
+interface RowProps {
+  item: TimelineItem;
+  index: number;
+  weeks: number;
+  start?: string;
+  selected: boolean;
+  onSelect: () => void;
+  gantt: React.RefObject<HTMLDivElement | null>;
+  onDrag: (v: { start: number; weeks: number } | null) => void;
+  onCommit: (v: { start: number; weeks: number }) => void;
+}
+
+function Row({ item, index, weeks, start, selected, onSelect, gantt, onDrag, onCommit }: RowProps) {
   const end = item.start + item.weeks - 1;
   const when = start ? `${shortDate(weekDate(start, item.start))} to ${shortDate(weekDate(start, end, true))}` : `Week ${item.start}${end > item.start ? ` to ${end}` : ""}`;
   const tip = `${item.label}: ${when} (${item.weeks} week${item.weeks === 1 ? "" : "s"}${item.hours > 0 ? `, ${num(item.hours)} hours` : ""})`;
+  const row = index + (start ? 3 : 2);
+  const op = useRef<{ mode: "move" | "l" | "r"; x: number; start: number; weeks: number; moved: boolean; last: { start: number; weeks: number } } | null>(null);
+
+  const compute = (mode: "move" | "l" | "r", s0: number, w0: number, dw: number) => {
+    if (mode === "move") return { start: Math.min(Math.max(1, s0 + dw), Math.max(1, weeks - w0 + 1)), weeks: w0 };
+    if (mode === "r") return { start: s0, weeks: Math.min(Math.max(1, w0 + dw), weeks - s0 + 1) };
+    const e = s0 + w0 - 1;
+    const ns = Math.min(Math.max(1, s0 + dw), e);
+    return { start: ns, weeks: e - ns + 1 };
+  };
+
+  const down = (e: React.PointerEvent<HTMLDivElement>) => {
+    const t = e.target as HTMLElement;
+    const mode = t.dataset.handle === "l" ? "l" : t.dataset.handle === "r" ? "r" : "move";
+    op.current = { mode, x: e.clientX, start: item.start, weeks: item.weeks, moved: false, last: { start: item.start, weeks: item.weeks } };
+    e.currentTarget.setPointerCapture(e.pointerId);
+    onSelect();
+  };
+  const move = (e: React.PointerEvent<HTMLDivElement>) => {
+    const o = op.current;
+    const g = gantt.current;
+    if (!o || !g) return;
+    const cell = (g.getBoundingClientRect().width - LABEL_W) / weeks;
+    const dw = Math.round((e.clientX - o.x) / cell);
+    if (Math.abs(e.clientX - o.x) > 3) o.moved = true;
+    const v = compute(o.mode, o.start, o.weeks, dw);
+    o.last = v;
+    onDrag(v);
+  };
+  const up = () => {
+    const o = op.current;
+    op.current = null;
+    onDrag(null);
+    if (o?.moved && (o.last.start !== o.start || o.last.weeks !== o.weeks)) onCommit(o.last);
+  };
+  const key = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!d) {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        onSelect();
+      }
+      return;
+    }
+    e.preventDefault();
+    onCommit(compute(e.shiftKey ? "r" : "move", item.start, item.weeks, d));
+  };
+
   return (
     <>
-      <div className="g-label" style={{ gridRow: index + (start ? 3 : 2) }} title={item.note}>{item.label}</div>
+      <div className={`g-label ${selected ? "sel" : ""}`} style={{ gridRow: row }} title={item.note} onClick={onSelect}>{item.label}</div>
       {Array.from({ length: weeks }, (_, i) => (
-        <div key={i} className="g-cell" style={{ gridRow: index + (start ? 3 : 2), gridColumn: i + 2 }} />
+        <div key={i} className="g-cell" style={{ gridRow: row, gridColumn: i + 2 }} />
       ))}
-      <div className={`g-bar ${item.track}`} style={{ gridRow: index + (start ? 3 : 2), gridColumn: `${item.start + 1} / span ${item.weeks}` }} title={tip}>
+      <div
+        className={`g-bar editable ${item.track} ${selected ? "sel" : ""}`}
+        style={{ gridRow: row, gridColumn: `${item.start + 1} / span ${item.weeks}` }}
+        title={tip}
+        role="button"
+        tabIndex={0}
+        aria-label={`${tip}. Drag to move.`}
+        onPointerDown={down}
+        onPointerMove={move}
+        onPointerUp={up}
+        onPointerCancel={up}
+        onKeyDown={key}
+      >
+        <i className="g-handle l" data-handle="l" />
         {item.weeks >= 3 && <span>{item.weeks} wks</span>}
+        <i className="g-handle r" data-handle="r" />
       </div>
     </>
   );
