@@ -79,6 +79,7 @@ export default function App() {
   const [library, setLibrary] = useState(false);
   const [dialog, setDialog] = useState<null | "edit">(null);
   const [sfdc, setSfdc] = useState(false);
+  const [naming, setNaming] = useState(false);
   const [docs, setDocs] = useState<ContextDoc[]>([]);
   const [applied, setApplied] = useState<Set<string>>(new Set());
   const [importNotes, setImportNotes] = useState<string[]>([]);
@@ -240,7 +241,7 @@ export default function App() {
       const r = await importWorksheet(f);
       setProject((p) => ({
         ...r.project,
-        title: p.title,
+        title: p.title || r.project.customerName,
         website: p.website,
         logo: p.logo,
         brandColor: p.brandColor,
@@ -311,7 +312,28 @@ export default function App() {
                   onDoubleClick={() => setDialog("edit")}
                 />
               )}
-              <h1 className="editable" title="Double-click to edit name and logo" onDoubleClick={() => setDialog("edit")}>{headline}</h1>
+              {naming || !project.title.trim() ? (
+                <input
+                  className="name-input"
+                  autoFocus
+                  value={project.title}
+                  placeholder="Enter customer name"
+                  aria-label="Customer name"
+                  onFocus={() => setNaming(true)}
+                  onBlur={() => setNaming(false)}
+                  onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    set((p) => ({
+                      ...p,
+                      title: v,
+                      customerName: p.customerName === customerFromTitle(p.title) ? customerFromTitle(v) : p.customerName,
+                    }));
+                  }}
+                />
+              ) : (
+                <h1 className="editable" title="Double-click to edit name and logo" onDoubleClick={() => setDialog("edit")}>{headline}</h1>
+              )}
               <span className={`status ${est.ready ? "ready" : "draft"}`}>{est.ready ? "Ready for documents" : `${est.gaps.length} required answer${est.gaps.length === 1 ? "" : "s"} left`}</span>
               <button
                 className="btn small primary"

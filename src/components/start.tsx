@@ -1,4 +1,3 @@
-import { customerFromTitle } from "../lib/branding";
 import type { Estimate, Pace, Project } from "../lib/model";
 import { AppsStep } from "./apps";
 import { Card, Field, Q, YesNo } from "./controls";
@@ -61,20 +60,7 @@ export function StartStep(props: Props) {
       {props.sheetCheck && <SheetCheck check={props.sheetCheck} est={est} project={project} set={set} />}
 
       <Card title="Quick questions">
-        <div className="grid2">
-          <Field label="Scoping name">
-            <input
-              value={project.title}
-              placeholder="CustomerX Scoping"
-              onChange={(e) =>
-                set((p) => ({
-                  ...p,
-                  title: e.target.value,
-                  customerName: p.customerName === customerFromTitle(p.title) ? customerFromTitle(e.target.value) : p.customerName,
-                }))
-              }
-            />
-          </Field>
+        <div>
           <Field label="Customer website">
             <input
               value={project.website}

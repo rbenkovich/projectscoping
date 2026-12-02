@@ -350,3 +350,5 @@ em.down, .delta.down { color: var(--green); }
 .topbar .btn { padding: 5px 11px; font-size: 12px; }
 .topbar .scope-picker select { padding: 4px 8px; font-size: 12px; min-width: 170px; }
 .stepper { top: 52px; }
+.name-input { font-size: 20px; font-weight: 700; width: min(360px, 100%); padding: 6px 12px; border: 2px solid var(--blue); border-radius: 10px; background: #f5f8ff; }
+.name-input::placeholder { color: #7f93c4; font-weight: 600; }
