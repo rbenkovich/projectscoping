@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { COUNTRY_BY_CODE, countryGroups, countryParams } from "../data/countries";
+import { COUNTRY_BY_CODE, POPULAR_COUNTRIES, countryGroups, countryParams } from "../data/countries";
 import { fetchFx, isConverted } from "../lib/currency";
 import type { Params, Project } from "../lib/model";
 import { NumInput } from "./controls";
@@ -43,6 +43,11 @@ export function RegionPicker({ project, set }: { project: Project; set: SetFn })
     <div className="region">
       <select value={value} onChange={(e) => choose(e.target.value)} aria-label="Country">
         <option value="" disabled>Select country</option>
+        <optgroup label="Popular">
+          {POPULAR_COUNTRIES.map((code) => (
+            <option key={code} value={code}>{COUNTRY_BY_CODE[code].name} - {COUNTRY_BY_CODE[code].currency}</option>
+          ))}
+        </optgroup>
         {GROUPS.map((g) => (
           <optgroup key={g.letter} label={g.letter}>
             {g.countries.map((c) => (
@@ -51,7 +56,7 @@ export function RegionPicker({ project, set }: { project: Project; set: SetFn })
           </optgroup>
         ))}
       </select>
-      {country && isConverted(P) && (
+      {country && isConverted(P) && !busy && !(P.fxRate && P.fxRate > 0) && (
         <div className="fx">
           <span>1 USD =</span>
           <NumInput
@@ -62,7 +67,7 @@ export function RegionPicker({ project, set }: { project: Project; set: SetFn })
             onChange={(v) => set((p) => ({ ...p, params: { ...p.params, fxRate: v, fxDate: v === null ? null : "entered by you" } }))}
           />
           <span>{P.currency}</span>
-          <button className="btn small ghost" disabled={busy} onClick={() => void loadFx(P.currency)}>{busy ? "Fetching" : "Refresh"}</button>
+          <button className="btn small ghost" onClick={() => void loadFx(P.currency)}>Retry</button>
         </div>
       )}
       {failed && <p className="hint warn">No live rate. Enter one.</p>}

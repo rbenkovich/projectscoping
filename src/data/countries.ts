@@ -218,6 +218,8 @@ export const COUNTRY_BY_CODE: Record<string, Country> = Object.fromEntries(COUNT
 
 export const DEFAULT_COUNTRY = "US";
 
+export const POPULAR_COUNTRIES = ["US", "GB", "AU", "CA", "NZ", "DE", "FR", "NL", "SG", "IN"];
+
 export function countryGroups(): { letter: string; countries: Country[] }[] {
   const groups: { letter: string; countries: Country[] }[] = [];
   for (const c of COUNTRIES) {
