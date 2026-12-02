@@ -309,14 +309,23 @@ export default function App() {
     }
   };
 
-  const [summaryBusy, setSummaryBusy] = useState(false);
-  const downloadSummary = async () => {
-    setSummaryBusy(true);
+  const [summaryBusy, setSummaryBusy] = useState<"" | "pdf" | "docx">("");
+  const [quoteMenu, setQuoteMenu] = useState(false);
+  const downloadSummary = async (kind: "pdf" | "docx") => {
+    setQuoteMenu(false);
+    setSummaryBusy(kind);
     try {
-      const pdf = await buildSummaryPdf(project, est, docs.filter((d) => d.status === "done").map((d) => d.name));
-      pdf.save(`${fileSlug(project.title || project.customerName)}-budgetary-quote.pdf`);
+      const names = docs.filter((d) => d.status === "done").map((d) => d.name);
+      const base = `${fileSlug(project.title || project.customerName)}-budgetary-quote`;
+      if (kind === "pdf") {
+        (await buildSummaryPdf(project, est, names)).save(`${base}.pdf`);
+      } else {
+        const { buildQuoteDocx } = await import("./lib/docx");
+        const { download } = await import("./lib/timelineexport");
+        download(await buildQuoteDocx(project, est, names), `${base}.docx`);
+      }
     } finally {
-      setSummaryBusy(false);
+      setSummaryBusy("");
     }
   };
 
@@ -394,14 +403,30 @@ export default function App() {
                 <h1 className="editable" title="Double-click to edit name and logo" onDoubleClick={() => setDialog("edit")}>{headline}</h1>
               )}
               <span className={`status ${est.ready ? "ready" : "draft"}`}>{est.ready ? "Ready for documents" : `${est.gaps.length} required answer${est.gaps.length === 1 ? "" : "s"} left`}</span>
-              <button
-                className="btn small primary"
-                disabled={!est.ready || summaryBusy}
-                title={est.ready ? "Download a PDF summarising the whole scope" : `Answer the ${est.gaps.length} required question(s) on the Start tab first`}
-                onClick={() => void downloadSummary()}
-              >
-                {summaryBusy ? "Building PDF..." : "Download budgetary quote (PDF)"}
-              </button>
+              <div className="menu-wrap" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setQuoteMenu(false); }}>
+                <button
+                  className="btn small primary"
+                  disabled={!est.ready || !!summaryBusy}
+                  aria-haspopup="menu"
+                  aria-expanded={quoteMenu}
+                  title={est.ready ? "Download the budgetary quote as a PDF or a Word document" : `Answer the ${est.gaps.length} required question(s) on the Start tab first`}
+                  onClick={() => setQuoteMenu((v) => !v)}
+                >
+                  {summaryBusy ? `Building ${summaryBusy === "pdf" ? "PDF" : "Word document"}...` : "Download Budgetary Quote"}
+                </button>
+                {quoteMenu && (
+                  <div className="menu" role="menu">
+                    <button role="menuitem" className="menu-item" autoFocus onClick={() => void downloadSummary("pdf")}>
+                      <strong>PDF</strong>
+                      <span>Best for sending to a customer</span>
+                    </button>
+                    <button role="menuitem" className="menu-item" onClick={() => void downloadSummary("docx")}>
+                      <strong>Word (.docx)</strong>
+                      <span>Editable, to adjust before sending</span>
+                    </button>
+                  </div>
+                )}
+              </div>
               <button
                 className="btn small"
                 disabled={!est.ready}

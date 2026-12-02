@@ -458,3 +458,10 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .bar-edit { display: grid; grid-template-columns: 2fr 1.4fr 1fr 1fr; gap: 12px; }
 .bar-edit label { display: grid; gap: 4px; }
 .btn.danger { color: var(--red); border-color: var(--red); }
+
+.menu-wrap { position: relative; display: inline-block; }
+.menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; min-width: 250px; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(20, 30, 60, 0.16); padding: 6px; display: grid; gap: 2px; }
+.menu-item { font: inherit; text-align: left; border: none; background: none; padding: 9px 12px; border-radius: 8px; cursor: pointer; display: grid; gap: 2px; }
+.menu-item:hover, .menu-item:focus-visible { background: #eef3ff; outline: none; }
+.menu-item strong { font-size: 13px; }
+.menu-item span { font-size: 12px; color: var(--muted); }

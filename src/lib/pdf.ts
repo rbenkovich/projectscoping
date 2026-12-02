@@ -288,7 +288,7 @@ function overview(p: Project, e: Estimate): string[] {
   return items;
 }
 
-function feesTable(d: Doc, e: Estimate, discountedHeader: boolean) {
+export function feesTable(d: QuoteWriter, e: Estimate, discountedHeader: boolean) {
   const cur = e.currency;
   const rows = e.roles
     .filter((r) => r.hours > 0)
@@ -431,7 +431,7 @@ function hexToRgb(hex: string | null): [number, number, number] {
   return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
 }
 
-function logoToPng(src: string | null): Promise<{ data: string; w: number; h: number } | null> {
+export function logoToPng(src: string | null): Promise<{ data: string; w: number; h: number } | null> {
   if (!src) return Promise.resolve(null);
   return new Promise((resolve) => {
     const img = new Image();
@@ -456,32 +456,23 @@ function logoToPng(src: string | null): Promise<{ data: string; w: number; h: nu
 
 const yn = (v: boolean | null) => (v === null ? "Not answered" : v ? "Yes" : "No");
 
-export async function buildSummaryPdf(p: Project, e: Estimate, sourceDocs: string[] = []): Promise<jsPDF> {
-  await loadPdfFonts();
-  const logo = await logoToPng(p.logo);
+export interface QuoteWriter {
+  h1(text: string): void;
+  h2(text: string): void;
+  para(text: string, opts?: { muted?: boolean; italic?: boolean }): void;
+  bullets(items: string[]): void;
+  intro(text: string): void;
+  callout(text: string): void;
+  kpis(items: { label: string; value: string }[]): void;
+  table(head: string[], body: (string | number)[][], opts?: { foot?: (string | number)[][]; right?: number[]; widths?: number[] }): void;
+  gantt(tl: Timeline, startIso?: string): void;
+  disclaimer(): void;
+}
+
+export function writeBudgetaryQuote(d: QuoteWriter, p: Project, e: Estimate, sourceDocs: string[] = []) {
   const name = p.title.trim() || p.customerName.trim() || "Scoping project";
   const cur = e.currency;
   const customerName = p.customer.officialName || p.customerName.trim() || name;
-  const d = new Doc(
-    "Budgetary Quote",
-    name,
-    [p.customerName ? `Prepared for ${p.customerName}` : "Budgetary quote", regionName(p), today(), cur, ...(p.preparedBy ? [`By ${p.preparedBy}`] : [])],
-    hexToRgb(p.brandColor),
-    logo,
-  );
-  d.pdf.insertPage(1);
-  d.pdf.setPage(1);
-  drawCover(d.pdf, {
-    title: "Budgetary Quote",
-    headerRight: `${customerName} budgetary quote`,
-    customer: customerName,
-    preparedBy: p.preparedBy,
-    customerLogo: logo,
-    font: d.font,
-  });
-  d.coverPages = 1;
-  d.pdf.setPage(2);
-
   const apps = live(p);
   const sys = apps.reduce((n, a) => n + a.qty, 0);
   const tl = buildTimeline(p, e);
@@ -677,5 +668,34 @@ export async function buildSummaryPdf(p: Project, e: Estimate, sourceDocs: strin
   }
 
   d.disclaimer();
+}
+
+export async function buildSummaryPdf(p: Project, e: Estimate, sourceDocs: string[] = []): Promise<jsPDF> {
+  await loadPdfFonts();
+  const logo = await logoToPng(p.logo);
+  const name = p.title.trim() || p.customerName.trim() || "Scoping project";
+  const cur = e.currency;
+  const customerName = p.customer.officialName || p.customerName.trim() || name;
+  const d = new Doc(
+    "Budgetary Quote",
+    name,
+    [p.customerName ? `Prepared for ${p.customerName}` : "Budgetary quote", regionName(p), today(), cur, ...(p.preparedBy ? [`By ${p.preparedBy}`] : [])],
+    hexToRgb(p.brandColor),
+    logo,
+  );
+  d.pdf.insertPage(1);
+  d.pdf.setPage(1);
+  drawCover(d.pdf, {
+    title: "Budgetary Quote",
+    headerRight: `${customerName} budgetary quote`,
+    customer: customerName,
+    preparedBy: p.preparedBy,
+    customerLogo: logo,
+    font: d.font,
+  });
+  d.coverPages = 1;
+  d.pdf.setPage(2);
+
+  writeBudgetaryQuote(d, p, e, sourceDocs);
   return d.finish();
 }

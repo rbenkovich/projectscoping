@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "docx": "^9.16.2",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
     "jszip": "^3.10.2",
