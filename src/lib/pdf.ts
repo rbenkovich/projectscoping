@@ -1,6 +1,7 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { regionName } from "../data/regions";
+import { drawCover } from "./cover";
 import { themeVars } from "./branding";
 import { DISCLAIMER, STANDARD_ASSUMPTIONS, money, num } from "./format";
 import type { AppLine, Estimate, Project } from "./model";
@@ -16,6 +17,7 @@ class Doc {
   w = this.pdf.internal.pageSize.getWidth();
   h = this.pdf.internal.pageSize.getHeight();
   textW = this.w - MARGIN * 2;
+  coverPages = 0;
 
   constructor(
     public title: string,
@@ -126,10 +128,10 @@ class Doc {
 
   finish(): jsPDF {
     const n = this.pdf.getNumberOfPages();
-    for (let i = 1; i <= n; i++) {
+    for (let i = this.coverPages + 1; i <= n; i++) {
       this.pdf.setPage(i);
       this.pdf.setFont("helvetica", "normal").setFontSize(8).setTextColor(...MUTED);
-      this.pdf.text(`${this.title}  -  Page ${i} of ${n}`, this.w / 2, this.h - 26, { align: "center" });
+      this.pdf.text(`${this.title}  -  Page ${i - this.coverPages} of ${n - this.coverPages}`, this.w / 2, this.h - 26, { align: "center" });
     }
     return this.pdf;
   }
@@ -390,6 +392,18 @@ export async function buildSummaryPdf(p: Project, e: Estimate, sourceDocs: strin
     hexToRgb(p.brandColor),
     logo,
   );
+  const customerName = p.customer.officialName || p.customerName.trim() || name;
+  d.pdf.insertPage(1);
+  d.pdf.setPage(1);
+  drawCover(d.pdf, {
+    title: "Scope Summary",
+    headerRight: `${customerName} scope summary`,
+    customer: customerName,
+    preparedBy: p.preparedBy,
+    customerLogo: logo,
+  });
+  d.coverPages = 1;
+  d.pdf.setPage(2);
   d.para("INTERNAL USE ONLY - contains hours, rates and assumptions. Not for distribution to the customer.", { muted: true, italic: true });
 
   const c = p.customer;
