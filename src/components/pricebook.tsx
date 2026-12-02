@@ -1,11 +1,59 @@
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import type { Estimate, Project } from "../lib/model";
 import type { Sku } from "../data/pricebook";
-import { PRICEBOOK_PROVISION, SKUS } from "../data/pricebook";
+import { PRICEBOOK_PROVISION } from "../data/pricebook";
 import { addCustomSku, deleteCustomSku, hasFeeEdits, resetFees, setFee, usePricebook } from "../lib/pricebook";
 import { fetchFx, isConverted, localSku, skuRate } from "../lib/currency";
 import { money } from "../lib/format";
 import { Card, NumInput } from "./controls";
+
+function FeeAmount({ shown, currency, label, onCommit }: { shown: number; currency: string; label: string; onCommit: (local: number) => void }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const skip = useRef(false);
+
+  const start = () => {
+    setDraft(String(shown));
+    setEditing(true);
+  };
+  const commit = () => {
+    setEditing(false);
+    if (skip.current) {
+      skip.current = false;
+      return;
+    }
+    const n = Number(draft.replace(/[^0-9.]/g, ""));
+    if (!Number.isFinite(n) || n < 0 || Math.round(n) === shown) return;
+    onCommit(n);
+  };
+
+  if (editing) {
+    return (
+      <input
+        className="pb-fee-edit"
+        autoFocus
+        inputMode="decimal"
+        aria-label={label}
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+          if (e.key === "Escape") {
+            skip.current = true;
+            setEditing(false);
+            e.currentTarget.blur();
+          }
+        }}
+      />
+    );
+  }
+  return (
+    <span className="pb-fee-num" tabIndex={0} title="Double-click to change" onDoubleClick={start} onKeyDown={(e) => e.key === "Enter" && start()}>
+      {money(shown, currency)}
+    </span>
+  );
+}
 
 interface Props {
   project: Project;
@@ -100,16 +148,15 @@ export function PriceBookStep({ project, est, set }: Props) {
             {s.fee === null ? (
               <NumInput value={null} placeholder="Enter fee (USD)" width={130} onChange={(v) => setFee(s.sku, v)} />
             ) : (
-              <>
-                <div>{money(localSku(P, s.fee, cur), cur)}</div>
-                <button className="link-btn" onClick={() => {
-                  const v = window.prompt(`List fee for ${s.sku} in USD`, String(s.fee));
-                  if (v === null) return;
-                  const num = Number(v.replace(/[^0-9.]/g, ""));
-                  if (Number.isFinite(num) && num >= 0) setFee(s.sku, num);
-                }}>Edit fee</button>
-                {s.edited && <button className="link-btn" onClick={() => setFee(s.sku, SKUS.find((b) => b.sku === s.sku)?.fee ?? null)}>Reset fee</button>}
-              </>
+              <FeeAmount
+                shown={localSku(P, s.fee, cur)}
+                currency={cur}
+                label={`Fee for ${s.sku}`}
+                onCommit={(local) => {
+                  const usd = rate && rate !== 1 ? local / rate : local;
+                  setFee(s.sku, Math.max(0, Math.round(usd)));
+                }}
+              />
             )}
           </td>
           <td className="pb-qty">

@@ -526,7 +526,9 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .pb-note { font-size: 12px; color: #8a5a00; margin: 2px 0; }
 .pb-inc { margin: 4px 0 0; padding-left: 18px; font-size: 12.5px; max-width: 560px; }
 .pb-fee { white-space: nowrap; min-width: 120px; }
-.pb-fee .link-btn { display: block; }
+.pb-fee-num { cursor: text; border-bottom: 1px dashed transparent; }
+.pb-fee-num:hover { border-bottom-color: var(--line); }
+.pb-fee-edit { width: 110px; font: inherit; padding: 3px 6px; }
 .pb-qty { white-space: nowrap; min-width: 118px; }
 .pb-total { font-weight: 600; white-space: nowrap; }
 .pb-actions { white-space: nowrap; }
