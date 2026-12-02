@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { CONNECTORS } from "../data/connectors";
 import { newApp } from "../lib/defaults";
 import { MAX_APP_LINES, appComplexity } from "../lib/engine";
@@ -11,6 +12,12 @@ const FLAGS: { key: keyof AppLine; label: string; title: string }[] = [
   { key: "lcm", label: "Auto LCM", title: "Automated lifecycle management / provisioning" },
   { key: "ar", label: "Access Req", title: "Access request" },
   { key: "sod", label: "SOD", title: "Separation of duties" },
+];
+
+const EXTRA_FLAGS: { key: keyof AppLine; label: string; title: string }[] = [
+  { key: "authSource", label: "Authentication src", title: "Authentication source (shown in documents only, no hours)" },
+  { key: "preImpl", label: "Pre-implemented", title: "Already implemented: adds features to an existing source without foundation hours" },
+  { key: "prevWS", label: "Prior WS build", title: "Previously Services-built WebServices connector: reduces complexity" },
 ];
 
 const TIER = ["", "Low", "Med", "High", "Multi"];
@@ -27,7 +34,37 @@ function Badge({ label, v }: { label: string; v: number }) {
 export function AppsStep({ project, set, compact = false }: { project: Project; set: (fn: (p: Project) => Project) => void; compact?: boolean }) {
   const update = (id: string, patch: Partial<AppLine>) =>
     set((p) => ({ ...p, apps: p.apps.map((a) => (a.id === id ? { ...a, ...patch } : a)) }));
-  const add = (patch: Partial<AppLine> = {}) => set((p) => ({ ...p, apps: [...p.apps, newApp(patch)] }));
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const toggleOpen = (id: string) =>
+    setOpen((o) => {
+      const n = new Set(o);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  const add = (patch: Partial<AppLine> = {}) => set((p) => ({ ...p, apps: [...p.apps, newApp({ ...p.appDefaults, ...patch })] }));
+
+  const globals = compact ? FLAGS : [...FLAGS, ...EXTRA_FLAGS];
+  const live = project.apps;
+  const state = (key: keyof AppLine): "all" | "some" | "none" => {
+    if (live.length === 0) return project.appDefaults?.[key] ? "all" : "none";
+    const n = live.filter((a) => a[key]).length;
+    return n === 0 ? "none" : n === live.length ? "all" : "some";
+  };
+  const setAll = (key: keyof AppLine) => {
+    const on = state(key) !== "all";
+    set((p) => ({
+      ...p,
+      appDefaults: key === "auth" ? p.appDefaults : { ...p.appDefaults, [key]: on },
+      apps: p.apps.map((a) => {
+        const provisions = on && (key === "pwd" || key === "lcm" || key === "ar") && a.write === "NA";
+        return { ...a, [key]: on, ...(compact && provisions ? { write: "Auto" as const } : {}) };
+      }),
+    }));
+  };
+  const writeValues = new Set(live.map((a) => a.write));
+  const allWrite = writeValues.size === 1 ? [...writeValues][0] : live.length === 0 ? (project.appDefaults?.write ?? "NA") : "";
+  const setAllWrite = (w: AppLine["write"]) => set((p) => ({ ...p, appDefaults: { ...p.appDefaults, write: w }, apps: p.apps.map((a) => ({ ...a, write: w })) }));
   const remove = (id: string) => set((p) => ({ ...p, apps: p.apps.filter((a) => a.id !== id) }));
   const dup = (a: AppLine) =>
     set((p) => {
@@ -41,6 +78,7 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
   const renderApp = (a: AppLine, n: number) => {
     const cx = appComplexity(a);
     const unknown = a.qty > 0 && (!a.type || !cx);
+    const isOpen = open.has(a.id);
     return (
       <div className={`app ${a.qty === 0 ? "dim" : ""}`} key={a.id}>
         <div className="app-top">
@@ -70,27 +108,35 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
         </div>
         <div className="app-bottom">
           <div className="flags">
-            {FLAGS.map((f) => (
-              <button key={f.key} type="button" title={f.title} className={`flag ${a[f.key] ? "on" : ""}`} onClick={() => {
-                const on = !a[f.key];
-                const provisions = on && (f.key === "pwd" || f.key === "lcm" || f.key === "ar") && a.write === "NA";
-                update(a.id, { [f.key]: on, ...(compact && provisions ? { write: "Auto" } : {}) } as Partial<AppLine>);
-              }}>
-                {f.label}
-              </button>
-            ))}
-            {!compact && <span className="sep" />}
-            {!compact && <button type="button" className={`flag subtle ${a.authSource ? "on" : ""}`} title="Authentication source (shown in documents only, no hours)" onClick={() => update(a.id, { authSource: !a.authSource })}>
-              Authentication src
-            </button>}
-            {!compact && <button type="button" className={`flag subtle ${a.preImpl ? "on" : ""}`} title="Already implemented: adds features to an existing source without foundation hours" onClick={() => update(a.id, { preImpl: !a.preImpl })}>
-              Pre-implemented
-            </button>}
-            {!compact && <button type="button" className={`flag subtle ${a.prevWS ? "on" : ""}`} title="Previously Services-built WebServices connector: reduces complexity" onClick={() => update(a.id, { prevWS: !a.prevWS })}>
-              Prior WS build
-            </button>}
+            {isOpen ? (
+              <>
+                {FLAGS.map((f) => (
+                  <button key={f.key} type="button" title={f.title} className={`flag ${a[f.key] ? "on" : ""}`} onClick={() => {
+                    const on = !a[f.key];
+                    const provisions = on && (f.key === "pwd" || f.key === "lcm" || f.key === "ar") && a.write === "NA";
+                    update(a.id, { [f.key]: on, ...(compact && provisions ? { write: "Auto" } : {}) } as Partial<AppLine>);
+                  }}>
+                    {f.label}
+                  </button>
+                ))}
+                {!compact && <span className="sep" />}
+                {!compact && EXTRA_FLAGS.map((f) => (
+                  <button key={f.key} type="button" className={`flag subtle ${a[f.key] ? "on" : ""}`} title={f.title} onClick={() => update(a.id, { [f.key]: !a[f.key] } as Partial<AppLine>)}>
+                    {f.label}
+                  </button>
+                ))}
+              </>
+            ) : (
+              <>
+                {[...FLAGS, ...(compact ? [] : EXTRA_FLAGS)].filter((f) => a[f.key]).map((f) => (
+                  <span key={f.key} className="chip-on" title={f.title}>{f.label}</span>
+                ))}
+                {![...FLAGS, ...(compact ? [] : EXTRA_FLAGS)].some((f) => a[f.key]) && <span className="hint">No options selected</span>}
+              </>
+            )}
+            <button type="button" className="link-btn" onClick={() => toggleOpen(a.id)}>{isOpen ? "Done" : "Edit options"}</button>
           </div>
-          {cx && (
+          {!isOpen && cx && (
             <div className="badges">
               <Badge label="Source" v={cx.source} />
               {a.write !== "NA" && <Badge label="Prov" v={cx.prov} />}
@@ -126,6 +172,31 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
     >
       <datalist id="connectors">{CONNECTORS.map((c) => <option key={c.name} value={c.name} />)}</datalist>
       {project.apps.length === 0 && <div className="empty">Nothing scoped yet. Add an authoritative source or application below, or drop documents and add what the Studio finds.</div>}
+      <div className="global-bar">
+        <div className="global-head">
+          <div>
+            <h3>Settings for all applications</h3>
+            <span className="hint">Click an option to turn it on or off for every application at once. New applications start with these settings. Fine-tune any single application below with Edit options.</span>
+          </div>
+          <label className="global-write">
+            <span>Write type</span>
+            <select value={allWrite} onChange={(e) => setAllWrite(e.target.value as AppLine["write"])}>
+              {allWrite === "" && <option value="" disabled>Mixed</option>}
+              {WRITE_TYPES.map((w) => <option key={w.value} value={w.value}>{w.label}</option>)}
+            </select>
+          </label>
+        </div>
+        <div className="flags">
+          {globals.map((f) => {
+            const st = state(f.key);
+            return (
+              <button key={f.key} type="button" title={`${f.title}. ${st === "some" ? "Set on some applications." : ""}`} className={`flag ${st === "all" ? "on" : st === "some" ? "partial" : ""}`} onClick={() => setAll(f.key)}>
+                {f.label}{st === "some" ? " (some)" : ""}
+              </button>
+            );
+          })}
+        </div>
+      </div>
       {group("Authoritative sources", "Where identity data originates, such as HR systems or directories.", sources, "+ Authoritative source", () => add({ auth: true }))}
       {group("Applications", "Target applications and systems that identities are provisioned to or governed in.", targets, "+ Application", () => add())}
       {project.apps.length > MAX_APP_LINES && <p className="needs">The worksheet supports up to {MAX_APP_LINES} lines. Enter repeated apps of the same type as a quantity instead.</p>}

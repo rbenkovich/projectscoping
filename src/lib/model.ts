@@ -107,6 +107,7 @@ export interface Customer {
 }
 
 export interface Project {
+  appDefaults?: Partial<AppLine>;
   title: string;
   logo: string | null;
   logoAuto?: string;
