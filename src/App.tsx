@@ -13,6 +13,7 @@ import { StartStep } from "./components/start";
 import { SummaryView } from "./components/summary";
 import { CustomerStep } from "./components/customer";
 import { lookupCompany } from "./lib/company";
+import { searchCompany } from "./lib/websearch";
 import { cleanDomain, customerFromTitle, extractBrandColor, findLogoByName, THEME_KEYS, themeVars } from "./lib/branding";
 import { newProject, uid } from "./lib/defaults";
 import { calculate } from "./lib/engine";
@@ -25,10 +26,12 @@ const STEPS = [
   { id: "start", label: "Start" },
   { id: "apps", label: "Applications" },
   { id: "detail", label: "Detailed Breakdown" },
-  { id: "customer", label: "Customer" },
   { id: "refine", label: "Refine assumptions (optional)" },
   { id: "review", label: "Review and documents" },
+  { id: "customer", label: "Customer" },
 ];
+
+const FLOW = STEPS.filter((s) => s.id !== "customer");
 
 const LIST_KEY = "scoping-studio:scopes:v1";
 const CURRENT_KEY = "scoping-studio:current:v1";
@@ -120,7 +123,7 @@ export default function App() {
     patchScope(store.current, typeof v === "function" ? v : () => v);
   const set = (fn: (p: Project) => Project) => setProject(fn);
 
-  const idx = STEPS.findIndex((s) => s.id === step);
+  const flowIdx = FLOW.findIndex((s) => s.id === step);
   const go = (id: string) => {
     setLibrary(false);
     setStep(id);
@@ -152,42 +155,50 @@ export default function App() {
         },
         false,
       );
-      if (found) void findCompany(id, found.domain, true);
     }, 900);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store.current, project.title]);
 
-  const findCompany = async (id: string, website: string, force: boolean) => {
-    const domain = cleanDomain(website);
-    if (!domain.includes(".")) return;
-    patchScope(id, (p) => ({ ...p, customer: { ...p.customer, domain, status: "fetching" } }), false);
-    const r = await lookupCompany(domain);
+  const findCompany = async (id: string, name: string, force: boolean) => {
+    patchScope(id, (p) => ({ ...p, customer: { ...p.customer, status: "fetching", lookedUpFor: name } }), false);
+    const found = await searchCompany(name);
+    const site = found.domain ? await lookupCompany(found.domain) : null;
     patchScope(
       id,
       (p) => {
+        if (customerFromTitle(p.title).trim() !== name) return p;
         const c = p.customer;
-        const take = (cur: string, next?: string) => ((force || !cur) && next ? next : cur);
-        const addressTaken = (force || !c.address) && !!r.address;
+        const pick = (cur: string, web?: string, web2?: string) => {
+          const next = web || web2 || "";
+          return (force || !cur) && next ? next : cur;
+        };
+        const officialName = pick(c.officialName, found.officialName, site?.officialName);
+        const address = pick(c.address, found.address, site?.address);
+        const phone = pick(c.phone, found.phone, site?.phone);
+        const email = pick(c.email, site?.email);
+        const got = [officialName, address, phone, email].filter(Boolean).length;
+        const reached = found.searched || !!site;
+        const addressTaken = (force || !c.address) && !!(site?.address || found.address);
         return {
           ...p,
           customer: {
             ...c,
-            domain,
-            status: r.status,
-            sources: r.sources ?? c.sources,
-            fetchedAt: r.fetchedAt ?? c.fetchedAt,
-            foundEmails: r.foundEmails ?? c.foundEmails,
-            country: take(c.country, r.country),
-            addressGuessed: addressTaken ? !!r.addressGuessed : c.addressGuessed,
-            officialName: take(c.officialName, r.officialName),
-            description: take(c.description, r.description),
-            address: take(c.address, r.address),
-            phone: take(c.phone, r.phone),
-            email: take(c.email, r.email),
-            founded: take(c.founded, r.founded),
-            employees: take(c.employees, r.employees),
-            linkedin: take(c.linkedin, r.linkedin),
+            domain: found.domain || c.domain,
+            status: !reached ? "error" : got === 0 ? "none" : got >= 3 ? "found" : "partial",
+            sources: site?.sources ?? c.sources,
+            fetchedAt: new Date().toISOString().slice(0, 10),
+            foundEmails: site?.foundEmails ?? c.foundEmails,
+            country: pick(c.country, found.country, site?.country),
+            addressGuessed: addressTaken ? (found.address ? true : !!site?.addressGuessed) : c.addressGuessed,
+            officialName,
+            description: pick(c.description, site?.description, found.description),
+            address,
+            phone,
+            email,
+            founded: pick(c.founded, site?.founded),
+            employees: pick(c.employees, site?.employees),
+            linkedin: pick(c.linkedin, site?.linkedin, found.linkedin),
           },
         };
       },
@@ -195,7 +206,16 @@ export default function App() {
     );
   };
 
-  const lookupCompanyDetails = (domain: string, force: boolean) => void findCompany(store.current, domain, force);
+  useEffect(() => {
+    const id = store.current;
+    const name = customerFromTitle(project.title).trim();
+    if (name.length < 3 || project.customer.lookedUpFor === name) return;
+    const timer = setTimeout(() => void findCompany(id, name, !!project.customer.lookedUpFor), 1200);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [store.current, project.title]);
+
+  const lookupCompanyDetails = () => void findCompany(store.current, customerFromTitle(project.title).trim(), true);
 
   const createScope = (m: ScopeMeta) => {
     const id = uid();
@@ -365,7 +385,7 @@ export default function App() {
               {STEPS.map((s) => {
                 const gaps = s.id === "start" || s.id === "apps" ? gapsFor(s.id) : 0;
                 return (
-                  <button key={s.id} className={`tab ${step === s.id ? "active" : ""}`} onClick={() => go(s.id)}>
+                  <button key={s.id} data-id={s.id} className={`tab ${step === s.id ? "active" : ""}`} onClick={() => go(s.id)}>
                     {s.label}
                     {s.id === "start" && gaps === 0 && est.ready && <span className="badge ok">Done</span>}
                     {gaps > 0 && <span className="badge">{gaps}</span>}
@@ -400,10 +420,10 @@ export default function App() {
               {step === "customer" && <CustomerStep project={project} set={set} onLookup={lookupCompanyDetails} />}
               {step === "refine" && <RefineStep project={project} est={est} set={set} />}
               {step === "review" && <ReviewStep project={project} est={est} goto={go} />}
-              {step !== "start" && (
+              {step !== "start" && step !== "customer" && (
                 <div className="pager">
-                  <button className="btn" onClick={() => go(STEPS[idx - 1].id)}>Back</button>
-                  {idx < STEPS.length - 1 && <button className="btn primary" onClick={() => go(STEPS[idx + 1].id)}>Continue</button>}
+                  <button className="btn" onClick={() => go(FLOW[flowIdx - 1].id)}>Back</button>
+                  {flowIdx < FLOW.length - 1 && <button className="btn primary" onClick={() => go(FLOW[flowIdx + 1].id)}>Continue</button>}
                 </div>
               )}
             </main>

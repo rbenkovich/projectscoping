@@ -1,4 +1,5 @@
 import { uid } from "../lib/defaults";
+import { googleUrl } from "../lib/websearch";
 import type { Contact, Customer, Project } from "../lib/model";
 import { Card, Field } from "./controls";
 
@@ -9,7 +10,7 @@ const ROLES = ["Executive sponsor", "Project manager", "Technical lead", "Securi
 const STATUS_TEXT: Record<Customer["status"], string> = {
   idle: "",
   fetching: "Looking up company details...",
-  found: "Found online. Please check.",
+  found: "Found from a web search. Please check.",
   partial: "Partly found. Fill in the rest.",
   none: "Nothing found online.",
   error: "Could not look up company details.",
@@ -18,7 +19,7 @@ const STATUS_TEXT: Record<Customer["status"], string> = {
 interface Props {
   project: Project;
   set: SetFn;
-  onLookup: (domain: string, force: boolean) => void;
+  onLookup: () => void;
 }
 
 export function CustomerStep({ project, set, onLookup }: Props) {
@@ -28,7 +29,7 @@ export function CustomerStep({ project, set, onLookup }: Props) {
     set((p) => ({ ...p, contacts: p.contacts.map((x) => (x.id === id ? { ...x, ...patch } : x)) }));
   const addContact = (patch: Partial<Contact> = {}) =>
     set((p) => ({ ...p, contacts: [...p.contacts, { id: uid(), name: "", title: "", role: "Project manager", email: "", phone: "", notes: "", ...patch }] }));
-  const domain = c.domain;
+  const name = project.customerName || project.title;
   const unused = c.foundEmails.filter((e) => !project.contacts.some((x) => x.email.toLowerCase() === e));
 
   return (
@@ -36,9 +37,12 @@ export function CustomerStep({ project, set, onLookup }: Props) {
       <Card
         title="Head office details"
         aside={
-          <button className="btn" disabled={!domain || c.status === "fetching"} onClick={() => onLookup(domain, true)}>
+          <div className="row">
+            <a className="btn ghost" href={googleUrl(name)} target="_blank" rel="noreferrer">Search Google</a>
+          <button className="btn" disabled={!name.trim() || c.status === "fetching"} onClick={onLookup}>
             {c.status === "fetching" ? "Looking up..." : c.fetchedAt ? "Look up again" : "Look up details"}
           </button>
+          </div>
         }
       >
         <div>
@@ -58,7 +62,7 @@ export function CustomerStep({ project, set, onLookup }: Props) {
         <div className="grid2 spaced">
           <Field label="Official company name"><input value={c.officialName} onChange={(e) => setC({ officialName: e.target.value })} /></Field>
           <Field label="Main phone"><input value={c.phone} onChange={(e) => setC({ phone: e.target.value })} /></Field>
-          <Field label="Head office address" hint={c.addressGuessed && c.address ? "Taken from page text. Please check." : undefined}>
+          <Field label="Head office address" hint={c.addressGuessed && c.address ? "Taken from search results or page text. Please check." : undefined}>
             <textarea rows={2} value={c.address} onChange={(e) => setC({ address: e.target.value, addressGuessed: false })} />
           </Field>
           <Field label="General email"><input value={c.email} onChange={(e) => setC({ email: e.target.value })} /></Field>

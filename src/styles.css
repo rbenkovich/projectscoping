@@ -359,3 +359,4 @@ em.down, .delta.down { color: var(--green); }
 .q > div:first-child { flex: none; }
 .country-rate .rate-field { min-height: 38px; }
 .country-rate .region select { min-width: 200px; width: 200px; }
+.tabs .tab[data-id="customer"] { margin-left: auto; }

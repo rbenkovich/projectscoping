@@ -86,6 +86,7 @@ export interface Contact {
 
 export interface Customer {
   domain: string;
+  lookedUpFor?: string;
   officialName: string;
   description: string;
   address: string;
