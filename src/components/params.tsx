@@ -1,6 +1,7 @@
 import { localBlended } from "../lib/currency";
 import { calculate } from "../lib/engine";
 import { DEFAULT_CONTINGENCY, DEFAULT_PARAMS } from "../lib/defaults";
+import { NumInput } from "./controls";
 import { money, num } from "../lib/format";
 import type { Estimate, Params, Project } from "../lib/model";
 
@@ -113,6 +114,17 @@ export function ParamsPanel({ project, est, set }: Props) {
   ];
 
   const changedTiles = tiles.filter((t) => t.changed);
+  const offshore = Math.min(P.impCount, P.offshoreImp ?? 0);
+  const onshore = P.impCount - offshore;
+  const onRate = est.roles.find((r) => r.key === "imp")?.rate ?? 0;
+  const offRate = P.roleRates.impo ?? onRate;
+  const setRoleRate = (key: "imp" | "impo", v: number | null) =>
+    set((p) => {
+      const rr = { ...p.params.roleRates };
+      if (v === null) delete rr[key];
+      else rr[key] = v;
+      return { ...p, params: { ...p.params, roleRates: rr } };
+    });
   const pl = est.roles.find((r) => r.key === "pl")!;
   const what = [1, 2, 3, 4].map((n) => {
     const e = calculate({ ...project, params: { ...P, impCount: n } });
@@ -160,6 +172,36 @@ export function ParamsPanel({ project, est, set }: Props) {
             </div>
           </div>
         ))}
+      </div>
+
+      <div className="mix">
+        <h3>Implementers: onshore and offshore</h3>
+        <p className="hint">Split the implementers between an onshore and an offshore team, each with its own hourly rate. The implementer hours are shared by headcount. The offshore rate matches onshore until you change it.</p>
+        <div className="mix-grid">
+          <div className="mix-col">
+            <strong>Onshore</strong>
+            <label className="field">
+              <span className="field-label">Implementers</span>
+              <NumInput value={onshore} min={offshore > 0 ? 0 : 1} max={20} width={96} onChange={(v) => setP({ impCount: Math.max(1, (v ?? 0) + offshore) })} />
+            </label>
+            <label className="field">
+              <span className="field-label">Hourly rate ({est.currency})</span>
+              <NumInput value={onRate} width={110} onChange={(v) => setRoleRate("imp", v)} />
+            </label>
+          </div>
+          <div className="mix-col">
+            <strong>Offshore</strong>
+            <label className="field">
+              <span className="field-label">Implementers</span>
+              <NumInput value={offshore} min={0} max={20} width={96} onChange={(v) => setP({ offshoreImp: v ?? 0, impCount: Math.max(1, onshore + (v ?? 0)) })} />
+            </label>
+            <label className="field">
+              <span className="field-label">Hourly rate ({est.currency})</span>
+              <NumInput value={offRate} width={110} onChange={(v) => setRoleRate("impo", v)} />
+              {P.roleRates.impo === undefined && <span className="hint">Same as onshore. Enter the offshore rate.</span>}
+            </label>
+          </div>
+        </div>
       </div>
 
       <div className="effect">

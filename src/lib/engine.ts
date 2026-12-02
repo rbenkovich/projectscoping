@@ -182,7 +182,7 @@ export function calculate(project: Project): Estimate {
   const locRate = P.rateLocation ? LOCATION_RATES.find((l) => l.location === P.rateLocation) : undefined;
   const defaultRate = (k: RoleKey): number => {
     if (locRate) {
-      const usd = { lead: locRate.leadership, pl: locRate.projectLead, sa: locRate.architect, asa: locRate.architect, imp: locRate.implementer }[k];
+      const usd = { lead: locRate.leadership, pl: locRate.projectLead, sa: locRate.architect, asa: locRate.architect, imp: locRate.implementer, impo: locRate.implementer }[k];
       return isConverted(P) ? roundTo5(usd * fxFor(P)) : usd;
     }
     return localBlended(P, migration);
@@ -196,16 +196,21 @@ export function calculate(project: Project): Estimate {
   const designSaHours = designWeeks * P.designSaHoursPerWeek;
   const addArchHours = weeks > 12 ? weeks * P.daHoursPerWeek : 0;
 
-  const mk = (key: RoleKey, count: number | string, perWeek: number, wk: number, hours: number, impHrs?: number): RoleResult => {
+  const offshore = Math.max(0, Math.min(P.impCount, Math.floor(P.offshoreImp ?? 0)));
+  const impOffHours = P.impCount > 0 ? roundUp((impImpl * offshore) / P.impCount) : 0;
+  const impOnHours = impImpl - impOffHours;
+
+  const mk = (key: RoleKey, count: number | string, perWeek: number, wk: number, hours: number, impHrs?: number, name?: string): RoleResult => {
     const rate = rateFor(key);
-    return { key, name: ROLE_NAMES[key], sku: ROLE_SKU[key], count, perWeek, weeks: wk, hours, rate, cost: hours * rate, implementerHours: impHrs };
+    return { key, name: name ?? ROLE_NAMES[key], sku: ROLE_SKU[key], count, perWeek, weeks: wk, hours, rate, cost: hours * rate, implementerHours: impHrs };
   };
   const roles: RoleResult[] = [
     mk("lead", "NA", P.leadHours, weeks, roundUp(P.leadHours * weeks)),
     mk("pl", 1, pmPerWeek, weeks, roundUp(pmPerWeek * weeks)),
     mk("sa", P.saCount, saPerWeek, weeks, saImpl + designSaHours, saImpl + designSaHours),
     mk("asa", addArchHours === 0 ? 0 : 1, 0, 0, addArchHours, addArchHours),
-    mk("imp", P.impCount, impPerWeek, weeks, impImpl, impImpl),
+    mk("imp", P.impCount - offshore, impPerWeek, weeks, impOnHours, impOnHours, offshore > 0 ? "Implementer (onshore)" : undefined),
+    ...(offshore > 0 ? [mk("impo", offshore, impPerWeek, weeks, impOffHours, impOffHours)] : []),
   ];
   const weekendCost = P.weekend ? localFixed(P, 7500) : 0;
   const totalHours = roles.reduce((s, r) => s + r.hours, 0);

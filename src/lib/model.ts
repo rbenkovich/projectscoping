@@ -26,7 +26,7 @@ export interface AppLine {
   blankLookup?: boolean;
 }
 
-export type RoleKey = "lead" | "pl" | "sa" | "asa" | "imp";
+export type RoleKey = "lead" | "pl" | "sa" | "asa" | "imp" | "impo";
 export const ROLE_KEYS: RoleKey[] = ["lead", "pl", "sa", "asa", "imp"];
 export const ROLE_NAMES: Record<RoleKey, string> = {
   lead: "Leadership Oversight",
@@ -34,6 +34,7 @@ export const ROLE_NAMES: Record<RoleKey, string> = {
   sa: "Solution Architect",
   asa: "Additional Architect Hours (large projects)",
   imp: "Implementer",
+  impo: "Implementer (offshore)",
 };
 export const ROLE_SKU: Record<RoleKey, string> = {
   lead: "PS-PROJ LD HR",
@@ -41,6 +42,7 @@ export const ROLE_SKU: Record<RoleKey, string> = {
   sa: "PS-SOL ARCH HR",
   asa: "PS-SOL ARCH HR",
   imp: "PS-IMP ENG HR",
+  impo: "PS-IMP ENG HR",
 };
 
 export interface Params {
@@ -53,6 +55,7 @@ export interface Params {
   overheadPct: number;
   saCount: number;
   impCount: number;
+  offshoreImp?: number;
   extraPmWeeks: number;
   daHoursPerWeek: number;
   weekend: boolean;

@@ -396,3 +396,7 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .g-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .g-dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
 .gantt > * { min-width: 0; }
+.mix { margin-top: 16px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: #fafbfe; }
+.mix h3 { margin: 0 0 4px; font-size: 14px; }
+.mix-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 10px; }
+.mix-col { display: flex; flex-direction: column; gap: 10px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px; }

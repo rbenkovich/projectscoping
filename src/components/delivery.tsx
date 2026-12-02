@@ -39,7 +39,7 @@ export function DeliveryStep({ project, est, set }: Props) {
         </div>
         <h3>Resource rates ({est.currency}/hr)</h3>
         <div className="rates">
-          {ROLE_KEYS.map((k) => {
+          {(est.roles.some((x) => x.key === "impo") ? [...ROLE_KEYS, "impo" as const] : ROLE_KEYS).map((k) => {
             const r = est.roles.find((x) => x.key === k)!;
             return (
               <label key={k} className="field">
