@@ -1,6 +1,7 @@
 import type { jsPDF } from "jspdf";
 import regularUrl from "../assets/fonts/Poppins-Regular.ttf?url";
 import semiBoldUrl from "../assets/fonts/Poppins-SemiBold.ttf?url";
+import logoUrl from "../assets/sailpoint-logo.png?url";
 import italicUrl from "../assets/fonts/Poppins-Italic.ttf?url";
 
 const FILES = [
@@ -10,6 +11,34 @@ const FILES = [
 ] as const;
 
 let loaded: Record<string, string> | null = null;
+
+export interface PdfLogo {
+  data: string;
+  w: number;
+  h: number;
+}
+let logo: PdfLogo | null = null;
+
+export const sailpointLogo = () => logo;
+
+async function loadLogo() {
+  const res = await fetch(logoUrl);
+  if (!res.ok) throw new Error("logo");
+  const blob = await res.blob();
+  const data = await new Promise<string>((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result));
+    r.onerror = reject;
+    r.readAsDataURL(blob);
+  });
+  const dim = await new Promise<{ w: number; h: number }>((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve({ w: img.naturalWidth, h: img.naturalHeight });
+    img.onerror = reject;
+    img.src = data;
+  });
+  logo = { data, ...dim };
+}
 
 const toBase64 = (buf: ArrayBuffer) => {
   const bytes = new Uint8Array(buf);
@@ -29,6 +58,7 @@ export async function loadPdfFonts(): Promise<boolean> {
         out[f.file] = toBase64(await res.arrayBuffer());
       }),
     );
+    await loadLogo().catch(() => undefined);
     loaded = out;
     return true;
   } catch {

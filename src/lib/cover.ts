@@ -1,4 +1,5 @@
-import type { jsPDF } from "jspdf";
+import { GState, type jsPDF } from "jspdf";
+import { sailpointLogo } from "./pdffonts";
 
 type RGB = [number, number, number];
 
@@ -26,6 +27,13 @@ function triangle(p: jsPDF, pts: [number, number][], color: RGB) {
 }
 
 export function drawSailPointLogo(p: jsPDF, font: string, x: number, y: number, totalWidth: number, softness = 0) {
+  const img = sailpointLogo();
+  if (img) {
+    if (softness > 0) p.setGState(new GState({ opacity: 1 - softness }));
+    p.addImage(img.data, "PNG", x, y, totalWidth, (totalWidth * img.h) / img.w);
+    if (softness > 0) p.setGState(new GState({ opacity: 1 }));
+    return;
+  }
   const markW = totalWidth * 0.205;
   const s = markW / MARK.w;
   FACETS.forEach((f) =>

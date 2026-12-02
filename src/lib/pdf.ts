@@ -1,7 +1,7 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { regionName } from "../data/regions";
-import { drawCover } from "./cover";
+import { drawCover, drawSailPointLogo } from "./cover";
 import { loadPdfFonts, registerFonts } from "./pdffonts";
 import { themeVars } from "./branding";
 import { DISCLAIMER, STANDARD_ASSUMPTIONS, money, num } from "./format";
@@ -134,7 +134,8 @@ class Doc {
     for (let i = this.coverPages + 1; i <= n; i++) {
       this.pdf.setPage(i);
       this.pdf.setFont(this.font, "normal").setFontSize(11).setTextColor(...MUTED);
-      this.pdf.text(`${this.title}  -  Page ${i - this.coverPages} of ${n - this.coverPages}`, this.w / 2, this.h - 26, { align: "center" });
+      this.pdf.text(`${this.title}  -  Page ${i - this.coverPages} of ${n - this.coverPages}`, this.w - MARGIN, this.h - 28, { align: "right" });
+      drawSailPointLogo(this.pdf, this.font, MARGIN, this.h - 42, 84);
     }
     return this.pdf;
   }
