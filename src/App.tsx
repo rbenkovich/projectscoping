@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ContextDoc } from "./components/context";
 import { LibraryView } from "./components/library";
+import { ScopeSummaryStep } from "./components/scopesummary";
 import { TimelineStep } from "./components/timeline";
 import { ParamsPanel } from "./components/params";
 import { RefineStep } from "./components/refine";
@@ -33,6 +34,7 @@ const STEPS = [
   { id: "timeline", label: "Timeline" },
   { id: "params", label: "Project parameters" },
   { id: "refine", label: "Refine assumptions (optional)" },
+  { id: "summary", label: "Scope Summary" },
   { id: "review", label: "Review and documents" },
   { id: "customer", label: "Customer" },
 ];
@@ -451,6 +453,7 @@ export default function App() {
               {step === "timeline" && <TimelineStep project={project} est={est} set={set} />}
               {step === "params" && <ParamsPanel project={project} est={est} set={set} />}
               {step === "refine" && <RefineStep project={project} est={est} set={set} />}
+              {step === "summary" && <ScopeSummaryStep project={project} est={est} />}
               {step === "review" && <ReviewStep project={project} est={est} goto={go} />}
               {step !== "start" && step !== "customer" && (
                 <div className="pager">
