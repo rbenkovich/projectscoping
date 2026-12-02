@@ -1,10 +1,9 @@
 import { useState } from "react";
-import { cleanDomain, customerFromTitle, extractBrandColor, fetchLogo, guessDomain, logoFromFile } from "../lib/branding";
+import { customerFromTitle, extractBrandColor, findLogoByName, logoFromFile } from "../lib/branding";
 import { Field } from "./controls";
 
 export interface ScopeMeta {
   title: string;
-  website: string;
   logo: string | null;
   brandColor: string | null;
 }
@@ -18,21 +17,18 @@ interface Props {
 
 export function ScopeDialog({ mode, initial, onSave, onClose }: Props) {
   const [title, setTitle] = useState(initial.title);
-  const [website, setWebsite] = useState(initial.website);
   const [logo, setLogo] = useState(initial.logo);
   const [brand, setBrand] = useState(initial.brandColor);
-  const [domainTouched, setDomainTouched] = useState(initial.website !== "");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
 
   const onTitle = (v: string) => {
     setTitle(v);
-    if (!domainTouched) setWebsite(guessDomain(customerFromTitle(v)));
   };
 
   const adopt = async (url: string | null) => {
     if (!url) {
-      setMsg("No logo found for that domain. Upload one instead, or check the domain.");
+      setMsg("No logo found for that name. Upload one instead.");
       return;
     }
     setLogo(url);
@@ -42,7 +38,7 @@ export function ScopeDialog({ mode, initial, onSave, onClose }: Props) {
   const fetchNow = async () => {
     setBusy(true);
     setMsg("");
-    await adopt(await fetchLogo(website));
+    await adopt((await findLogoByName(customerFromTitle(title)))?.logo ?? null);
     setBusy(false);
   };
 
@@ -55,7 +51,7 @@ export function ScopeDialog({ mode, initial, onSave, onClose }: Props) {
     setBusy(false);
   };
 
-  const save = () => onSave({ title: title.trim(), website: cleanDomain(website), logo, brandColor: brand });
+  const save = () => onSave({ title: title.trim(), logo, brandColor: brand });
 
   return (
     <div className="modal-backdrop" onMouseDown={onClose}>
@@ -66,24 +62,14 @@ export function ScopeDialog({ mode, initial, onSave, onClose }: Props) {
           <Field label="Scoping project name">
             <input autoFocus value={title} onChange={(e) => onTitle(e.target.value)} placeholder="CustomerX Scoping" />
           </Field>
-          <Field label="Customer website or domain">
-            <input
-              value={website}
-              onChange={(e) => {
-                setWebsite(e.target.value);
-                setDomainTouched(true);
-              }}
-              placeholder="customerx.com"
-            />
-          </Field>
         </div>
 
         <div className="brand-preview">
           <div className="logo-box">{logo ? <img src={logo} alt="" /> : <span>No logo</span>}</div>
           <div className="brand-actions">
             <div className="row">
-              <button className="btn small" disabled={!website.trim() || busy} onClick={fetchNow}>
-                {busy ? "Working..." : "Fetch logo"}
+              <button className="btn small" disabled={!customerFromTitle(title).trim() || busy} onClick={fetchNow}>
+                {busy ? "Working..." : "Find logo"}
               </button>
               <label className={`btn small ${busy ? "disabled" : ""}`}>
                 Upload logo

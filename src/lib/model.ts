@@ -104,8 +104,8 @@ export interface Customer {
 
 export interface Project {
   title: string;
-  website: string;
   logo: string | null;
+  logoAuto?: string;
   brandColor: string | null;
   customerName: string;
   projectName: string;

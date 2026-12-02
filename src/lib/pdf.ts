@@ -186,7 +186,6 @@ function customerSection(d: Doc, p: Project) {
     ["Head office", c.address],
     ["Main phone", c.phone],
     ["General email", c.email],
-    ["Website", c.domain || p.website],
   ].filter(([, v]) => v) as [string, string][];
   const contacts = p.contacts.filter((x) => x.name || x.email);
   if (details.length <= 1 && contacts.length === 0) return;
@@ -396,7 +395,6 @@ export async function buildSummaryPdf(p: Project, e: Estimate, sourceDocs: strin
   const c = p.customer;
   const details: [string, string][] = [
     ["Company", c.officialName || p.customerName],
-    ["Website", c.domain || p.website],
     ["Head office", c.address],
     ["Country", c.country],
     ["Main phone", c.phone],

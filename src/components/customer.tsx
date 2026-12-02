@@ -8,17 +8,17 @@ const ROLES = ["Executive sponsor", "Project manager", "Technical lead", "Securi
 
 const STATUS_TEXT: Record<Customer["status"], string> = {
   idle: "",
-  fetching: "Reading the website...",
-  found: "Found on the website. Please check.",
+  fetching: "Looking up company details...",
+  found: "Found online. Please check.",
   partial: "Partly found. Fill in the rest.",
-  none: "Nothing found on the website.",
-  error: "Could not read the website.",
+  none: "Nothing found online.",
+  error: "Could not look up company details.",
 };
 
 interface Props {
   project: Project;
   set: SetFn;
-  onLookup: (website: string, force: boolean) => void;
+  onLookup: (domain: string, force: boolean) => void;
 }
 
 export function CustomerStep({ project, set, onLookup }: Props) {
@@ -28,7 +28,7 @@ export function CustomerStep({ project, set, onLookup }: Props) {
     set((p) => ({ ...p, contacts: p.contacts.map((x) => (x.id === id ? { ...x, ...patch } : x)) }));
   const addContact = (patch: Partial<Contact> = {}) =>
     set((p) => ({ ...p, contacts: [...p.contacts, { id: uid(), name: "", title: "", role: "Project manager", email: "", phone: "", notes: "", ...patch }] }));
-  const domain = project.website.trim() || c.domain;
+  const domain = c.domain;
   const unused = c.foundEmails.filter((e) => !project.contacts.some((x) => x.email.toLowerCase() === e));
 
   return (
@@ -37,20 +37,11 @@ export function CustomerStep({ project, set, onLookup }: Props) {
         title="Head office details"
         aside={
           <button className="btn" disabled={!domain || c.status === "fetching"} onClick={() => onLookup(domain, true)}>
-            {c.status === "fetching" ? "Reading website..." : c.fetchedAt ? "Read website again" : "Read website"}
+            {c.status === "fetching" ? "Looking up..." : c.fetchedAt ? "Look up again" : "Look up details"}
           </button>
         }
       >
-        <div className="grid2">
-          <Field label="Customer website">
-            <input
-              value={project.website}
-              placeholder="customerx.com"
-              onChange={(e) => set((p) => ({ ...p, website: e.target.value }))}
-              onBlur={(e) => e.target.value.trim() && onLookup(e.target.value, false)}
-              onKeyDown={(e) => e.key === "Enter" && project.website.trim() && onLookup(project.website, true)}
-            />
-          </Field>
+        <div>
           <div className={`lookup-status ${c.status}`} role="status">
             {STATUS_TEXT[c.status]}
             {c.sources.length > 0 && (
@@ -87,7 +78,7 @@ export function CustomerStep({ project, set, onLookup }: Props) {
       >
         {unused.length > 0 && (
           <div className="found-emails">
-            <span className="hint">Email addresses found on the website:</span>
+            <span className="hint">Email addresses found online:</span>
             {unused.map((e) => (
               <button key={e} className="chip" onClick={() => addContact({ email: e })}>{e} +</button>
             ))}

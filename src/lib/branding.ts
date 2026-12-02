@@ -50,6 +50,38 @@ export async function fetchLogo(domainInput: string): Promise<string | null> {
   }
 }
 
+const norm = (v: string) => v.toLowerCase().replace(STOP_WORDS, "").replace(/[^a-z0-9]+/g, "");
+
+async function suggestDomains(name: string): Promise<string[]> {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 6000);
+  try {
+    const res = await fetch(`https://autocomplete.clearbit.com/v1/companies/suggest?query=${encodeURIComponent(name)}`, { signal: ctl.signal });
+    if (!res.ok) return [];
+    const list = (await res.json()) as { name?: string; domain?: string }[];
+    const want = norm(name);
+    const ranked = list
+      .filter((x) => x.domain)
+      .map((x, i) => ({ d: x.domain as string, rank: norm(x.name ?? "") === want ? -1 : i }))
+      .sort((a, b) => a.rank - b.rank);
+    return ranked.map((x) => x.d);
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function findLogoByName(name: string): Promise<{ domain: string; logo: string } | null> {
+  const guess = guessDomain(name);
+  const candidates = [...new Set([...(await suggestDomains(name)).slice(0, 3), ...(guess ? [guess] : [])])];
+  for (const domain of candidates) {
+    const logo = await fetchLogo(domain);
+    if (logo) return { domain, logo };
+  }
+  return null;
+}
+
 export async function logoFromFile(file: Blob): Promise<string | null> {
   if (file.size > 3_000_000) return null;
   const url = await blobToDataUrl(file);

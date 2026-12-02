@@ -103,7 +103,6 @@ export function newCustomer() {
 export function newProject(): Project {
   return {
     title: "",
-    website: "",
     logo: null,
     brandColor: null,
     customerName: "",
