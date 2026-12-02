@@ -88,7 +88,7 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
         <div className={`app-row ${compact ? "compact" : ""}`}>
           <span className="num">{n}</span>
           <NumInput value={a.qty} onChange={(v) => update(a.id, { qty: v ?? 0 })} width={56} />
-          {!compact && <input value={a.name} placeholder="Name (for the SOW table)" onChange={(e) => update(a.id, { name: e.target.value })} />}
+          <input value={a.name} aria-label="Application name" placeholder="Application name" onChange={(e) => update(a.id, { name: e.target.value })} />
           <input list="connectors" className={unknown ? "invalid" : ""} value={a.type} placeholder="Connector type (start typing)" onChange={(e) => update(a.id, { type: e.target.value })} />
           <select value={a.write} onChange={(e) => update(a.id, { write: e.target.value as AppLine["write"] })} title={WRITE_TYPES.find((w) => w.value === a.write)?.help}>
             {WRITE_TYPES.map((w) => <option key={w.value} value={w.value} title={w.help}>{w.label}</option>)}
@@ -149,7 +149,7 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
         </div>
         <button className={`btn ${list.length === 0 ? "primary" : ""}`} onClick={onAdd}>{addLabel}</button>
       </header>
-      {list.length === 0 ? <div className="empty small">None yet.</div> : <div className="apps"><div className={`app-head ${compact ? "compact" : ""}`}><span /><span>Qty</span>{!compact && <span>Name</span>}<span>Connector</span><span>Write type</span><span>Options</span><span /></div>{list.map((a, i) => renderApp(a, i + 1))}</div>}
+      {list.length === 0 ? <div className="empty small">None yet.</div> : <div className="apps"><div className={`app-head ${compact ? "compact" : ""}`}><span /><span>Qty</span><span>Name</span><span>Connector</span><span>Write type</span><span>Options</span><span /></div>{list.map((a, i) => renderApp(a, i + 1))}</div>}
     </div>
   );
 

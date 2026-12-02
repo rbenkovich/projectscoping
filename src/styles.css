@@ -432,7 +432,7 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .app { border: none; border-bottom: 1px solid var(--line); border-radius: 0; padding: 6px 10px; background: #fff; }
 .app:last-child { border-bottom: none; }
 .app-row, .app-head { display: grid; align-items: center; gap: 8px; grid-template-columns: 24px 64px minmax(110px, 1fr) minmax(130px, 1.2fr) 112px minmax(120px, 1.4fr) 92px; }
-.app-row.compact, .app-head.compact { grid-template-columns: 24px 64px minmax(140px, 1.6fr) 112px minmax(120px, 1.4fr) 92px; }
+.app-row.compact, .app-head.compact { grid-template-columns: 24px 64px minmax(110px, 1fr) minmax(130px, 1.2fr) 112px minmax(120px, 1.4fr) 92px; }
 .app-head { padding: 6px 10px; background: #f6f8fd; border-bottom: 1px solid var(--line); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
 .app-row .num { margin-top: 0; width: 22px; height: 22px; font-size: 11px; }
 .app-row input, .app-row select { padding: 5px 8px; font-size: 13px; min-width: 0; width: 100%; }
