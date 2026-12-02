@@ -372,3 +372,8 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .refine-count { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .refine-root [data-s="miss"] { display: none !important; }
 .titlecard { margin-bottom: 12px; }
+.app-group + .app-group { margin-top: 20px; }
+.group-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.group-head h3 { margin: 0; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+.group-head .count { background: var(--blue-soft); color: var(--blue); border-radius: 99px; padding: 1px 8px; font-size: 12px; font-weight: 600; }
+.empty.small { padding: 10px; font-size: 13px; }

@@ -35,88 +35,99 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
       return { ...p, apps: p.apps.flatMap((x) => (x.id === a.id ? [x, newApp({ ...rest, qty: 1 })] : [x])) };
     });
 
+  const sources = project.apps.filter((a) => a.auth);
+  const targets = project.apps.filter((a) => !a.auth);
+
+  const renderApp = (a: AppLine, n: number) => {
+    const cx = appComplexity(a);
+    const unknown = a.qty > 0 && (!a.type || !cx);
+    return (
+      <div className={`app ${a.qty === 0 ? "dim" : ""}`} key={a.id}>
+        <div className="app-top">
+          <span className="num">{n}</span>
+          <div className={`grid-app ${compact ? "compact" : ""}`}>
+            <Field label="Qty">
+              <NumInput value={a.qty} onChange={(v) => update(a.id, { qty: v ?? 0 })} width={80} />
+            </Field>
+            {!compact && (
+              <Field label="Name (for the SOW table)">
+                <input value={a.name} placeholder="e.g. Workday - Employees" onChange={(e) => update(a.id, { name: e.target.value })} />
+              </Field>
+            )}
+            <Field label="Connector type">
+              <input list="connectors" className={unknown ? "invalid" : ""} value={a.type} placeholder="Start typing to search 148 connectors" onChange={(e) => update(a.id, { type: e.target.value })} />
+            </Field>
+            <Field label="Write type">
+              <select value={a.write} onChange={(e) => update(a.id, { write: e.target.value as AppLine["write"] })} title={WRITE_TYPES.find((w) => w.value === a.write)?.help}>
+                {WRITE_TYPES.map((w) => <option key={w.value} value={w.value}>{w.label} - {w.help}</option>)}
+              </select>
+            </Field>
+          </div>
+          <div className="app-actions">
+            <button className="icon-btn" title="Duplicate" onClick={() => dup(a)}>+</button>
+            <button className="icon-btn" title="Remove" onClick={() => remove(a.id)}>x</button>
+          </div>
+        </div>
+        <div className="app-bottom">
+          <div className="flags">
+            {FLAGS.map((f) => (
+              <button key={f.key} type="button" title={f.title} className={`flag ${a[f.key] ? "on" : ""}`} onClick={() => {
+                const on = !a[f.key];
+                const provisions = on && (f.key === "pwd" || f.key === "lcm" || f.key === "ar") && a.write === "NA";
+                update(a.id, { [f.key]: on, ...(compact && provisions ? { write: "Auto" } : {}) } as Partial<AppLine>);
+              }}>
+                {f.label}
+              </button>
+            ))}
+            {!compact && <span className="sep" />}
+            {!compact && <button type="button" className={`flag subtle ${a.authSource ? "on" : ""}`} title="Authentication source (shown in documents only, no hours)" onClick={() => update(a.id, { authSource: !a.authSource })}>
+              Authentication src
+            </button>}
+            {!compact && <button type="button" className={`flag subtle ${a.preImpl ? "on" : ""}`} title="Already implemented: adds features to an existing source without foundation hours" onClick={() => update(a.id, { preImpl: !a.preImpl })}>
+              Pre-implemented
+            </button>}
+            {!compact && <button type="button" className={`flag subtle ${a.prevWS ? "on" : ""}`} title="Previously Services-built WebServices connector: reduces complexity" onClick={() => update(a.id, { prevWS: !a.prevWS })}>
+              Prior WS build
+            </button>}
+          </div>
+          {cx && (
+            <div className="badges">
+              <Badge label="Source" v={cx.source} />
+              {a.write !== "NA" && <Badge label="Prov" v={cx.prov} />}
+              {a.certs && <Badge label="Cert" v={cx.cert} />}
+              {a.pwd && <Badge label="Pwd" v={cx.pwd} />}
+              {a.lcm && <Badge label="LCM" v={cx.lcm} />}
+              {a.ar && <Badge label="AR" v={cx.ar} />}
+              {cx.lic && <span className="badge-c lic" title="Connector requires a license">Licensed</span>}
+              {cx.va && <span className="badge-c va" title="Connector may require a Virtual Appliance">VA?</span>}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  const group = (title: string, hint: string, list: AppLine[], addLabel: string, onAdd: () => void) => (
+    <div className="app-group">
+      <header className="group-head">
+        <div>
+          <h3>{title} <span className="count">{list.length}</span></h3>
+          <span className="hint">{hint}</span>
+        </div>
+        <button className={`btn ${list.length === 0 ? "primary" : ""}`} onClick={onAdd}>{addLabel}</button>
+      </header>
+      {list.length === 0 ? <div className="empty small">None yet.</div> : <div className="apps">{list.map((a, i) => renderApp(a, i + 1))}</div>}
+    </div>
+  );
+
   return (
     <Card
       title={compact ? "Applications and what they do" : "Application details"}
-      aside={
-        <div className="row">
-          <button className="btn" onClick={() => add({ auth: true })}>+ Authoritative source</button>
-          <button className="btn primary" onClick={() => add()}>+ Application</button>
-        </div>
-      }
     >
       <datalist id="connectors">{CONNECTORS.map((c) => <option key={c.name} value={c.name} />)}</datalist>
-      {project.apps.length === 0 && <div className="empty">No applications yet. Add one above, or drop documents and add what the Studio finds.</div>}
-      <div className="apps">
-        {project.apps.map((a, i) => {
-          const cx = appComplexity(a);
-          const unknown = a.qty > 0 && (!a.type || !cx);
-          return (
-            <div className={`app ${a.qty === 0 ? "dim" : ""}`} key={a.id}>
-              <div className="app-top">
-                <span className="num">{i + 1}</span>
-                <div className={`grid-app ${compact ? "compact" : ""}`}>
-                  <Field label="Qty">
-                    <NumInput value={a.qty} onChange={(v) => update(a.id, { qty: v ?? 0 })} width={80} />
-                  </Field>
-                  {!compact && (
-                    <Field label="Name (for the SOW table)">
-                      <input value={a.name} placeholder="e.g. Workday - Employees" onChange={(e) => update(a.id, { name: e.target.value })} />
-                    </Field>
-                  )}
-                  <Field label="Connector type">
-                    <input list="connectors" className={unknown ? "invalid" : ""} value={a.type} placeholder="Start typing to search 148 connectors" onChange={(e) => update(a.id, { type: e.target.value })} />
-                  </Field>
-                  <Field label="Write type">
-                    <select value={a.write} onChange={(e) => update(a.id, { write: e.target.value as AppLine["write"] })} title={WRITE_TYPES.find((w) => w.value === a.write)?.help}>
-                      {WRITE_TYPES.map((w) => <option key={w.value} value={w.value}>{w.label} - {w.help}</option>)}
-                    </select>
-                  </Field>
-                </div>
-                <div className="app-actions">
-                  <button className="icon-btn" title="Duplicate" onClick={() => dup(a)}>+</button>
-                  <button className="icon-btn" title="Remove" onClick={() => remove(a.id)}>x</button>
-                </div>
-              </div>
-              <div className="app-bottom">
-                <div className="flags">
-                  {FLAGS.map((f) => (
-                    <button key={f.key} type="button" title={f.title} className={`flag ${a[f.key] ? "on" : ""}`} onClick={() => {
-                      const on = !a[f.key];
-                      const provisions = on && (f.key === "pwd" || f.key === "lcm" || f.key === "ar") && a.write === "NA";
-                      update(a.id, { [f.key]: on, ...(compact && provisions ? { write: "Auto" } : {}) } as Partial<AppLine>);
-                    }}>
-                      {f.label}
-                    </button>
-                  ))}
-                  {!compact && <span className="sep" />}
-                  {!compact && <button type="button" className={`flag subtle ${a.authSource ? "on" : ""}`} title="Authentication source (shown in documents only, no hours)" onClick={() => update(a.id, { authSource: !a.authSource })}>
-                    Authentication src
-                  </button>}
-                  {!compact && <button type="button" className={`flag subtle ${a.preImpl ? "on" : ""}`} title="Already implemented: adds features to an existing source without foundation hours" onClick={() => update(a.id, { preImpl: !a.preImpl })}>
-                    Pre-implemented
-                  </button>}
-                  {!compact && <button type="button" className={`flag subtle ${a.prevWS ? "on" : ""}`} title="Previously Services-built WebServices connector: reduces complexity" onClick={() => update(a.id, { prevWS: !a.prevWS })}>
-                    Prior WS build
-                  </button>}
-                </div>
-                {cx && (
-                  <div className="badges">
-                    <Badge label="Source" v={cx.source} />
-                    {a.write !== "NA" && <Badge label="Prov" v={cx.prov} />}
-                    {a.certs && <Badge label="Cert" v={cx.cert} />}
-                    {a.pwd && <Badge label="Pwd" v={cx.pwd} />}
-                    {a.lcm && <Badge label="LCM" v={cx.lcm} />}
-                    {a.ar && <Badge label="AR" v={cx.ar} />}
-                    {cx.lic && <span className="badge-c lic" title="Connector requires a license">Licensed</span>}
-                    {cx.va && <span className="badge-c va" title="Connector may require a Virtual Appliance">VA?</span>}
-                  </div>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      {project.apps.length === 0 && <div className="empty">Nothing scoped yet. Add an authoritative source or application below, or drop documents and add what the Studio finds.</div>}
+      {group("Authoritative sources", "Where identity data originates, such as HR systems or directories.", sources, "+ Authoritative source", () => add({ auth: true }))}
+      {group("Applications", "Target applications and systems that identities are provisioned to or governed in.", targets, "+ Application", () => add())}
       {project.apps.length > MAX_APP_LINES && <p className="needs">The worksheet supports up to {MAX_APP_LINES} lines. Enter repeated apps of the same type as a quantity instead.</p>}
       {!compact && (
       <p className="hint">
