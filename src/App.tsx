@@ -355,6 +355,7 @@ export default function App() {
             </select>
           </label>
           <button className="btn primary" onClick={() => createScope({ title: "", logo: null, brandColor: null })}>New scoping project</button>
+          <button className="btn ghost danger" onClick={deleteScope}>Delete scope</button>
           <button className={`btn ${library ? "primary" : ""}`} onClick={() => setLibrary((l) => !l)}>Connector library</button>
         </div>
       </header>
@@ -436,7 +437,6 @@ export default function App() {
                 Create Salesforce Opportunity
               </button>
               <button className="btn small" onClick={() => setSharing(true)}>Share</button>
-              <button className="btn small ghost danger" onClick={deleteScope}>Delete scope</button>
             </div>
             <nav className="tabs" aria-label="Scoping steps">
               {STEPS.map((s) => {
