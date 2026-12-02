@@ -384,7 +384,6 @@ export default function App() {
                   importNotes={importNotes}
                   applyNotes={applyNotes}
                   setApplyNotes={setApplyNotes}
-                  onLookupLogo={(w) => lookupWebsite(w)}
                   go={go}
                 />
               )}

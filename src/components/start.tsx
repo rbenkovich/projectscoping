@@ -1,6 +1,6 @@
 import type { Estimate, Pace, Project } from "../lib/model";
 import { AppsStep } from "./apps";
-import { Card, Field, Q, YesNo } from "./controls";
+import { Card, Q, YesNo } from "./controls";
 import { ContextStep, type ContextDoc } from "./context";
 import { REGION_LABELS } from "../data/regions";
 import { suggestRegion } from "../lib/company";
@@ -24,7 +24,6 @@ interface Props {
   importNotes: string[];
   applyNotes: string[];
   setApplyNotes: (n: string[]) => void;
-  onLookupLogo: (website: string) => void;
   go: (step: string) => void;
 }
 
@@ -38,7 +37,7 @@ function PaceChoice({ value, onChange }: { value: Pace | null; onChange: (v: Pac
 }
 
 export function StartStep(props: Props) {
-  const { project, est, set, go, onLookupLogo } = props;
+  const { project, est, set, go } = props;
   const P = project.params;
   const suggested = suggestRegion(project.customer);
 
@@ -60,17 +59,6 @@ export function StartStep(props: Props) {
       {props.sheetCheck && <SheetCheck check={props.sheetCheck} est={est} project={project} set={set} />}
 
       <Card title="Quick questions">
-        <div>
-          <Field label="Customer website">
-            <input
-              value={project.website}
-              placeholder="customerx.com"
-              onChange={(e) => set((p) => ({ ...p, website: e.target.value }))}
-              onBlur={(e) => e.target.value.trim() && onLookupLogo(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && project.website.trim() && onLookupLogo(project.website)}
-            />
-          </Field>
-        </div>
         <div className="qlist">
           <Q label="Migration from IdentityIQ?">
             <YesNo value={project.migration} onChange={(v) => set((p) => ({ ...p, migration: v }))} />
