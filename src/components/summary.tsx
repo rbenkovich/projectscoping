@@ -44,15 +44,30 @@ function Section({ title, open, children, meta }: { title: string; open?: boolea
   );
 }
 
-export function SummaryView({ project, est, compact = false, onGaps }: Props) {
-  const P = project.params;
+function zeroed(e: Estimate): Estimate {
+  return {
+    ...e,
+    assumptions: [],
+    hoursPerWeek: 0,
+    perDay: 0,
+    roles: e.roles.map((r) => ({ ...r, count: 0, perWeek: 0, rate: 0 })),
+    ffp: { ...e.ffp, uplift: 0, baseRate: 0, upliftRate: 0, dailyRate: 0 },
+  };
+}
+
+export function SummaryView({ project, est: live, compact = false, onGaps }: Props) {
+  const blank = !project.apps.some((a) => a.qty > 0);
+  const est = blank ? zeroed(live) : live;
+  const P = blank
+    ? { ...project.params, testingPct: 0, overheadPct: 0, paceSaFast: 0, paceImpFast: 0, paceSaMed: 0, paceImpMed: 0, extraPmWeeks: 0, designWeeks: 0 }
+    : project.params;
   const cur = est.currency;
   const open = !compact;
   const delta = useDelta(est.totalCost);
   const hoursDelta = useDelta(est.totalHours);
   const pl = est.roles.find((r) => r.key === "pl")!;
   const lead = est.roles.find((r) => r.key === "lead")!;
-  const rateLabel = P.hourlyRate !== null ? `Custom hourly rate (${cur})` : P.rateLocation ? `${regionName(project)} (${cur})` : `${project.migration ? "Blended - migration" : "Blended - standard"} (${cur})`;
+  const rateLabel = blank ? "-" : P.hourlyRate !== null ? `Custom hourly rate (${cur})` : P.rateLocation ? `${regionName(project)} (${cur})` : `${project.migration ? "Blended - migration" : "Blended - standard"} (${cur})`;
   const extraWeeks = P.extraPmWeeks + P.designWeeks;
   const paceLabel = P.pace === "fast" ? "Fast" : P.pace === "medium" ? "Medium" : "Not set";
 
@@ -97,7 +112,7 @@ export function SummaryView({ project, est, compact = false, onGaps }: Props) {
             <tr><td>Leadership hrs / week</td><td className="r">{lead.perWeek}</td></tr>
             <tr><td>Rate basis</td><td className="r">{rateLabel}</td></tr>
             <tr><td>Testing / overhead allocation</td><td className="r">{P.testingPct}% / {P.overheadPct}%</td></tr>
-            <tr><td>Contingency</td><td className="r">{Math.round((project.contingency ?? 0.2) * 100)}%</td></tr>
+            <tr><td>Contingency</td><td className="r">{blank ? 0 : Math.round((project.contingency ?? 0.2) * 100)}%</td></tr>
             <tr className="tot"><td>Total technical hours</td><td className="r"><Flash v={est.techHours}>{num(est.techHours)}</Flash></td></tr>
             <tr><td>Hours per week (resourcing)</td><td className="r">{est.hoursPerWeek}</td></tr>
             <tr><td>Additional weeks (PM + design)</td><td className="r">{extraWeeks}</td></tr>

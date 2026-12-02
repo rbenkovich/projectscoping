@@ -337,3 +337,4 @@ em.down, .delta.down { color: var(--green); }
 .contact-grid { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .found-emails { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
 @media (max-width: 900px) { .contact-grid { grid-template-columns: 1fr 1fr; } .region-wrap, .region, .region-other { align-items: flex-start; } }
+.notes-box { margin-top: 12px; }

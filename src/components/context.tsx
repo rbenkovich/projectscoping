@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { extractText } from "../lib/extract";
-import { SAMPLE_PROMPTS, applyFindings, detect, mergeFindings, type Finding } from "../lib/quickstart";
+import { applyFindings, detect, mergeFindings, type Finding } from "../lib/quickstart";
 import type { Project } from "../lib/model";
 import { Card } from "./controls";
 
@@ -123,7 +123,6 @@ export function ContextStep({ project, docs, setDocs, applied, setApplied, setPr
           <span>or click to browse</span>
           <input ref={input} type="file" multiple hidden onChange={(e) => { ingest(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
         </div>
-        <p className="hint">Read in this browser only. Nothing is uploaded.</p>
 
         <div className="import-row">
           <span>Already have a completed worksheet?</span>
@@ -144,19 +143,18 @@ export function ContextStep({ project, docs, setDocs, applied, setApplied, setPr
         </div>
         {importNotes.length > 0 && <ul className="notes">{importNotes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
 
-        <details className="adv">
-          <summary>Paste text instead (call notes, email body)</summary>
-          <textarea rows={4} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="Paste meeting notes or an email thread here" />
+        <textarea
+          className="notes-box"
+          rows={5}
+          value={paste}
+          onChange={(e) => setPaste(e.target.value)}
+          placeholder="Or type or paste meeting notes, or a summary of what you want scoped"
+        />
+        {paste.trim() && (
           <div className="row">
-            <button className="btn" disabled={!paste.trim()} onClick={() => { addText("Pasted notes", paste.trim()); setPaste(""); }}>Add as context</button>
+            <button className="btn primary" onClick={() => { addText("Notes", paste.trim()); setPaste(""); }}>Add notes</button>
           </div>
-          <div className="chips-label">Or try an example</div>
-          <div className="chips">
-            {SAMPLE_PROMPTS.map((s, i) => (
-              <button key={i} className="chip" onClick={() => addText(`Example ${i + 1}`, s)} title={s}>{s.length > 72 ? s.slice(0, 70) + "..." : s}</button>
-            ))}
-          </div>
-        </details>
+        )}
 
         {docs.length > 0 && (
           <ul className="docs">
