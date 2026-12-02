@@ -10,6 +10,7 @@ import { TimelineStep } from "./components/timeline";
 import { ParamsPanel } from "./components/params";
 import { RefineStep } from "./components/refine";
 import { ReviewStep } from "./components/review";
+import { Landing } from "./components/landing";
 import { ScopeDialog, type ScopeMeta } from "./components/scopedialog";
 import { countryForLegacyRegion } from "./data/countries";
 import { ShareDialog } from "./components/share";
@@ -109,6 +110,10 @@ export default function App() {
   const [sharing, setSharing] = useState(false);
   const [notice, setNotice] = useState("");
   const [naming, setNaming] = useState(false);
+  const [landingFor, setLandingFor] = useState<string | null>(() => {
+    const cur = store.list.find((s) => s.id === store.current)?.project;
+    return cur && !cur.title.trim() && cur.apps.length === 0 ? store.current : null;
+  });
   const [docs, setDocs] = useState<ContextDoc[]>([]);
   const [applied, setApplied] = useState<Set<string>>(new Set());
   const [importNotes, setImportNotes] = useState<string[]>([]);
@@ -277,6 +282,7 @@ export default function App() {
     setDialog(null);
     setStep("start");
     setPanel("");
+    setLandingFor(m.title.trim() ? null : id);
   };
 
   const editScope = (m: ScopeMeta) => {
@@ -293,6 +299,8 @@ export default function App() {
 
   const openScope = (id: string) => {
     if (id === store.current) return;
+    const target = store.list.find((x) => x.id === id)?.project;
+    setLandingFor(target && !target.title.trim() && target.apps.length === 0 ? id : null);
     setStore((s) => ({ ...s, current: id }));
     clearSession();
     setStep("start");
@@ -301,13 +309,19 @@ export default function App() {
 
   const deleteScope = () => {
     if (!confirm(`Delete "${project.title || project.customerName || "this scope"}"? This cannot be undone.`)) return;
-    setStore((s) => {
-      const rest = s.list.filter((x) => x.id !== s.current);
-      if (rest.length) return { list: rest, current: rest[0].id };
-      const id = uid();
-      return { list: [{ id, project: newScopeProject(), updated: Date.now() }], current: id };
-    });
+    const rest = store.list.filter((x) => x.id !== store.current);
+    const fresh = rest.length ? null : { id: uid(), project: newScopeProject(), updated: Date.now() };
+    setStore(rest.length ? { list: rest, current: rest[0].id } : { list: [fresh!], current: fresh!.id });
+    const next = rest.length ? rest[0].project : null;
+    setLandingFor(fresh ? fresh.id : next && !next.title.trim() && next.apps.length === 0 ? rest[0].id : null);
     clearSession();
+    setStep("start");
+  };
+
+  const finishLanding = (name: string, notes: string) => {
+    patchScope(store.current, (p) => ({ ...p, title: name, customerName: p.customerName && p.customerName !== customerFromTitle(p.title) ? p.customerName : customerFromTitle(name) }));
+    if (notes) setDocs((d) => [...d, { id: uid(), name: "Notes", size: notes.length, status: "done", text: notes }]);
+    setLandingFor(null);
     setStep("start");
   };
 
@@ -411,6 +425,17 @@ export default function App() {
         <main className="content solo"><LibraryView onClose={() => setPanel("")} /></main>
       ) : panel === "settings" ? (
         <main className="content solo"><SettingsView onClose={() => setPanel("")} /></main>
+      ) : landingFor === store.current ? (
+        <Landing
+          project={project}
+          docs={docs}
+          setDocs={setDocs}
+          applied={applied}
+          setApplied={setApplied}
+          setProject={setProject}
+          onImport={onImport}
+          onContinue={finishLanding}
+        />
       ) : (
         <div className="page">
           {notice && (

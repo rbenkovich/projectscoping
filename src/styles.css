@@ -550,3 +550,14 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .assume-ctl { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .assume-ctl .btn.small { min-width: 28px; padding: 2px 8px; }
 .assume-val { min-width: 64px; text-align: center; font-weight: 600; font-size: 13px; }
+
+.landing { display: flex; justify-content: center; padding: 48px 24px 80px; }
+.landing-card { width: 100%; max-width: 720px; background: #fff; border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); padding: 36px 40px 32px; display: flex; flex-direction: column; gap: 22px; }
+.landing-card h1 { margin: 0; font-size: 28px; }
+.landing-sub { margin: -12px 0 0; color: var(--muted); font-size: 14.5px; line-height: 1.5; }
+.landing-name { display: grid; gap: 6px; }
+.landing-name input { font-size: 20px; padding: 12px 14px; border-radius: 10px; }
+.landing-ctx .drop { padding: 40px 20px; }
+.landing-ctx .notes-box { width: 100%; }
+.landing-actions { display: flex; align-items: center; gap: 14px; }
+.btn.big { font-size: 15px; padding: 10px 28px; }

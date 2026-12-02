@@ -25,6 +25,7 @@ interface Props {
   importNotes: string[];
   applyNotes: string[];
   setApplyNotes: (n: string[]) => void;
+  landing?: { notes: string; setNotes: (v: string) => void };
 }
 
 const kb = (n: number) => (n > 1_000_000 ? `${(n / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1000))} KB`);
@@ -39,9 +40,15 @@ const KIND_LABEL: Record<Finding["kind"], string> = {
 };
 const ORDER: Finding["kind"][] = ["app", "feature", "integration", "disconnected", "team", "pace", "migration"];
 
-export function ContextStep({ project, docs, setDocs, applied, setApplied, setProject, onImport, importNotes, applyNotes, setApplyNotes }: Props) {
+function Wrap({ landing, children }: { landing: boolean; children: React.ReactNode }) {
+  return landing ? <div className="landing-ctx">{children}</div> : <Card title="Drop in anything that gives context">{children}</Card>;
+}
+
+export function ContextStep({ project, docs, setDocs, applied, setApplied, setProject, onImport, importNotes, applyNotes, setApplyNotes, landing }: Props) {
   const [over, setOver] = useState(false);
-  const [paste, setPaste] = useState("");
+  const [ownPaste, setOwnPaste] = useState("");
+  const paste = landing ? landing.notes : ownPaste;
+  const setPaste = landing ? landing.setNotes : setOwnPaste;
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -99,9 +106,7 @@ export function ContextStep({ project, docs, setDocs, applied, setApplied, setPr
 
   return (
     <>
-      <Card
-        title="Drop in anything that gives context"
-      >
+      <Wrap landing={!!landing}>
         <div
           className={`drop ${over ? "over" : ""}`}
           onDragOver={(e) => { e.preventDefault(); setOver(true); }}
@@ -131,13 +136,13 @@ export function ContextStep({ project, docs, setDocs, applied, setApplied, setPr
           onChange={(e) => setPaste(e.target.value)}
           placeholder="Or type or paste meeting notes, or a summary of what you want scoped"
         />
-        {paste.trim() && (
+        {!landing && paste.trim() && (
           <div className="row">
             <button className="btn primary" onClick={() => { addText("Notes", paste.trim()); setPaste(""); }}>Add notes</button>
           </div>
         )}
 
-        <div className="import-row">
+        {!landing && <div className="import-row">
           <span>Already have a completed worksheet?</span>
           <label className={`link-btn ${busy ? "disabled" : ""}`}>
             {busy ? "Reading..." : "Import an .xlsx worksheet"}
@@ -153,8 +158,8 @@ export function ContextStep({ project, docs, setDocs, applied, setApplied, setPr
               }}
             />
           </label>
-        </div>
-        {importNotes.length > 0 && <ul className="notes">{importNotes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
+        </div>}
+        {!landing && importNotes.length > 0 && <ul className="notes">{importNotes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
 
         {docs.length > 0 && (
           <ul className="docs">
@@ -172,9 +177,9 @@ export function ContextStep({ project, docs, setDocs, applied, setApplied, setPr
             ))}
           </ul>
         )}
-      </Card>
+      </Wrap>
 
-      {docs.some((d) => d.status === "done") && (
+      {!landing && docs.some((d) => d.status === "done") && (
         <Card
           title="Suggested from your documents"
           subtitle={open.length ? undefined : findings.length ? "All handled." : "Nothing recognised. Add the applications below."}
