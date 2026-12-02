@@ -47,6 +47,8 @@ export function StartStep(props: Props) {
   const { project, est, set, go } = props;
   const P = project.params;
   const suggested = suggestRegion(project.customer);
+  const gap = (...ids: string[]) => est.gaps.find((g) => ids.includes(g.id));
+  const regionGap = gap("region", "fx");
 
   return (
     <>
@@ -67,7 +69,7 @@ export function StartStep(props: Props) {
 
       <Card title="Quick questions">
         <div className="qlist">
-          <Q label="Country and hourly rate">
+          <Q label="Country and hourly rate" required={!!(regionGap || project.assumeDefaults)} missing={regionGap ? (regionGap.id === "fx" ? regionGap.text : "Required: choose the country. It sets the currency and rate card.") : false}>
             <div className="region-wrap">
               <div className="country-rate">
                 <RegionPicker project={project} set={set} />
@@ -89,16 +91,16 @@ export function StartStep(props: Props) {
               )}
             </div>
           </Q>
-          <Q label="Migration from IdentityIQ?">
+          <Q label="Migration from IdentityIQ?" required missing={gap("migration") ? "Required: choose Yes or No." : false}>
             <YesNo value={project.migration} onChange={(v) => set((p) => ({ ...p, migration: v }))} />
           </Q>
-          <Q label="Customer provides a project manager?">
+          <Q label="Customer provides a project manager?" required missing={gap("clientpm") ? "Required: choose Yes or No." : false}>
             <YesNo value={project.clientPm} onChange={(v) => set((p) => ({ ...p, clientPm: v }))} />
           </Q>
-          <Q label="Pace">
+          <Q label="Pace" required missing={gap("pace") ? "Required: choose Fast or Medium." : false}>
             <PaceChoice value={P.pace} onChange={(v) => set((p) => ({ ...p, params: { ...p.params, pace: v } }))} />
           </Q>
-          <Q label="How many Go-Lives?" hint="Planned go-live releases to production. One is usual.">
+          <Q label="How many Go-Lives?" optional hint="Planned go-live releases to production. One is usual.">
             <NumInput
               value={project.inputs[88] ?? null}
               min={0}
@@ -107,21 +109,11 @@ export function StartStep(props: Props) {
               onChange={(v) => set((p) => ({ ...p, inputs: { ...p.inputs, 88: v } }))}
             />
           </Q>
-          <Q label="Is there a 3rd tenant?" hint="For example development, test and production. Adds one extra go-live release for the additional tenant.">
+          <Q label="Is there a 3rd tenant?" optional hint="For example development, test and production. Adds one extra go-live release for the additional tenant.">
             <YesNo value={project.thirdTenant ?? null} onChange={(v) => set((p) => ({ ...p, thirdTenant: v }))} />
           </Q>
         </div>
       </Card>
-
-      {!est.ready && (
-        <Card title="Still needed">
-          <ul className="todo">
-            {est.gaps.map((g) => (
-              <li key={g.id}>{g.text}</li>
-            ))}
-          </ul>
-        </Card>
-      )}
     </>
   );
 }

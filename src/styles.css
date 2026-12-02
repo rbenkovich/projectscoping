@@ -611,3 +611,8 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .btn.save-btn.unsaved:hover { background: #e0a800; }
 .btn.save-btn.saved { background: #1f9d55; }
 .btn.save-btn.saved:hover { background: #188046; }
+.req-tag.req-miss { background: var(--red); color: #fff; }
+.opt-tag { margin-left: 8px; font-size: 11px; font-weight: 600; color: var(--muted); background: var(--tint); border-radius: 999px; padding: 1px 8px; vertical-align: middle; }
+.q.q-missing { background: #fff6f5; border-left: 3px solid var(--red); padding-left: 12px; margin-left: -15px; border-radius: 0 8px 8px 0; }
+.q-msg { color: var(--red); font-size: 12px; font-weight: 600; margin-top: 3px; }
+.q-msg { display: block; }

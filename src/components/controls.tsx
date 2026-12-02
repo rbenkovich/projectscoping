@@ -76,12 +76,15 @@ export function Card({ title, subtitle, children, aside }: { title: string; subt
   );
 }
 
-export function Q({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+export function Q({ label, hint, required, optional, missing, children }: { label: string; hint?: string; required?: boolean; optional?: boolean; missing?: string | false; children: ReactNode }) {
   return (
-    <div className="q">
+    <div className={`q${missing ? " q-missing" : ""}`} aria-invalid={missing ? true : undefined}>
       <div>
         <span>{label}</span>
+        {required && <span className={`req-tag${missing ? " req-miss" : ""}`}>Required</span>}
+        {optional && <span className="opt-tag">Optional</span>}
         {hint && <span className="hint block">{hint}</span>}
+        {missing && <span className="q-msg block" role="alert">{missing}</span>}
       </div>
       {children}
     </div>
