@@ -410,3 +410,8 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .narrative p { margin: 6px 0; }
 .narrative ul { margin: 6px 0; padding-left: 20px; }
 .narrative li { margin: 4px 0; }
+
+.deck-opts { display: grid; gap: 12px; margin-bottom: 18px; }
+.deck-h { margin: 0 0 8px; font-size: 14px; }
+.deck-outline { margin: 0 0 16px; padding-left: 22px; columns: 2; column-gap: 32px; font-size: 14px; line-height: 1.7; }
+.deck-outline li { break-inside: avoid; }

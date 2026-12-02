@@ -214,7 +214,7 @@ const WRITE_PLAIN: Record<string, string> = {
 
 const live = (p: Project) => p.apps.filter((a) => a.qty > 0);
 
-function caps(a: AppLine) {
+export function caps(a: AppLine) {
   const out = ["Base Connectivity"];
   if (a.lcm) out.push("Lifecycle Provisioning");
   if (a.ar) out.push("Access Request");
@@ -224,7 +224,7 @@ function caps(a: AppLine) {
   return out;
 }
 
-function groups(p: Project) {
+export function groups(p: Project) {
   const apps = live(p);
   const authoritative = apps.filter((a) => a.auth || a.type === "NELM");
   const authentication = apps.filter((a) => !authoritative.includes(a) && a.authSource);
