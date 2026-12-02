@@ -75,80 +75,66 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
   const sources = project.apps.filter((a) => a.auth);
   const targets = project.apps.filter((a) => !a.auth);
 
+  const flagList = globals;
+
   const renderApp = (a: AppLine, n: number) => {
     const cx = appComplexity(a);
     const unknown = a.qty > 0 && (!a.type || !cx);
     const isOpen = open.has(a.id);
+    const on = flagList.filter((f) => a[f.key]);
     return (
       <div className={`app ${a.qty === 0 ? "dim" : ""}`} key={a.id}>
-        <div className="app-top">
+        <div className={`app-row ${compact ? "compact" : ""}`}>
           <span className="num">{n}</span>
-          <div className={`grid-app ${compact ? "compact" : ""}`}>
-            <Field label="Qty">
-              <NumInput value={a.qty} onChange={(v) => update(a.id, { qty: v ?? 0 })} width={80} />
-            </Field>
-            {!compact && (
-              <Field label="Name (for the SOW table)">
-                <input value={a.name} placeholder="e.g. Workday - Employees" onChange={(e) => update(a.id, { name: e.target.value })} />
-              </Field>
-            )}
-            <Field label="Connector type">
-              <input list="connectors" className={unknown ? "invalid" : ""} value={a.type} placeholder="Start typing to search 148 connectors" onChange={(e) => update(a.id, { type: e.target.value })} />
-            </Field>
-            <Field label="Write type">
-              <select value={a.write} onChange={(e) => update(a.id, { write: e.target.value as AppLine["write"] })} title={WRITE_TYPES.find((w) => w.value === a.write)?.help}>
-                {WRITE_TYPES.map((w) => <option key={w.value} value={w.value}>{w.label} - {w.help}</option>)}
-              </select>
-            </Field>
+          <NumInput value={a.qty} onChange={(v) => update(a.id, { qty: v ?? 0 })} width={56} />
+          {!compact && <input value={a.name} placeholder="Name (for the SOW table)" onChange={(e) => update(a.id, { name: e.target.value })} />}
+          <input list="connectors" className={unknown ? "invalid" : ""} value={a.type} placeholder="Connector type (start typing)" onChange={(e) => update(a.id, { type: e.target.value })} />
+          <select value={a.write} onChange={(e) => update(a.id, { write: e.target.value as AppLine["write"] })} title={WRITE_TYPES.find((w) => w.value === a.write)?.help}>
+            {WRITE_TYPES.map((w) => <option key={w.value} value={w.value} title={w.help}>{w.label}</option>)}
+          </select>
+          <div className="row-chips">
+            {on.length === 0 && <span className="hint">No options</span>}
+            {on.map((f) => <span key={f.key} className="chip-on" title={f.title}>{f.label}</span>)}
           </div>
           <div className="app-actions">
+            <button type="button" className="link-btn" onClick={() => toggleOpen(a.id)}>{isOpen ? "Done" : "Edit"}</button>
             <button className="icon-btn" title="Duplicate" onClick={() => dup(a)}>+</button>
             <button className="icon-btn" title="Remove" onClick={() => remove(a.id)}>x</button>
           </div>
         </div>
-        <div className="app-bottom">
-          <div className="flags">
-            {isOpen ? (
-              <>
-                {FLAGS.map((f) => (
-                  <button key={f.key} type="button" title={f.title} className={`flag ${a[f.key] ? "on" : ""}`} onClick={() => {
-                    const on = !a[f.key];
-                    const provisions = on && (f.key === "pwd" || f.key === "lcm" || f.key === "ar") && a.write === "NA";
-                    update(a.id, { [f.key]: on, ...(compact && provisions ? { write: "Auto" } : {}) } as Partial<AppLine>);
-                  }}>
-                    {f.label}
-                  </button>
-                ))}
-                {!compact && <span className="sep" />}
-                {!compact && EXTRA_FLAGS.map((f) => (
-                  <button key={f.key} type="button" className={`flag subtle ${a[f.key] ? "on" : ""}`} title={f.title} onClick={() => update(a.id, { [f.key]: !a[f.key] } as Partial<AppLine>)}>
-                    {f.label}
-                  </button>
-                ))}
-              </>
-            ) : (
-              <>
-                {[...FLAGS, ...(compact ? [] : EXTRA_FLAGS)].filter((f) => a[f.key]).map((f) => (
-                  <span key={f.key} className="chip-on" title={f.title}>{f.label}</span>
-                ))}
-                {![...FLAGS, ...(compact ? [] : EXTRA_FLAGS)].some((f) => a[f.key]) && <span className="hint">No options selected</span>}
-              </>
-            )}
-            <button type="button" className="link-btn" onClick={() => toggleOpen(a.id)}>{isOpen ? "Done" : "Edit options"}</button>
-          </div>
-          {!isOpen && cx && (
-            <div className="badges">
-              <Badge label="Source" v={cx.source} />
-              {a.write !== "NA" && <Badge label="Prov" v={cx.prov} />}
-              {a.certs && <Badge label="Cert" v={cx.cert} />}
-              {a.pwd && <Badge label="Pwd" v={cx.pwd} />}
-              {a.lcm && <Badge label="LCM" v={cx.lcm} />}
-              {a.ar && <Badge label="AR" v={cx.ar} />}
-              {cx.lic && <span className="badge-c lic" title="Connector requires a license">Licensed</span>}
-              {cx.va && <span className="badge-c va" title="Connector may require a Virtual Appliance">VA?</span>}
+        {isOpen && (
+          <div className="app-bottom">
+            <div className="flags">
+              {FLAGS.map((f) => (
+                <button key={f.key} type="button" title={f.title} className={`flag ${a[f.key] ? "on" : ""}`} onClick={() => {
+                  const next = !a[f.key];
+                  const provisions = next && (f.key === "pwd" || f.key === "lcm" || f.key === "ar") && a.write === "NA";
+                  update(a.id, { [f.key]: next, ...(compact && provisions ? { write: "Auto" } : {}) } as Partial<AppLine>);
+                }}>
+                  {f.label}
+                </button>
+              ))}
+              {!compact && <span className="sep" />}
+              {!compact && EXTRA_FLAGS.map((f) => (
+                <button key={f.key} type="button" className={`flag subtle ${a[f.key] ? "on" : ""}`} title={f.title} onClick={() => update(a.id, { [f.key]: !a[f.key] } as Partial<AppLine>)}>
+                  {f.label}
+                </button>
+              ))}
             </div>
-          )}
-        </div>
+            {cx && (
+              <div className="badges">
+                <Badge label="Source" v={cx.source} />
+                {a.write !== "NA" && <Badge label="Prov" v={cx.prov} />}
+                {a.certs && <Badge label="Cert" v={cx.cert} />}
+                {a.pwd && <Badge label="Pwd" v={cx.pwd} />}
+                {a.lcm && <Badge label="LCM" v={cx.lcm} />}
+                {a.ar && <Badge label="AR" v={cx.ar} />}
+                {cx.lic && <span className="badge-c lic" title="Connector requires a license">Licensed</span>}
+                {cx.va && <span className="badge-c va" title="Connector may require a Virtual Appliance">VA?</span>}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     );
   };
@@ -162,7 +148,7 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
         </div>
         <button className={`btn ${list.length === 0 ? "primary" : ""}`} onClick={onAdd}>{addLabel}</button>
       </header>
-      {list.length === 0 ? <div className="empty small">None yet.</div> : <div className="apps">{list.map((a, i) => renderApp(a, i + 1))}</div>}
+      {list.length === 0 ? <div className="empty small">None yet.</div> : <div className="apps"><div className={`app-head ${compact ? "compact" : ""}`}><span /><span>Qty</span>{!compact && <span>Name</span>}<span>Connector</span><span>Write type</span><span>Options</span><span /></div>{list.map((a, i) => renderApp(a, i + 1))}</div>}
     </div>
   );
 
