@@ -113,7 +113,6 @@ export default function App() {
   const [confirmClear, setConfirmClear] = useState(false);
   const [showVersions, setShowVersions] = useState(false);
   const [versions, setVersions] = useState<Version[]>(() => listVersions(store.current));
-  const [savedFlash, setSavedFlash] = useState("");
   const [notice, setNotice] = useState("");
   const [naming, setNaming] = useState(false);
   const [landingFor, setLandingFor] = useState<string | null>(() => {
@@ -142,21 +141,14 @@ export default function App() {
   const saveNow = (note = "") => {
     const r = saveVersion(store.current, project, { note });
     refreshVersions();
-    setSavedFlash(r.created ? `Saved as version ${r.version.n}` : `No changes since version ${r.version.n}`);
     if (!r.stored) setNotice("The version could not be stored because browser storage is full. Delete older versions and try again.");
   };
 
-  useEffect(() => {
-    if (!savedFlash) return;
-    const t = setTimeout(() => setSavedFlash(""), 3500);
-    return () => clearTimeout(t);
-  }, [savedFlash]);
 
   const restoreVersion = (v: Version) => {
     if (unsaved) saveVersion(store.current, project, { note: `Before restoring version ${v.n}`, auto: true });
     patchScope(store.current, (cur) => restoreProject(v, cur));
     refreshVersions();
-    setSavedFlash(`Restored version ${v.n}`);
     setShowVersions(false);
     setLandingFor(null);
     setNotice(`Restored version ${v.n}.${unsaved ? " Your unsaved changes were kept as an automatic version." : ""}`);
@@ -575,8 +567,13 @@ export default function App() {
                 Create Salesforce Opportunity
               </button>
               <button className="btn small" onClick={() => setSharing(true)}>Share</button>
-              <span className={`save-state ${unsaved ? "dirty" : ""}`} role="status">{savedFlash || (unsaved ? "Unsaved changes" : versions[0] ? `Saved ${new Date(versions[0].savedAt).toLocaleTimeString(undefined, { timeStyle: "short" })}` : "")}</span>
-              <button className="btn small primary" onClick={() => saveNow()}>Save</button>
+              <button
+                className={`btn small save-btn ${unsaved ? "unsaved" : "saved"}`}
+                onClick={() => saveNow()}
+                title={unsaved ? "You have changes that are not saved as a version" : versions[0] ? `Saved ${new Date(versions[0].savedAt).toLocaleString()}` : "Nothing to save yet"}
+              >
+                {unsaved ? "Save" : "Saved"}
+              </button>
               <button className="btn small" onClick={() => setShowVersions(true)} aria-haspopup="dialog">Versions{versions.length ? ` (${versions.length})` : ""}</button>
               <button className="btn small ghost danger" onClick={() => setConfirmClear(true)}>Clear scope</button>
             </div>
