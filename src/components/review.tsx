@@ -8,7 +8,19 @@ export function Disclaimer() {
   return <p className="disclaimer">{DISCLAIMER}</p>;
 }
 
-export function ReviewStep({ project, est, goto }: { project: Project; est: Estimate; goto: (s: string) => void }) {
+export function ReviewStep({
+  project,
+  est,
+  goto,
+  onDownload,
+  busy,
+}: {
+  project: Project;
+  est: Estimate;
+  goto: (s: string) => void;
+  onDownload: (kind: "pdf" | "docx") => void;
+  busy: "" | "pdf" | "docx";
+}) {
   return (
     <>
       {!est.ready && (
@@ -34,6 +46,21 @@ export function ReviewStep({ project, est, goto }: { project: Project; est: Esti
 
       <Card title={est.ready ? "Estimate summary" : "Estimate summary (provisional)"}>
         <SummaryView project={project} est={est} />
+      </Card>
+
+      <Card
+        title="Budgetary Quote"
+        subtitle="The quote for the customer, with an executive summary, scope, timeline and fees. Choose a format."
+      >
+        <div className="row wrap">
+          <button className="btn primary" disabled={!est.ready || !!busy} onClick={() => onDownload("pdf")}>
+            {busy === "pdf" ? "Building PDF..." : "Download PDF"}
+          </button>
+          <button className="btn primary" disabled={!est.ready || !!busy} onClick={() => onDownload("docx")}>
+            {busy === "docx" ? "Building Word document..." : "Download Word (.docx)"}
+          </button>
+        </div>
+        {!est.ready && <p className="needs">Answer the {est.gaps.length} required question(s) above to unlock the quote.</p>}
       </Card>
 
       <PresentationStep project={project} est={est} />

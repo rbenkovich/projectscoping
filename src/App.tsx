@@ -39,7 +39,7 @@ const STEPS = [
   { id: "params", label: "Project parameters" },
   { id: "refine", label: "Refine Assumptions" },
   { id: "summary", label: "Scope Summary" },
-  { id: "review", label: "Review and documents" },
+  { id: "review", label: "Review and Documents" },
   { id: "customer", label: "Customer" },
 ];
 
@@ -522,7 +522,7 @@ export default function App() {
               {step === "params" && <ParamsPanel project={project} est={est} set={set} />}
               {step === "refine" && <RefineStep project={project} est={est} set={set} />}
               {step === "summary" && <ScopeSummaryStep project={project} est={est} />}
-              {step === "review" && <ReviewStep project={project} est={est} goto={go} />}
+              {step === "review" && <ReviewStep project={project} est={est} goto={go} onDownload={(k) => void downloadSummary(k)} busy={summaryBusy} />}
               {step !== "start" && step !== "customer" && (
                 <div className="pager">
                   <button className="btn" onClick={() => go(FLOW[flowIdx - 1].id)}>Back</button>
