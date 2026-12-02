@@ -150,6 +150,7 @@ export interface Project {
   inputs: Record<number, number | null>;
   overrides: Record<number, number>;
   hourOverrides?: Record<number, number>;
+  includeFixedPrice?: boolean;
   contingency: number | null;
   paramNotes: string;
   customer: Customer;

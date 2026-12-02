@@ -11,12 +11,14 @@ export function Disclaimer() {
 export function ReviewStep({
   project,
   est,
+  set,
   goto,
   onDownload,
   busy,
 }: {
   project: Project;
   est: Estimate;
+  set: (fn: (p: Project) => Project) => void;
   goto: (s: string) => void;
   onDownload: (kind: "pdf" | "docx") => void;
   busy: "" | "pdf" | "docx";
@@ -55,9 +57,13 @@ export function ReviewStep({
           <div><dt>Duration</dt><dd>{est.weeks} wks</dd></div>
           <div><dt>Hours</dt><dd>{num(est.totalHours)}</dd></div>
           <div><dt>Time and materials</dt><dd>{money(est.totalCost, est.currency)}</dd></div>
-          <div><dt>Fixed price</dt><dd>{money(est.ffp.cost, est.currency)}</dd></div>
+          {project.includeFixedPrice && <div><dt>Fixed price</dt><dd>{money(est.ffp.cost, est.currency)}</dd></div>}
         </dl>
         <p className="quote-includes"><strong>Includes:</strong> executive summary, scope of work, assumptions, timeline and fees.</p>
+        <label className="check quote-ffp">
+          <input type="checkbox" checked={!!project.includeFixedPrice} onChange={(e) => set((p) => ({ ...p, includeFixedPrice: e.target.checked }))} />
+          <span>Include a fixed-price option <span className="muted">(30% above time and materials). Only add this if the customer asks for it.</span></span>
+        </label>
         <div className="row wrap">
           <button className="btn primary" disabled={!est.ready || !!busy} onClick={() => onDownload("pdf")}>
             {busy === "pdf" ? "Building PDF..." : "Download PDF"}

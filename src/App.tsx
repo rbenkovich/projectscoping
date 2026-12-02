@@ -623,7 +623,7 @@ export default function App() {
               {step === "refine" && <RefineStep project={project} est={est} set={set} />}
               {step === "pricebook" && <PriceBookStep project={project} est={est} set={set} />}
               {step === "summary" && <ScopeSummaryStep project={project} est={est} />}
-              {step === "review" && <ReviewStep project={project} est={est} goto={go} onDownload={(k) => void downloadSummary(k)} busy={summaryBusy} />}
+              {step === "review" && <ReviewStep project={project} est={est} set={set} goto={go} onDownload={(k) => void downloadSummary(k)} busy={summaryBusy} />}
               {step !== "start" && step !== "customer" && (
                 <div className="pager">
                   <button className="btn" onClick={() => go(FLOW[flowIdx - 1].id)}>Back</button>

@@ -522,7 +522,7 @@ export function writeBudgetaryQuote(d: QuoteWriter, p: Project, e: Estimate, sou
   }
 
   d.h2("What it costs");
-  d.para(costParagraph(e));
+  d.para(costParagraph(e, !!p.includeFixedPrice));
   d.callout("This is a budgetary quote: a reliable planning figure, not a final price. It will be firmed up in a detailed Statement of Work after further discovery. This document is for internal use, as it shows hours and rates.");
 
   const c = p.customer;
@@ -562,7 +562,7 @@ export function writeBudgetaryQuote(d: QuoteWriter, p: Project, e: Estimate, sou
       ["Total effort", `${num(e.totalHours)} hours`],
       ["Duration", `${e.weeks} weeks`],
       ["Estimated total", money(e.totalCost, cur)],
-      [fixedPriceLabel(e), money(e.ffp.cost, cur)],
+      ...(p.includeFixedPrice ? [[fixedPriceLabel(e), money(e.ffp.cost, cur)] as [string, string]] : []),
     ],
     { widths: [0.4, 0.6] },
   );

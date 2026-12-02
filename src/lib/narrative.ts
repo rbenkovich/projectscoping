@@ -19,12 +19,12 @@ export function monthsText(weeks: number) {
   return m <= 1 ? "about a month" : `about ${m} months`;
 }
 
-export function costParagraph(e: Estimate): string {
+export function costParagraph(e: Estimate, withFixed = false): string {
   const cur = e.currency;
   if (e.skuCost <= 0)
-    return `The estimate is ${num(e.totalHours)} hours for ${money(e.totalCost, cur)} over ${e.weeks} weeks, about ${money(e.perDay, cur)} per working day. It is based on time and materials, so you pay for the effort used. A fixed-price option would be about ${money(e.ffp.cost, cur)}, which is 30% above the time and materials estimate.`;
+    return `The estimate is ${num(e.totalHours)} hours for ${money(e.totalCost, cur)} over ${e.weeks} weeks, about ${money(e.perDay, cur)} per working day. It is based on time and materials, so you pay for the effort used.${withFixed ? ` A fixed-price option would be about ${money(e.ffp.cost, cur)}, which is 30% above the time and materials estimate.` : ""}`;
   const tm = e.totalCost - e.skuCost;
-  return `The project work is ${num(e.totalHours)} hours for ${money(tm, cur)} over ${e.weeks} weeks, about ${money(e.perDay, cur)} per working day. It is based on time and materials, so you pay for the effort used. Fixed-fee packages add ${money(e.skuCost, cur)}, for a total of ${money(e.totalCost, cur)}. A fixed-price option for the project work would be about ${money(tm * (1 + e.ffp.uplift / 100), cur)}, which is ${e.ffp.uplift}% above the time and materials estimate, or ${money(e.ffp.cost, cur)} in total with the packages.`;
+  return `The project work is ${num(e.totalHours)} hours for ${money(tm, cur)} over ${e.weeks} weeks, about ${money(e.perDay, cur)} per working day. It is based on time and materials, so you pay for the effort used. Fixed-fee packages add ${money(e.skuCost, cur)}, for a total of ${money(e.totalCost, cur)}.${withFixed ? ` A fixed-price option for the project work would be about ${money(tm * (1 + e.ffp.uplift / 100), cur)}, which is ${e.ffp.uplift}% above the time and materials estimate, or ${money(e.ffp.cost, cur)} in total with the packages.` : ""}`;
 }
 
 export const fixedPriceLabel = (e: Estimate) => (e.skuCost > 0 ? "Fixed-price option (30% above T&M work, plus packages)" : "Fixed-price option (30% above T&M)");
@@ -104,7 +104,7 @@ export function buildNarrative(p: Project, e: Estimate, tl: Timeline): Narrative
       `Total effort: ${num(e.totalHours)} hours`,
       `Systems connected: ${sys}`,
       `Delivery team: ${[...team, "a Project Lead with leadership oversight"].join(", ")}`,
-      `${fixedPriceLabel(e)}: ${money(e.ffp.cost, cur)}`,
+      ...(p.includeFixedPrice ? [`${fixedPriceLabel(e)}: ${money(e.ffp.cost, cur)}`] : []),
     ],
   });
   sections.push({ title: "What is included", bullets: includedItems(p, e).map(([t, text]) => `${t}: ${text}`) });
