@@ -124,6 +124,19 @@ export function ContextStep({ project, docs, setDocs, applied, setApplied, setPr
           <input ref={input} type="file" multiple hidden onChange={(e) => { ingest(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
         </div>
 
+        <textarea
+          className="notes-box"
+          rows={5}
+          value={paste}
+          onChange={(e) => setPaste(e.target.value)}
+          placeholder="Or type or paste meeting notes, or a summary of what you want scoped"
+        />
+        {paste.trim() && (
+          <div className="row">
+            <button className="btn primary" onClick={() => { addText("Notes", paste.trim()); setPaste(""); }}>Add notes</button>
+          </div>
+        )}
+
         <div className="import-row">
           <span>Already have a completed worksheet?</span>
           <label className={`link-btn ${busy ? "disabled" : ""}`}>
@@ -142,19 +155,6 @@ export function ContextStep({ project, docs, setDocs, applied, setApplied, setPr
           </label>
         </div>
         {importNotes.length > 0 && <ul className="notes">{importNotes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
-
-        <textarea
-          className="notes-box"
-          rows={5}
-          value={paste}
-          onChange={(e) => setPaste(e.target.value)}
-          placeholder="Or type or paste meeting notes, or a summary of what you want scoped"
-        />
-        {paste.trim() && (
-          <div className="row">
-            <button className="btn primary" onClick={() => { addText("Notes", paste.trim()); setPaste(""); }}>Add notes</button>
-          </div>
-        )}
 
         {docs.length > 0 && (
           <ul className="docs">
