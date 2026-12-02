@@ -400,3 +400,6 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .mix h3 { margin: 0 0 4px; font-size: 14px; }
 .mix-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 10px; }
 .mix-col { display: flex; flex-direction: column; gap: 10px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+.tl-aside { display: flex; gap: 18px; align-items: flex-end; flex-wrap: wrap; }
+.tl-export { display: flex; flex-direction: column; gap: 4px; }
+.tl-export .row { margin-top: 0; }

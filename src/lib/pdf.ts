@@ -5,6 +5,8 @@ import { drawCover, drawSailPointLogo } from "./cover";
 import { loadPdfFonts, registerFonts } from "./pdffonts";
 import { themeVars } from "./branding";
 import { DISCLAIMER, STANDARD_ASSUMPTIONS, money, num } from "./format";
+import { drawGantt, ganttHeight } from "./ganttdraw";
+import { includedItems, monthsText, plural } from "./narrative";
 import { TRACK_LABEL, buildTimeline, shortDate, weekDate, type Timeline, type Track } from "./timeline";
 import type { AppLine, Estimate, Project } from "./model";
 
@@ -174,83 +176,8 @@ class Doc {
   }
 
   gantt(tl: Timeline, startIso?: string) {
-    const p = this.pdf;
-    const labelW = 190;
-    const gridW = this.textW - labelW;
-    const col = gridW / tl.weeks;
-    const rowH = 30;
-    const headH = startIso ? 44 : 24;
-    const height = headH + tl.items.length * rowH;
-    this.ensure(height + 40);
-    const x0 = MARGIN + labelW;
-    const y0 = this.y;
-    const colors: Record<Track, [number, number, number]> = {
-      plan: [123, 139, 168],
-      build: this.brand,
-      test: [224, 147, 43],
-      live: [31, 157, 99],
-      support: [141, 111, 209],
-    };
-
-    p.setFillColor(246, 248, 252).rect(MARGIN, y0, this.textW, headH, "F");
-    p.setFont(this.font, "normal").setFontSize(11).setTextColor(...MUTED);
-    const step = Math.max(1, Math.ceil(30 / col));
-    const weekY = y0 + headH - 8;
-    p.text("Week", MARGIN + 6, weekY);
-    for (let w = 1; w <= tl.weeks; w += step) p.text(String(w), x0 + (w - 1) * col + col / 2, weekY, { align: "center" });
-    if (startIso) {
-      let lastX = -999;
-      for (let w = 1; w <= tl.weeks; w++) {
-        const d = weekDate(startIso, w)!;
-        const prev = w > 1 ? weekDate(startIso, w - 1)! : null;
-        if (prev && prev.getMonth() === d.getMonth()) continue;
-        const x = x0 + (w - 1) * col;
-        const label = d.toLocaleDateString("en-GB", { month: "short", year: "2-digit" }).replace("Sept", "Sep");
-        if (x - lastX < 46 || x + 2 + p.getTextWidth(label) > MARGIN + this.textW) continue;
-        lastX = x;
-        p.text(label, x + 2, y0 + 15);
-      }
-    }
-
-    p.setDrawColor(238, 241, 247).setLineWidth(0.5);
-    for (let w = 0; w <= tl.weeks; w += step) p.line(x0 + w * col, y0 + headH, x0 + w * col, y0 + height);
-    p.setDrawColor(226, 231, 241);
-    p.line(x0, y0, x0, y0 + height);
-    tl.items.forEach((it, i) => {
-      const y = y0 + headH + i * rowH;
-      p.line(MARGIN, y, MARGIN + this.textW, y);
-      p.setFont(this.font, "normal").setFontSize(11).setTextColor(...INK);
-      const lines = (p.splitTextToSize(it.label, labelW - 12) as string[]).slice(0, 2);
-      const lh = 12.5;
-      const top = y + rowH / 2 - (lines.length * lh) / 2 + 9.5;
-      lines.forEach((l, j) => p.text(l, MARGIN + 6, top + j * lh));
-      const bx = x0 + (it.start - 1) * col + 0.5;
-      const bw = it.weeks * col - 1;
-      p.setFillColor(...colors[it.track]).roundedRect(bx, y + 6, bw, rowH - 12, 3, 3, "F");
-      const t = `${it.weeks} wk${it.weeks === 1 ? "" : "s"}`;
-      if (bw > p.getTextWidth(t) + 10) {
-        p.setTextColor(255).setFont(this.font, "bold").text(t, bx + bw / 2, y + rowH / 2 + 4, { align: "center" });
-      }
-    });
-    const yEnd = y0 + height;
-    p.line(MARGIN, yEnd, MARGIN + this.textW, yEnd);
-    this.y = yEnd + 14;
-
-    let lx = MARGIN;
-    p.setFont(this.font, "normal").setFontSize(11).setTextColor(...MUTED);
-    (Object.keys(TRACK_LABEL) as Track[]).forEach((t) => {
-      const label = TRACK_LABEL[t];
-      const w = p.getTextWidth(label) + 24;
-      if (lx + w > MARGIN + this.textW) {
-        lx = MARGIN;
-        this.y += 18;
-      }
-      p.setFillColor(...colors[t]).roundedRect(lx, this.y - 8, 10, 10, 2, 2, "F");
-      p.text(label, lx + 16, this.y);
-      lx += w + 8;
-    });
-    p.setTextColor(...INK);
-    this.y += 26;
+    this.ensure(ganttHeight(tl, startIso) + 60);
+    this.y = drawGantt(this.pdf, { font: this.font, brand: this.brand, x: MARGIN, y: this.y, width: this.textW, tl, startIso });
   }
 
   disclaimer() {
@@ -278,6 +205,13 @@ class Doc {
 }
 
 const today = () => new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+const WRITE_PLAIN: Record<string, string> = {
+  NA: "Read only",
+  Auto: "Automatic",
+  Manual: "Manual tasks",
+  Ticketing: "Via ticket",
+};
+
 const live = (p: Project) => p.apps.filter((a) => a.qty > 0);
 
 function caps(a: AppLine) {
@@ -521,57 +455,6 @@ function logoToPng(src: string | null): Promise<{ data: string; w: number; h: nu
 }
 
 const yn = (v: boolean | null) => (v === null ? "Not answered" : v ? "Yes" : "No");
-
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-
-function names(list: string[], max = 4) {
-  const u = Array.from(new Set(list.filter(Boolean)));
-  if (u.length === 0) return "";
-  if (u.length === 1) return u[0];
-  if (u.length <= max) return `${u.slice(0, -1).join(", ")} and ${u[u.length - 1]}`;
-  return `${u.slice(0, max).join(", ")} and ${u.length - max} more`;
-}
-
-const WRITE_PLAIN: Record<string, string> = {
-  NA: "Read only",
-  Auto: "Automatic",
-  Manual: "Manual tasks",
-  Ticketing: "Via ticket",
-};
-
-function monthsText(weeks: number) {
-  const m = Math.round(weeks / 4.345);
-  return m <= 1 ? "about a month" : `about ${m} months`;
-}
-
-function includedItems(p: Project, e: Estimate): [string, string][] {
-  const L = e.lines;
-  const apps = live(p);
-  const sys = apps.reduce((n, a) => n + a.qty, 0);
-  const auth = apps.filter((a) => a.auth || a.type === "NELM");
-  const items: [string, string][] = [];
-  items.push([
-    "Connecting your systems",
-    `We set up Identity Security Cloud and connect ${plural(sys, "system")}${auth.length ? `, including ${plural(auth.reduce((n, a) => n + a.qty, 0), "authoritative source")} (${names(auth.map((a) => a.name || a.type))}), which tell it who works for you` : ""}. This is the foundation everything else builds on.`,
-  ]);
-  if ((L[52]?.e ?? 0) > 0 || (L[24]?.i ?? 0) + (L[26]?.i ?? 0) > 0)
-    items.push([
-      "Automatic joiner, mover and leaver handling",
-      `Accounts and access are created, changed and removed automatically as people join, move or leave${(L[53]?.e ?? 0) > 0 ? ` (${plural(L[53].e, "lifecycle event")} configured)` : ""}${(L[59]?.e ?? 0) > 0 ? `, with ${plural(L[59].e, "standard access role")} granted by default` : ""}.`,
-    ]);
-  if ((L[61]?.e ?? 0) > 0)
-    items.push(["Self-service access requests", `Staff can ask for access themselves and have it approved, covering ${plural(L[62]?.e ?? 0, "requestable item")}${(L[63]?.e ?? 0) > 0 ? ", with a workshop to design the request process" : ""}.`]);
-  if ((L[48]?.e ?? 0) > 0) items.push(["Access reviews", "Managers can regularly review who has access to what and remove anything that is not needed, which supports audits."]);
-  if ((L[39]?.e ?? 0) > 0) items.push(["Password management", "Staff can reset and sync passwords across the connected systems in a controlled way."]);
-  if ((L[65]?.e ?? 0) > 0) items.push(["Separation of duties", "Rules that stop one person holding access combinations that create risk, such as raising and approving the same payment."]);
-  const adv = [69, 70, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81, 82, 83, 84, 85].filter((r) => (L[r]?.e ?? 0) > 0);
-  if (adv.length) items.push(["Integrations and extra features", "The advanced integrations and custom workflows itemised in the scope."]);
-  if ((L[35]?.e ?? 0) + (L[36]?.e ?? 0) + (L[37]?.e ?? 0) > 0) items.push(["Ticketing integration", "Access for systems that cannot be updated directly is handled by raising tickets in your service desk."]);
-  items.push(["Testing and go-live", "We support your team through user acceptance testing, fix what is found, then move the solution into production."]);
-  if ((L[87]?.e ?? 0) > 0 || (L[89]?.e ?? 0) > 0)
-    items.push(["Support after go-live", `${(L[87]?.e ?? 0) > 0 ? "Close support while your users start using the system" : ""}${(L[87]?.e ?? 0) > 0 && (L[89]?.e ?? 0) > 0 ? ", followed by " : ""}${(L[89]?.e ?? 0) > 0 ? "extra support (hypercare) until things settle" : ""}.`]);
-  return items;
-}
 
 export async function buildSummaryPdf(p: Project, e: Estimate, sourceDocs: string[] = []): Promise<jsPDF> {
   await loadPdfFonts();

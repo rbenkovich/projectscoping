@@ -1,4 +1,6 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { download, timelineCsv, timelinePdf, timelinePng } from "../lib/timelineexport";
+import { fileSlug } from "../lib/pdf";
 import { num } from "../lib/format";
 import type { Estimate, Project } from "../lib/model";
 import { TRACK_LABEL, buildTimeline, shortDate, weekDate, type Track } from "../lib/timeline";
@@ -12,6 +14,21 @@ const CELL_MIN = 18;
 export function TimelineStep({ project, est, set }: { project: Project; est: Estimate; set: SetFn }) {
   const tl = useMemo(() => buildTimeline(project, est), [project, est]);
   const start = project.startDate;
+  const [busy, setBusy] = useState("");
+  const base = fileSlug(project.customerName || project.title) + "-timeline";
+  const run = (kind: string, job: () => Promise<void>) => async () => {
+    setBusy(kind);
+    try {
+      await job();
+    } finally {
+      setBusy("");
+    }
+  };
+  const exportPdf = run("pdf", async () => {
+    (await timelinePdf(project, est)).save(`${base}.pdf`);
+  });
+  const exportPng = run("png", async () => download(await timelinePng(project, tl), `${base}.png`));
+  const exportCsv = run("csv", async () => download(new Blob([timelineCsv(project, tl)], { type: "text/csv;charset=utf-8" }), `${base}.csv`));
 
   const months = useMemo(() => {
     if (!start) return [];
@@ -32,10 +49,20 @@ export function TimelineStep({ project, est, set }: { project: Project; est: Est
         title="Project timeline"
         subtitle="An indicative plan, worked out from the hours, team size and pace. Bars show when each part of the work is expected to happen. It will be firmed up in the detailed plan."
         aside={
+          <div className="tl-aside">
+            <div className="tl-export" role="group" aria-label="Export timeline">
+              <span className="field-label">Export</span>
+              <div className="row">
+                <button className="btn small" disabled={tl.weeks === 0 || !!busy} onClick={() => void exportPdf()}>{busy === "pdf" ? "Building..." : "PDF"}</button>
+                <button className="btn small" disabled={tl.weeks === 0 || !!busy} onClick={() => void exportPng()}>{busy === "png" ? "Building..." : "Image (PNG)"}</button>
+                <button className="btn small" disabled={tl.weeks === 0 || !!busy} onClick={() => void exportCsv()} title="Opens in Excel or Project">Spreadsheet (CSV)</button>
+              </div>
+            </div>
           <label className="tl-start">
             <span className="field-label">Planned start date (optional)</span>
             <input type="date" value={start ?? ""} onChange={(e) => set((p) => ({ ...p, startDate: e.target.value || undefined }))} />
           </label>
+          </div>
         }
       >
         {tl.weeks === 0 ? (
