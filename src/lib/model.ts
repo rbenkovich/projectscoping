@@ -127,6 +127,8 @@ export interface TimelineEdits {
 }
 
 export interface Project {
+  skus?: Record<string, number>;
+  customSkus?: import("../data/pricebook").Sku[];
   customConnectors?: import("../data/connectors").Connector[];
   timelineEdits?: TimelineEdits;
   appDefaults?: Partial<AppLine>;
@@ -209,6 +211,8 @@ export interface Estimate {
   weeks: number;
   roles: RoleResult[];
   weekendCost: number;
+  skuLines: { sku: string; name: string; qty: number; fee: number; cost: number; summary: string }[];
+  skuCost: number;
   totalHours: number;
   totalCost: number;
   perDay: number;

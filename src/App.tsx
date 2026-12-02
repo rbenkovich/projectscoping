@@ -15,6 +15,8 @@ import { countryForLegacyRegion } from "./data/countries";
 import { ShareDialog } from "./components/share";
 import { SfdcDialog } from "./components/sfdc";
 import { decodeScope, payloadFromHash } from "./lib/share";
+import { mergeSharedSkus, usePricebookVersion } from "./lib/pricebook";
+import { PriceBookStep } from "./components/pricebook";
 import { mergeSharedConnectors, useConnectorVersion } from "./lib/connectorstore";
 import { buildOpportunity } from "./lib/salesforce";
 import { Card } from "./components/controls";
@@ -39,6 +41,7 @@ const STEPS = [
   { id: "timeline", label: "Timeline" },
   { id: "params", label: "Project parameters" },
   { id: "refine", label: "Refine Assumptions" },
+  { id: "pricebook", label: "Price Book" },
   { id: "summary", label: "Scope Summary" },
   { id: "review", label: "Review and Documents" },
   { id: "customer", label: "Customer" },
@@ -117,8 +120,9 @@ export default function App() {
     [store],
   );
   const connectorRev = useConnectorVersion();
+  const priceRev = usePricebookVersion();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const est = useMemo(() => calculate(project), [project, connectorRev]);
+  const est = useMemo(() => calculate(project), [project, connectorRev, priceRev]);
 
   useEffect(() => {
     localStorage.setItem(LIST_KEY, JSON.stringify(store.list));
@@ -157,11 +161,12 @@ export default function App() {
       .then((shared) => {
         const id = uid();
         const added = mergeSharedConnectors(shared.customConnectors);
-        const { customConnectors: _cc, ...clean } = shared;
+        const addedSkus = mergeSharedSkus(shared.customSkus);
+        const { customConnectors: _cc, customSkus: _cs, ...clean } = shared;
         const p = hydrate(clean as Project);
         setStore((s) => ({ current: id, list: [{ id, project: p, updated: Date.now() }, ...s.list] }));
         setStep("start");
-        setNotice(`Added a shared scope: ${p.title || p.customerName || "Untitled"}. It is your own copy.${added ? ` ${added} custom connector${added === 1 ? "" : "s"} added to your library.` : ""}`);
+        setNotice(`Added a shared scope: ${p.title || p.customerName || "Untitled"}. It is your own copy.${added ? ` ${added} custom connector${added === 1 ? "" : "s"} added to your library.` : ""}${addedSkus ? ` ${addedSkus} custom SKU${addedSkus === 1 ? "" : "s"} added to your price book.` : ""}`);
       })
       .catch(() => setNotice("That share link could not be opened. Ask for a new one."));
   }, []);
@@ -490,6 +495,7 @@ export default function App() {
                     {s.label}
                     {s.id === "start" && gaps === 0 && est.ready && <span className="badge ok">Done</span>}
                     {gaps > 0 && <span className="badge">{gaps}</span>}
+                    {s.id === "pricebook" && est.skuLines.length > 0 && <span className="badge ok">{est.skuLines.length}</span>}
                     {s.id === "customer" && project.contacts.length > 0 && <span className="badge ok">{project.contacts.length}</span>}
                   </button>
                 );
@@ -522,6 +528,7 @@ export default function App() {
               {step === "timeline" && <TimelineStep project={project} est={est} set={set} />}
               {step === "params" && <ParamsPanel project={project} est={est} set={set} />}
               {step === "refine" && <RefineStep project={project} est={est} set={set} />}
+              {step === "pricebook" && <PriceBookStep project={project} est={est} set={set} />}
               {step === "summary" && <ScopeSummaryStep project={project} est={est} />}
               {step === "review" && <ReviewStep project={project} est={est} goto={go} onDownload={(k) => void downloadSummary(k)} busy={summaryBusy} />}
               {step !== "start" && step !== "customer" && (

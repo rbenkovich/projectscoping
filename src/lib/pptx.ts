@@ -404,6 +404,7 @@ export function planDeck(project: Project, est: Estimate, opts: DeckOptions): Sl
       ["Role", "Duration", "Hours", "Hourly rate", `Cost (${cur})`],
       ...roles.map((r) => [r.name.replace(" (large projects)", ""), r.weeks > 0 ? `${r.weeks} weeks` : "-", num(r.hours), money(r.rate, cur), money(r.cost, cur)]),
       ...(est.weekendCost > 0 ? [["Weekend go-live", "-", "-", "-", money(est.weekendCost, cur)]] : []),
+      ...est.skuLines.map((l) => [`${l.sku} ${l.name}${l.qty > 1 ? ` x${l.qty}` : ""}`, "Fixed fee", "-", "-", money(l.cost, cur)]),
       ["Total", `${est.weeks} weeks`, num(est.totalHours), "", money(est.totalCost, cur)],
     ];
     slides.push({
@@ -414,7 +415,7 @@ export function planDeck(project: Project, est: Estimate, opts: DeckOptions): Sl
         s.title("Resourcing and fees");
         s.table(LEFT, 1600000, [4330000, 1900000, 1400000, 1800000, 2000000], rows, { right: [2, 3, 4], totalRow: true, rowH: Math.min(480000, 3600000 / rows.length), sz: 1600 });
         s.box("Fee note", LEFT, 1600000 + Math.min(480000, 3600000 / rows.length) * rows.length + 250000, WIDTH, 700000, [
-          P(`Estimated ${num(est.totalHours)} hours for ${money(est.totalCost, cur)} over ${est.weeks} weeks, charged on a time and materials basis. This is a budgetary figure and will be confirmed in a detailed Statement of Work.`, { sz: 1600, color: "415364" }),
+          P(`${est.skuCost > 0 ? `Estimated ${num(est.totalHours)} hours for ${money(est.totalCost - est.skuCost, cur)} over ${est.weeks} weeks on a time and materials basis, plus ${money(est.skuCost, cur)} of fixed-fee packages.` : `Estimated ${num(est.totalHours)} hours for ${money(est.totalCost, cur)} over ${est.weeks} weeks, charged on a time and materials basis.`} This is a budgetary figure and will be confirmed in a detailed Statement of Work.`, { sz: 1600, color: "415364" }),
         ], { anchor: "t" });
         return s.finish(n, year);
       },

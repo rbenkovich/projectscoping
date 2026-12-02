@@ -1,5 +1,6 @@
 import type { Connector } from "../data/connectors";
 import { CONNECTOR_MAP } from "./connectorstore";
+import { SKU_MAP } from "./pricebook";
 import { LINES } from "../data/lines";
 import { LOCATION_RATES } from "../data/ratecard";
 import { isConverted, fxFor, localBlended, localFixed, roundTo5 } from "./currency";
@@ -215,9 +216,17 @@ export function calculate(project: Project): Estimate {
     ...(offshore > 0 ? [mk("impo", offshore, impPerWeek, weeks, impOffHours, impOffHours)] : []),
   ];
   const weekendCost = P.weekend ? localFixed(P, 7500) : 0;
+  const skuLines = Object.entries(project.skus ?? {})
+    .filter(([sku, qty]) => qty > 0 && SKU_MAP.has(sku))
+    .map(([sku, qty]) => {
+      const item = SKU_MAP.get(sku)!;
+      const fee = item.fee === null ? 0 : localFixed(P, item.fee);
+      return { sku, name: item.name, qty, fee, cost: fee * qty, summary: item.summary };
+    });
+  const skuCost = skuLines.reduce((s, l) => s + l.cost, 0);
   const totalHours = roles.reduce((s, r) => s + r.hours, 0);
-  const totalCost = roles.reduce((s, r) => s + r.cost, 0) + weekendCost;
-  const perDay = totalCost > 0 && totalHours > 0 ? ((totalCost - weekendCost) / totalHours) * 8 : 0;
+  const totalCost = roles.reduce((s, r) => s + r.cost, 0) + weekendCost + skuCost;
+  const perDay = totalCost > 0 && totalHours > 0 ? ((totalCost - weekendCost - skuCost) / totalHours) * 8 : 0;
   const projectWeeks = Math.max(...roles.map((r) => r.weeks));
 
   const perWk = hoursPerWeek || 1;
@@ -277,7 +286,8 @@ export function calculate(project: Project): Estimate {
   const expenses = P.onsiteKickoff ? localFixed(P, 1800) * kickoffPeople : 0;
 
   const ffpHours = totalHours;
-  const ffpBase = totalHours > 0 ? totalCost / totalHours : 0;
+  const tmCost = totalCost - skuCost;
+  const ffpBase = totalHours > 0 ? tmCost / totalHours : 0;
   const ffpRate = ffpBase * (1 + FFP_UPLIFT / 100);
   const ffp = {
     uplift: FFP_UPLIFT,
@@ -287,7 +297,7 @@ export function calculate(project: Project): Estimate {
     baseRate: ffpBase,
     upliftRate: ffpRate,
     dailyRate: ffpRate * 8,
-    cost: totalCost * (1 + FFP_UPLIFT / 100),
+    cost: tmCost * (1 + FFP_UPLIFT / 100) + skuCost,
   };
 
   let score = 0;
@@ -326,6 +336,8 @@ export function calculate(project: Project): Estimate {
     weeks: projectWeeks,
     roles,
     weekendCost,
+    skuLines,
+    skuCost,
     totalHours,
     totalCost,
     perDay,
@@ -422,6 +434,10 @@ function review(
   assumptions.push({
     id: "team",
     text: `Team and rates: ${P.saCount} Solution Architect, ${P.impCount} implementer, Project Lead ${ctx.pmPerWeek} hrs/week${ctx.clientPm ? " (customer provides a PM)" : ""}, ${Math.round((p.contingency ?? DEFAULT_CONTINGENCY) * 100)}% contingency, ${P.testingPct}% internal testing, ${P.overheadPct}% overhead, ${P.rateLocation ? `${(p.region && COUNTRY_BY_CODE[p.region]?.name) || P.rateLocation} rate card` : `${ctx.currency} ${ctx.rate}/hr blended rate`}.`,
+  });
+  Object.entries(p.skus ?? {}).forEach(([sku, qty]) => {
+    const item = SKU_MAP.get(sku);
+    if (qty > 0 && item && item.fee === null) warn(`sku-${sku}`, "warn", `${sku} (${item.name}) has no fee in the price book. Enter one on the Price Book tab.`);
   });
   if (p.thirdTenant)
     assumptions.push({

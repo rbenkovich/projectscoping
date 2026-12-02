@@ -509,3 +509,31 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .chart-legend i { width: 10px; height: 10px; border-radius: 3px; }
 .chart-legend .val { color: #1a202c; font-weight: 600; }
 .chart-legend .pct { color: #5f697d; text-align: right; }
+
+.pb-sumbox { display: grid; text-align: right; font-size: 12px; color: var(--muted); }
+.pb-sumbox strong { font-size: 20px; color: var(--ink, #0b1b3f); }
+.pb-totals { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.pb-totals > div { flex: 1; min-width: 180px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; display: grid; gap: 2px; background: #fff; }
+.pb-totals span { font-size: 12px; color: var(--muted); }
+.pb-totals strong { font-size: 18px; }
+.pb-totals .pb-grand { background: #eef3ff; border-color: #c5d4f7; }
+.pb-prov { background: #fff7e6; border: 1px solid #f1d9a6; border-radius: 8px; padding: 8px 12px; font-size: 12.5px; margin: 0 0 12px; }
+.pb-group h3 { margin: 16px 0 6px; font-size: 14px; }
+.tbl.pb td { vertical-align: top; padding: 10px 8px; }
+.pb-sku { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; white-space: nowrap; }
+.pb-name { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.pb-sum { font-size: 12.5px; color: var(--muted); margin: 2px 0; max-width: 560px; }
+.pb-note { font-size: 12px; color: #8a5a00; margin: 2px 0; }
+.pb-inc { margin: 4px 0 0; padding-left: 18px; font-size: 12.5px; max-width: 560px; }
+.pb-fee { white-space: nowrap; min-width: 120px; }
+.pb-fee .link-btn { display: block; }
+.pb-qty { white-space: nowrap; min-width: 118px; }
+.pb-qty .stepper { flex-wrap: nowrap; }
+.pb-total { font-weight: 600; white-space: nowrap; }
+.pb-actions { white-space: nowrap; }
+.pb-on td { background: #f4f8ff; }
+.pb-on td:first-child { border-left: 3px solid var(--blue); }
+.stepper { display: inline-flex; align-items: center; gap: 6px; }
+.stepper-n { min-width: 24px; text-align: center; font-weight: 600; }
+.pb-add-grid { display: grid; grid-template-columns: 200px 1fr 160px; gap: 10px 12px; align-items: end; }
+.pb-add-grid label { display: grid; gap: 4px; }

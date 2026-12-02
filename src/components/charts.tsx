@@ -89,6 +89,7 @@ export function BreakdownCharts({ project, est }: { project: Project; est: Estim
   const charts = useMemo(() => {
     const roles: Slice[] = est.roles.filter((r) => r.cost > 0).map((r) => ({ label: r.name.replace(" (large projects)", ""), value: r.cost }));
     if (est.weekendCost > 0) roles.push({ label: "Weekend go-live", value: est.weekendCost });
+    est.skuLines.forEach((l) => roles.push({ label: l.sku, value: l.cost }));
     const roleHours: Slice[] = est.roles.filter((r) => r.hours > 0).map((r) => ({ label: r.name.replace(" (large projects)", ""), value: r.hours }));
     const work: Slice[] = est.components.filter((c) => c.hours > 0 && c.label !== "Total").map((c) => ({ label: c.label, value: c.hours }));
     const features: Slice[] = est.features.filter((f) => f.label !== "Total" && f.hours > 0).map((f) => ({ label: f.label.replace(" (foundation and advanced configuration)", ""), value: f.hours }));
@@ -101,7 +102,7 @@ export function BreakdownCharts({ project, est }: { project: Project; est: Estim
   }
   return (
     <div className="chart-grid">
-      <Donut title="Cost by role" subtitle="How the total fees are shared between the people on the project." data={charts.roles} fmt={(n) => money(n, cur)} unit={cur} total={money(est.totalCost, cur)} />
+      <Donut title="Cost by role" subtitle="How the total fees are shared between the people on the project and any price book packages." data={charts.roles} fmt={(n) => money(n, cur)} unit={cur} total={money(est.totalCost, cur)} />
       <Donut title="Hours by role" subtitle="The same split in hours of effort rather than money." data={charts.roleHours} fmt={num} unit="hours" total={num(est.totalHours)} />
       <Donut title="Effort by kind of work" subtitle="Where the hours go: connecting systems, configuring, testing, deploying and management." data={charts.work} fmt={num} unit="hours" />
       <Donut title="Hours by feature" subtitle="Technical configuration effort by what is being delivered." data={charts.features} fmt={num} unit="hours" />

@@ -6,7 +6,7 @@ import { loadPdfFonts, registerFonts } from "./pdffonts";
 import { themeVars } from "./branding";
 import { DISCLAIMER, STANDARD_ASSUMPTIONS, money, num } from "./format";
 import { drawGantt, ganttHeight } from "./ganttdraw";
-import { includedItems, monthsText, plural } from "./narrative";
+import { costParagraph, fixedPriceLabel, includedItems, monthsText, plural } from "./narrative";
 import { TRACK_LABEL, buildTimeline, shortDate, weekDate, type Timeline, type Track } from "./timeline";
 import type { AppLine, Estimate, Project } from "./model";
 
@@ -294,6 +294,7 @@ export function feesTable(d: QuoteWriter, e: Estimate, discountedHeader: boolean
     .filter((r) => r.hours > 0)
     .map((r) => [r.name, r.weeks > 0 ? `${r.weeks} weeks` : "-", num(r.hours), money(r.rate, cur), money(r.cost, cur)]);
   if (e.weekendCost > 0) rows.push(["Weekend go-live", "-", "-", "-", money(e.weekendCost, cur)]);
+  e.skuLines.forEach((l) => rows.push([`${l.sku} - ${l.name}${l.qty > 1 ? ` x${l.qty}` : ""}`, "Fixed fee", "-", "-", money(l.cost, cur)]));
   d.table(["Resource Role", "Estimated Duration", "Hours", discountedHeader ? "Discounted Hourly Rate" : "Hourly Rate", `Cost (${cur})`], rows, {
     right: [2, 3, 4],
     widths: [0.3, 0.2, 0.12, 0.18, 0.2],
@@ -521,9 +522,7 @@ export function writeBudgetaryQuote(d: QuoteWriter, p: Project, e: Estimate, sou
   }
 
   d.h2("What it costs");
-  d.para(
-    `The estimate is ${num(e.totalHours)} hours for ${money(e.totalCost, cur)} over ${e.weeks} weeks, which works out at about ${money(e.perDay, cur)} per working day. It is based on time and materials, so you pay for the effort used. A fixed-price option would be about ${money(e.ffp.cost, cur)}, which is 30% above the time and materials estimate.`,
-  );
+  d.para(costParagraph(e));
   d.callout("This is a budgetary quote: a reliable planning figure, not a final price. It will be firmed up in a detailed Statement of Work after further discovery. This document is for internal use, as it shows hours and rates.");
 
   const c = p.customer;
@@ -563,7 +562,7 @@ export function writeBudgetaryQuote(d: QuoteWriter, p: Project, e: Estimate, sou
       ["Total effort", `${num(e.totalHours)} hours`],
       ["Duration", `${e.weeks} weeks`],
       ["Estimated total", money(e.totalCost, cur)],
-      ["Fixed-price option (30% above T&M)", money(e.ffp.cost, cur)],
+      [fixedPriceLabel(e), money(e.ffp.cost, cur)],
     ],
     { widths: [0.4, 0.6] },
   );

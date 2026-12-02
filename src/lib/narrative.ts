@@ -19,6 +19,16 @@ export function monthsText(weeks: number) {
   return m <= 1 ? "about a month" : `about ${m} months`;
 }
 
+export function costParagraph(e: Estimate): string {
+  const cur = e.currency;
+  if (e.skuCost <= 0)
+    return `The estimate is ${num(e.totalHours)} hours for ${money(e.totalCost, cur)} over ${e.weeks} weeks, about ${money(e.perDay, cur)} per working day. It is based on time and materials, so you pay for the effort used. A fixed-price option would be about ${money(e.ffp.cost, cur)}, which is 30% above the time and materials estimate.`;
+  const tm = e.totalCost - e.skuCost;
+  return `The project work is ${num(e.totalHours)} hours for ${money(tm, cur)} over ${e.weeks} weeks, about ${money(e.perDay, cur)} per working day. It is based on time and materials, so you pay for the effort used. Fixed-fee packages add ${money(e.skuCost, cur)}, for a total of ${money(e.totalCost, cur)}. A fixed-price option for the project work would be about ${money(tm * (1 + e.ffp.uplift / 100), cur)}, which is ${e.ffp.uplift}% above the time and materials estimate, or ${money(e.ffp.cost, cur)} in total with the packages.`;
+}
+
+export const fixedPriceLabel = (e: Estimate) => (e.skuCost > 0 ? "Fixed-price option (30% above T&M work, plus packages)" : "Fixed-price option (30% above T&M)");
+
 export function includedItems(p: Project, e: Estimate): [string, string][] {
   const L = e.lines;
   const apps = live(p);
@@ -42,6 +52,7 @@ export function includedItems(p: Project, e: Estimate): [string, string][] {
   const adv = [69, 70, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81, 82, 83, 84, 85].filter((r) => (L[r]?.e ?? 0) > 0);
   if (adv.length) items.push(["Integrations and extra features", "The advanced integrations and custom workflows itemised in the scope."]);
   if ((L[35]?.e ?? 0) + (L[36]?.e ?? 0) + (L[37]?.e ?? 0) > 0) items.push(["Ticketing integration", "Access for systems that cannot be updated directly is handled by raising tickets in your service desk."]);
+  e.skuLines.forEach((l) => items.push([`${l.name} (${l.sku})${l.qty > 1 ? ` x${l.qty}` : ""}`, l.summary || "A fixed-fee package from the SailPoint Professional Services price book."]));
   items.push(["Testing and go-live", "We support your team through user acceptance testing, fix what is found, then move the solution into production."]);
   if ((L[87]?.e ?? 0) > 0 || (L[89]?.e ?? 0) > 0)
     items.push(["Support after go-live", `${(L[87]?.e ?? 0) > 0 ? "Close support while your users start using the system" : ""}${(L[87]?.e ?? 0) > 0 && (L[89]?.e ?? 0) > 0 ? ", followed by " : ""}${(L[89]?.e ?? 0) > 0 ? "extra support (hypercare) until things settle" : ""}.`]);
@@ -93,7 +104,7 @@ export function buildNarrative(p: Project, e: Estimate, tl: Timeline): Narrative
       `Total effort: ${num(e.totalHours)} hours`,
       `Systems connected: ${sys}`,
       `Delivery team: ${[...team, "a Project Lead with leadership oversight"].join(", ")}`,
-      `Fixed-price option (30% above T&M): ${money(e.ffp.cost, cur)}`,
+      `${fixedPriceLabel(e)}: ${money(e.ffp.cost, cur)}`,
     ],
   });
   sections.push({ title: "What is included", bullets: includedItems(p, e).map(([t, text]) => `${t}: ${text}`) });
@@ -124,7 +135,7 @@ export function buildNarrative(p: Project, e: Estimate, tl: Timeline): Narrative
   sections.push({
     title: "Cost",
     paragraphs: [
-      `The estimate is ${num(e.totalHours)} hours for ${money(e.totalCost, cur)} over ${e.weeks} weeks, about ${money(e.perDay, cur)} per working day. It is based on time and materials, so you pay for the effort used. A fixed-price option would be about ${money(e.ffp.cost, cur)}, which is 30% above the time and materials estimate.`,
+      costParagraph(e),
       "This is a budgetary quote: a reliable planning figure, not a final price. It will be firmed up in a detailed Statement of Work after further discovery.",
     ],
   });

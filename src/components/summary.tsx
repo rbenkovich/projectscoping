@@ -113,6 +113,9 @@ export function SummaryView({ project, est: live, compact = false, part = "side"
               </tr>
             ))}
             {est.weekendCost > 0 && <tr><td colSpan={6}>Weekend go-live</td><td className="r">{money(est.weekendCost, cur)}</td></tr>}
+            {est.skuLines.map((l) => (
+              <tr key={l.sku}><td colSpan={6} title={l.name}>{l.sku}{l.qty > 1 ? ` x${l.qty}` : ""}</td><td className="r"><Flash v={Math.round(l.cost)}>{money(l.cost, cur)}</Flash></td></tr>
+            ))}
           </tbody>
           <tfoot><tr><td colSpan={4}>Total</td><td className="r">{num(est.totalHours)}</td><td /><td className="r">{money(est.totalCost, cur)}</td></tr></tfoot>
         </table>
@@ -208,11 +211,12 @@ export function SummaryView({ project, est: live, compact = false, part = "side"
       <Section title="Fixed-fee (FFP) guidance" open={open}>
         <table className="tbl mini">
           <tbody>
-            <tr><td>Time and materials total</td><td className="r">{money(est.totalCost, cur)}</td></tr>
+            <tr><td>Time and materials total</td><td className="r">{money(est.totalCost - est.skuCost, cur)}</td></tr>
             <tr><td>Fixed-price uplift</td><td className="r">{est.ffp.uplift}%</td></tr>
             <tr><td>Total hours</td><td className="r">{num(est.ffp.hours)}</td></tr>
             <tr><td>T&amp;M / fixed-price hourly rate</td><td className="r">{money(est.ffp.baseRate, cur, 2)} / {money(est.ffp.upliftRate, cur, 2)}</td></tr>
             <tr><td>Fixed-price daily rate</td><td className="r">{money(est.ffp.dailyRate, cur)}</td></tr>
+            {est.skuCost > 0 && <tr><td>Fixed-fee packages (no uplift)</td><td className="r">{money(est.skuCost, cur)}</td></tr>}
             <tr className="tot"><td>Total FFP cost</td><td className="r"><Flash v={Math.round(est.ffp.cost)}>{money(est.ffp.cost, cur)}</Flash></td></tr>
           </tbody>
         </table>
