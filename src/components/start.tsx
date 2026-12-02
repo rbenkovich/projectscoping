@@ -67,12 +67,6 @@ export function StartStep(props: Props) {
 
       <Card title="Quick questions">
         <div className="qlist">
-          <Q label="Migration from IdentityIQ?">
-            <YesNo value={project.migration} onChange={(v) => set((p) => ({ ...p, migration: v }))} />
-          </Q>
-          <Q label="Customer provides a project manager?">
-            <YesNo value={project.clientPm} onChange={(v) => set((p) => ({ ...p, clientPm: v }))} />
-          </Q>
           <Q label="Country and hourly rate">
             <div className="region-wrap">
               <div className="country-rate">
@@ -95,8 +89,23 @@ export function StartStep(props: Props) {
               )}
             </div>
           </Q>
+          <Q label="Migration from IdentityIQ?">
+            <YesNo value={project.migration} onChange={(v) => set((p) => ({ ...p, migration: v }))} />
+          </Q>
+          <Q label="Customer provides a project manager?">
+            <YesNo value={project.clientPm} onChange={(v) => set((p) => ({ ...p, clientPm: v }))} />
+          </Q>
           <Q label="Pace">
             <PaceChoice value={P.pace} onChange={(v) => set((p) => ({ ...p, params: { ...p.params, pace: v } }))} />
+          </Q>
+          <Q label="How many Go-Lives?" hint="Planned go-live releases to production. One is usual.">
+            <NumInput
+              value={project.inputs[88] ?? null}
+              min={0}
+              width={110}
+              placeholder={project.assumeDefaults ? String(est.lines[88]?.e ?? 1) : "Enter"}
+              onChange={(v) => set((p) => ({ ...p, inputs: { ...p.inputs, 88: v } }))}
+            />
           </Q>
         </div>
       </Card>
