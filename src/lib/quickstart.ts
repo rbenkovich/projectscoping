@@ -1,4 +1,4 @@
-import { CONNECTORS } from "../data/connectors";
+import { getConnectors } from "./connectorstore";
 import { newApp } from "./defaults";
 import type { AppLine, Project } from "./model";
 
@@ -58,7 +58,7 @@ export function detect(text: string, source: string): Finding[] {
   };
 
   let rest = text;
-  const names = [...CONNECTORS.map((c) => c.name)].sort((a, b) => b.length - a.length);
+  const names = [...getConnectors().map((c) => c.name)].sort((a, b) => b.length - a.length);
   const seen = new Set<string>();
   const foundApp = (type: string, label: string, idx: number, len: number) => {
     if (seen.has(type)) return;

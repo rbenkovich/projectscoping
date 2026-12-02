@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CONNECTORS } from "../data/connectors";
+import { useConnectors } from "../lib/connectorstore";
 import { newApp } from "../lib/defaults";
 import { MAX_APP_LINES, appComplexity } from "../lib/engine";
 import { WRITE_TYPES, type AppLine, type Project } from "../lib/model";
@@ -34,6 +34,7 @@ function Badge({ label, v }: { label: string; v: number }) {
 export function AppsStep({ project, set, compact = false }: { project: Project; set: (fn: (p: Project) => Project) => void; compact?: boolean }) {
   const update = (id: string, patch: Partial<AppLine>) =>
     set((p) => ({ ...p, apps: p.apps.map((a) => (a.id === id ? { ...a, ...patch } : a)) }));
+  const connectors = useConnectors();
   const [open, setOpen] = useState<Set<string>>(new Set());
   const toggleOpen = (id: string) =>
     setOpen((o) => {
@@ -156,7 +157,7 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
     <Card
       title={compact ? "Applications and what they do" : "Application details"}
     >
-      <datalist id="connectors">{CONNECTORS.map((c) => <option key={c.name} value={c.name} />)}</datalist>
+      <datalist id="connectors">{connectors.map((c) => <option key={c.name} value={c.name} />)}</datalist>
       {project.apps.length === 0 && <div className="empty">Nothing scoped yet. Add an authoritative source or application below, or drop documents and add what the Studio finds.</div>}
       <div className="global-bar">
         <div className="global-head">

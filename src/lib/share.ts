@@ -1,3 +1,4 @@
+import { customConnectors } from "./connectorstore";
 import type { Project } from "./model";
 
 const PREFIX = "#share=";
@@ -19,7 +20,9 @@ const fromB64Url = (s: string) => {
 };
 
 export function sharable(p: Project): Project {
-  return { ...p, logo: null, logoAuto: undefined, customer: { ...p.customer, status: p.customer.status === "fetching" ? "idle" : p.customer.status } };
+  const used = new Set(p.apps.map((a) => a.type));
+  const custom = customConnectors().filter((c) => used.has(c.name));
+  return { ...p, ...(custom.length ? { customConnectors: custom } : {}), logo: null, logoAuto: undefined, customer: { ...p.customer, status: p.customer.status === "fetching" ? "idle" : p.customer.status } };
 }
 
 export async function encodeScope(p: Project): Promise<string> {

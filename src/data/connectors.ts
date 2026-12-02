@@ -1,5 +1,5 @@
 // Generated from the "DON'T TOUCH Connector Type Data" sheet of ISC Services Estimation Worksheet 4.2
-export interface Connector { name: string; s: number; p: number; c: number; w: number; l: number; a: number; lic: boolean; va: boolean; mig: number | null }
+export interface Connector { name: string; s: number; p: number; c: number; w: number; l: number; a: number; lic: boolean; va: boolean; mig: number | null; custom?: boolean; edited?: boolean }
 export const CONNECTORS: Connector[] = [
  {
   "name": "Delimited File/Flat File Generic",

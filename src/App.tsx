@@ -11,6 +11,7 @@ import { countryForLegacyRegion } from "./data/countries";
 import { ShareDialog } from "./components/share";
 import { SfdcDialog } from "./components/sfdc";
 import { decodeScope, payloadFromHash } from "./lib/share";
+import { mergeSharedConnectors, useConnectorVersion } from "./lib/connectorstore";
 import { buildOpportunity } from "./lib/salesforce";
 import { Card } from "./components/controls";
 import { AppsStep } from "./components/apps";
@@ -110,7 +111,9 @@ export default function App() {
     () => store.list.find((s) => s.id === store.current)?.project ?? newProject(),
     [store],
   );
-  const est = useMemo(() => calculate(project), [project]);
+  const connectorRev = useConnectorVersion();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const est = useMemo(() => calculate(project), [project, connectorRev]);
 
   useEffect(() => {
     localStorage.setItem(LIST_KEY, JSON.stringify(store.list));
@@ -148,10 +151,12 @@ export default function App() {
     decodeScope(payload)
       .then((shared) => {
         const id = uid();
-        const p = hydrate(shared);
+        const added = mergeSharedConnectors(shared.customConnectors);
+        const { customConnectors: _cc, ...clean } = shared;
+        const p = hydrate(clean as Project);
         setStore((s) => ({ current: id, list: [{ id, project: p, updated: Date.now() }, ...s.list] }));
         setStep("start");
-        setNotice(`Added a shared scope: ${p.title || p.customerName || "Untitled"}. It is your own copy.`);
+        setNotice(`Added a shared scope: ${p.title || p.customerName || "Untitled"}. It is your own copy.${added ? ` ${added} custom connector${added === 1 ? "" : "s"} added to your library.` : ""}`);
       })
       .catch(() => setNotice("That share link could not be opened. Ask for a new one."));
   }, []);

@@ -127,6 +127,7 @@ export interface TimelineEdits {
 }
 
 export interface Project {
+  customConnectors?: import("../data/connectors").Connector[];
   timelineEdits?: TimelineEdits;
   appDefaults?: Partial<AppLine>;
   title: string;

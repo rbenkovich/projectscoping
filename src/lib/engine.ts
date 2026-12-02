@@ -1,4 +1,5 @@
-import { CONNECTORS, type Connector } from "../data/connectors";
+import type { Connector } from "../data/connectors";
+import { CONNECTOR_MAP } from "./connectorstore";
 import { LINES } from "../data/lines";
 import { LOCATION_RATES } from "../data/ratecard";
 import { isConverted, fxFor, localBlended, localFixed, roundTo5 } from "./currency";
@@ -19,7 +20,7 @@ import {
   type Warning,
 } from "./model";
 
-export const CONNECTOR_MAP = new Map<string, Connector>(CONNECTORS.map((c) => [c.name, c]));
+export { CONNECTOR_MAP };
 export const FFP_UPLIFT = 30;
 export const MAX_APP_LINES = 52;
 
