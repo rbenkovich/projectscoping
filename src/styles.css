@@ -371,3 +371,4 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .refine-search input { border: 0; box-shadow: none; outline: none; flex: 1; font-size: 14px; background: transparent; padding: 6px 0; }
 .refine-count { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .refine-root [data-s="miss"] { display: none !important; }
+.titlecard { margin-bottom: 12px; }
