@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { runSearch } from "../lib/tabsearch";
-import type { Estimate, Project } from "../lib/model";
+import type { AdjustItem, Estimate, Project } from "../lib/model";
 import { AppsStep } from "./apps";
 import { BasicsStep } from "./basics";
 import { Card } from "./controls";
@@ -18,6 +18,39 @@ function Section({ title, hint, open, children }: { title: string; hint?: string
       </summary>
       <div className="refine-body">{children}</div>
     </details>
+  );
+}
+
+function applyAdjust(p: Project, id: string, v: number): Project {
+  const setP = (patch: Partial<Project["params"]>) => ({ ...p, params: { ...p.params, ...patch } });
+  if (id.startsWith("row-")) return { ...p, inputs: { ...p.inputs, [Number(id.slice(4))]: v } };
+  switch (id) {
+    case "sa": return setP({ saCount: v });
+    case "imp": return setP({ impCount: v });
+    case "pm": return setP({ pmOverride: v === (p.clientPm === false ? p.params.pmNoClient : p.params.pmWithClient) ? null : v });
+    case "contingency": return { ...p, contingency: v / 100 };
+    case "testing": return setP({ testingPct: v });
+    case "overhead": return setP({ overheadPct: v });
+    case "rate": return setP({ hourlyRate: v });
+    case "third-tenant": return { ...p, thirdTenant: v === 1 };
+    default: return p;
+  }
+}
+
+function AssumptionRow({ item, onChange }: { item: AdjustItem; onChange: (v: number) => void }) {
+  const { value, min = 0, max, step = 1 } = item;
+  const clamp = (n: number) => Math.max(min, max !== undefined ? Math.min(max, n) : n);
+  return (
+    <li className="assume-row">
+      <span className="assume-text">{item.text}</span>
+      {value !== null && (
+        <span className="assume-ctl" role="group" aria-label={`Adjust: ${item.text}`}>
+          <button type="button" className="btn small" aria-label="Decrease" disabled={value <= min} onClick={() => onChange(clamp(value - step))}>-</button>
+          <span className="assume-val">{item.unit === "%" ? `${value}%` : item.unit === "hrs" ? `${value} hrs` : item.unit ? `${item.unit} ${value}` : value}</span>
+          <button type="button" className="btn small" aria-label="Increase" disabled={max !== undefined && value >= max} onClick={() => onChange(clamp(value + step))}>+</button>
+        </span>
+      )}
+    </li>
   );
 }
 
@@ -55,10 +88,15 @@ export function RefineStep({ project, est, set }: { project: Project; est: Estim
       <Card
         title="Assumptions made for you"
       >
-        <ul className="assumed">
-          {est.assumptions.map((a) => (
-            <li key={a.id}>{a.text}</li>
+        <ul className="assumed adjustable">
+          {est.adjustable.map((a) => (
+            <AssumptionRow key={a.id} item={a} onChange={(v) => set((p) => applyAdjust(p, a.id, v))} />
           ))}
+          {est.assumptions
+            .filter((a) => a.id !== "team" && a.id !== "third-tenant" && !est.adjustable.some((x) => x.id === a.id))
+            .map((a) => (
+              <li key={a.id} className="assume-row"><span className="assume-text">{a.text}</span></li>
+            ))}
         </ul>
       </Card>
 

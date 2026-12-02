@@ -543,3 +543,10 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .line-sub { margin: 14px 0 4px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
 .hrs-input { width: 64px; padding: 3px 6px; font: inherit; font-size: 13px; text-align: right; border: 1px solid var(--line); border-radius: 6px; margin: 0 2px; }
 .mult { display: inline-flex; align-items: center; white-space: nowrap; }
+.assumed.adjustable { list-style: none; padding-left: 0; }
+.assume-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid #eef1f6; }
+.assume-row:last-child { border-bottom: none; }
+.assume-text { flex: 1; }
+.assume-ctl { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.assume-ctl .btn.small { min-width: 28px; padding: 2px 8px; }
+.assume-val { min-width: 64px; text-align: center; font-weight: 600; font-size: 13px; }

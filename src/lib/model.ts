@@ -171,6 +171,17 @@ export interface Assumption {
   text: string;
 }
 
+export interface AdjustItem {
+  id: string;
+  text: string;
+  /** Current value of the control, or null when the line cannot be changed here. */
+  value: number | null;
+  min?: number;
+  max?: number;
+  step?: number;
+  unit?: string;
+}
+
 export interface Warning {
   id: string;
   level: "warn" | "info";
@@ -205,6 +216,7 @@ export interface Estimate {
   ready: boolean;
   gaps: Gap[];
   assumptions: Assumption[];
+  adjustable: AdjustItem[];
   warnings: Warning[];
   lines: Record<number, LineResult>;
   implHours: number;

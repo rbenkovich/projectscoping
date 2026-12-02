@@ -15,6 +15,7 @@ import {
   type Estimate,
   type Gap,
   type LineResult,
+  type AdjustItem,
   type Project,
   type RoleKey,
   type RoleResult,
@@ -322,12 +323,13 @@ export function calculate(project: Project): Estimate {
   const licensed = Array.from(new Set(rows.filter((r) => r.c?.lic).map((r) => r.app.type)));
   const vaMaybe = Array.from(new Set(rows.filter((r) => r.c?.va).map((r) => r.app.type)));
 
-  const { gaps, warnings, assumptions } = review(project, rows, lines, { weeks: projectWeeks, pmPerWeek, clientPm, rate: rateFor("imp"), currency });
+  const { gaps, warnings, assumptions, adjustable } = review(project, rows, lines, { weeks: projectWeeks, pmPerWeek, clientPm, rate: rateFor("imp"), currency });
 
   return {
     ready: gaps.length === 0,
     gaps,
     assumptions,
+    adjustable,
     warnings,
     lines,
     implHours,
@@ -362,9 +364,10 @@ function review(
   rows: Row[],
   lines: Record<number, LineResult>,
   ctx: { weeks: number; pmPerWeek: number; clientPm: boolean; rate: number; currency: string },
-): { gaps: Gap[]; warnings: Warning[]; assumptions: Assumption[] } {
+): { gaps: Gap[]; warnings: Warning[]; assumptions: Assumption[]; adjustable: AdjustItem[] } {
   const gaps: Gap[] = [];
   const assumptions: Assumption[] = [];
+  const adjustable: AdjustItem[] = [];
   const warnings: Warning[] = [];
   const gap = (id: string, step: Gap["step"], text: string) => gaps.push({ id, step, text });
   const warn = (id: string, level: Warning["level"], text: string) => warnings.push({ id, level, text });
@@ -387,11 +390,24 @@ function review(
 
   const E = (r: number) => lines[r]?.e ?? 0;
   const need = (row: number, text: string) => {
-    if (p.inputs[row] !== undefined && p.inputs[row] !== null) return;
     const a = ASSUMED_LINES[row];
+    const explicit = p.inputs[row] !== undefined && p.inputs[row] !== null;
     if (p.assumeDefaults && a) {
-      if (a.qty > 0 && p.apps.some((x) => x.qty > 0)) assumptions.push({ id: `row-${row}`, text: `${a.label}: ${a.qty} (${a.basis}).` });
-    } else if (p.fromWorksheet) {
+      if (!p.apps.some((x) => x.qty > 0)) return;
+      const value = explicit ? (p.inputs[row] as number) : a.qty;
+      const changed = explicit && value !== a.qty;
+      if (value > 0) assumptions.push({ id: `row-${row}`, text: changed ? `${a.label}: ${value}.` : `${a.label}: ${value} (${a.basis}).` });
+      adjustable.push({
+        id: `row-${row}`,
+        text: value > 0 ? `${a.label}: ${value} (${changed ? `adjusted from ${a.qty}, the recommended value` : a.basis}).` : `${a.label}: none (${changed ? "removed" : a.basis}).`,
+        value,
+        min: 0,
+        step: 1,
+      });
+      return;
+    }
+    if (explicit) return;
+    if (p.fromWorksheet) {
       const label = LINES.find((l) => l.row === row)?.label ?? `Line ${row}`;
       assumptions.push({ id: `row-${row}`, text: `${label.slice(0, 70)}: blank in the worksheet, counted as 0.` });
     } else gap(`row-${row}`, "refine", text);
@@ -434,6 +450,27 @@ function review(
   const certs = rows.some((r) => r.app.certs);
   void certs;
   const P = p.params;
+  const cPct = Math.round((p.contingency ?? DEFAULT_CONTINGENCY) * 100);
+  const offshoreN = Math.max(0, Math.min(P.impCount, Math.floor(P.offshoreImp ?? 0)));
+  adjustable.push(
+    { id: "sa", text: `${P.saCount} Solution Architect${P.saCount === 1 ? "" : "s"}.`, value: P.saCount, min: 1, max: 10, step: 1 },
+    { id: "imp", text: `${P.impCount} implementer${P.impCount === 1 ? "" : "s"}.`, value: P.impCount, min: Math.max(1, offshoreN), max: 20, step: 1 },
+    { id: "pm", text: `Project Lead ${ctx.pmPerWeek} hrs/week${ctx.clientPm ? " (customer provides a PM)" : ""}.`, value: ctx.pmPerWeek, min: 0, max: 60, step: 1, unit: "hrs" },
+    { id: "contingency", text: `${cPct}% contingency.`, value: cPct, min: 0, max: 100, step: 5, unit: "%" },
+    { id: "testing", text: `${P.testingPct}% internal testing.`, value: P.testingPct, min: 0, max: 100, step: 5, unit: "%" },
+    { id: "overhead", text: `${P.overheadPct}% overhead.`, value: P.overheadPct, min: 0, max: 100, step: 1, unit: "%" },
+    P.rateLocation
+      ? { id: "rate", text: `${(p.region && COUNTRY_BY_CODE[p.region]?.name) || P.rateLocation} rate card.`, value: null }
+      : { id: "rate", text: `${ctx.currency} ${ctx.rate}/hr blended rate.`, value: ctx.rate, min: 0, step: 5, unit: ctx.currency },
+    {
+      id: "third-tenant",
+      text: p.thirdTenant ? "A third tenant is included, estimated as one extra go-live release." : "No third tenant is included.",
+      value: p.thirdTenant ? 1 : 0,
+      min: 0,
+      max: 1,
+      step: 1,
+    },
+  );
   assumptions.push({
     id: "team",
     text: `Team and rates: ${P.saCount} Solution Architect, ${P.impCount} implementer, Project Lead ${ctx.pmPerWeek} hrs/week${ctx.clientPm ? " (customer provides a PM)" : ""}, ${Math.round((p.contingency ?? DEFAULT_CONTINGENCY) * 100)}% contingency, ${P.testingPct}% internal testing, ${P.overheadPct}% overhead, ${P.rateLocation ? `${(p.region && COUNTRY_BY_CODE[p.region]?.name) || P.rateLocation} rate card` : `${ctx.currency} ${ctx.rate}/hr blended rate`}.`,
@@ -457,7 +494,7 @@ function review(
       id: "fx",
       text: `Currency: SailPoint rates are set in USD and converted to ${P.currency} at 1 USD = ${P.fxRate} ${P.currency}${P.fxDate ? ` (indicative rate, ${P.fxDate})` : ""}, rounded to the nearest 5. Rates are subject to change before the quote is issued.`,
     });
-  return { gaps, warnings, assumptions };
+  return { gaps, warnings, assumptions, adjustable };
 }
 
 export function appComplexity(a: AppLine) {

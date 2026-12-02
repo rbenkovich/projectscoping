@@ -157,3 +157,31 @@ describe("editable hours per unit", () => {
     expect(calculate(p).lines[row].i).toBe(0);
   });
 });
+
+describe("adjustable assumptions", () => {
+  it("lists every assumed line with its value and updates the text when it changes", () => {
+    const p = scoped();
+    p.assumeDefaults = true;
+    p.apps[0].lcm = true;
+    p.apps[0].write = "Auto";
+    let e = calculate(p);
+    const item = () => e.adjustable.find((a) => a.id === "row-53")!;
+    expect(item().value).toBe(2);
+    expect(item().text).toContain("Lifecycle events: 2");
+    const hoursBefore = e.lines[53].i;
+    p.inputs[53] = 5;
+    e = calculate(p);
+    expect(item().value).toBe(5);
+    expect(item().text).toContain("5 (adjusted from 2");
+    expect(e.assumptions.find((a) => a.id === "row-53")?.text).toBe("Lifecycle events: 5.");
+    expect(e.lines[53].i).toBeGreaterThan(hoursBefore);
+    p.inputs[53] = 0;
+    e = calculate(p);
+    expect(item().value).toBe(0);
+    expect(item().text).toContain("none");
+    expect(e.assumptions.some((a) => a.id === "row-53")).toBe(false);
+    expect(e.adjustable.map((a) => a.id)).toEqual(expect.arrayContaining(["sa", "imp", "pm", "contingency", "testing", "overhead", "rate", "third-tenant"]));
+    p.contingency = 0.3;
+    expect(calculate(p).adjustable.find((a) => a.id === "contingency")?.text).toBe("30% contingency.");
+  });
+});

@@ -207,7 +207,7 @@ describe("assumed defaults (minimal inputs)", () => {
     const more = calculate(p);
     expect(more.lines[59].e).toBe(10);
     expect(more.totalHours).toBeGreaterThan(base.totalHours);
-    expect(more.assumptions.some((a) => a.id === "row-59")).toBe(false);
+    expect(more.assumptions.find((a) => a.id === "row-59")?.text).toBe("Birthright roles: 10.");
   });
 
   it("does not assume quantities for functionality that is not selected", () => {
