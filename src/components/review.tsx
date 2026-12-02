@@ -1,4 +1,4 @@
-import { DISCLAIMER } from "../lib/format";
+import { DISCLAIMER, money, num } from "../lib/format";
 import type { Estimate, Project } from "../lib/model";
 import { Card } from "./controls";
 import { PresentationStep } from "./presentation";
@@ -49,6 +49,15 @@ export function ReviewStep({
         title="Budgetary Quote"
         subtitle="Customer quote with executive summary, scope, timeline and fees."
       >
+        <dl className="quote-facts">
+          <div><dt>Customer</dt><dd>{project.customerName.trim() || "Not set"}</dd></div>
+          <div><dt>Applications</dt><dd>{num(project.apps.reduce((n, a) => n + (a.qty > 0 ? a.qty : 0), 0))}</dd></div>
+          <div><dt>Duration</dt><dd>{est.weeks} wks</dd></div>
+          <div><dt>Hours</dt><dd>{num(est.totalHours)}</dd></div>
+          <div><dt>Time and materials</dt><dd>{money(est.totalCost, est.currency)}</dd></div>
+          <div><dt>Fixed price</dt><dd>{money(est.ffp.cost, est.currency)}</dd></div>
+        </dl>
+        <p className="quote-includes"><strong>Includes:</strong> executive summary, scope of work, assumptions, timeline and fees.</p>
         <div className="row wrap">
           <button className="btn primary" disabled={!est.ready || !!busy} onClick={() => onDownload("pdf")}>
             {busy === "pdf" ? "Building PDF..." : "Download PDF"}
