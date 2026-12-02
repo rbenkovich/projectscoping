@@ -493,3 +493,19 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .btn.icon { padding: 5px 8px; display: inline-flex; align-items: center; justify-content: center; }
 .menu.right { left: auto; right: 0; }
 .settings-grid { display: grid; grid-template-columns: repeat(2, minmax(240px, 1fr)); gap: 18px 28px; max-width: 860px; }
+
+.chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
+.chart-card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: #fff; }
+.chart-card h3 { margin: 0 0 2px; font-size: 14px; }
+.chart-card .hint { margin: 0 0 8px; }
+.chart-body { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.chart-body svg { flex: none; }
+.chart-body path { transition: opacity 0.12s; }
+.chart-total { font-size: 15px; font-weight: 700; fill: #1a202c; }
+.chart-unit { font-size: 10px; fill: #5f697d; }
+.chart-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; flex: 1; min-width: 190px; font-size: 12px; }
+.chart-legend li { display: grid; grid-template-columns: 12px 1fr auto 38px; gap: 8px; align-items: center; padding: 2px 4px; border-radius: 6px; }
+.chart-legend li.hot { background: #eef3ff; }
+.chart-legend i { width: 10px; height: 10px; border-radius: 3px; }
+.chart-legend .val { color: #1a202c; font-weight: 600; }
+.chart-legend .pct { color: #5f697d; text-align: right; }

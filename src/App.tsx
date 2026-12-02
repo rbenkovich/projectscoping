@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { ContextDoc } from "./components/context";
 import { LibraryView } from "./components/library";
 import { SettingsView } from "./components/settings";
+import { DetailStep } from "./components/charts";
 import { newScopeProject } from "./lib/settings";
 import { fetchFx, isConverted } from "./lib/currency";
 import { ScopeSummaryStep } from "./components/scopesummary";
@@ -516,7 +517,7 @@ export default function App() {
                 />
               )}
               {step === "apps" && <AppsStep project={project} set={set} compact />}
-              {step === "detail" && <Card title="Detailed Breakdown"><SummaryView project={project} est={est} part="detail" /></Card>}
+              {step === "detail" && <DetailStep project={project} est={est} />}
               {step === "customer" && <CustomerStep project={project} set={set} onLookup={lookupCompanyDetails} />}
               {step === "timeline" && <TimelineStep project={project} est={est} set={set} />}
               {step === "params" && <ParamsPanel project={project} est={est} set={set} />}

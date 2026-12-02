@@ -120,14 +120,6 @@ export function SummaryView({ project, est: live, compact = false, part = "side"
       )}
 
       {!side && <>
-      <Section title="Assumptions applied" open={open} meta={`${est.assumptions.length}`}>
-        <ul className="assumed">
-          {est.assumptions.map((a) => (
-            <li key={a.id}>{a.text}</li>
-          ))}
-        </ul>
-      </Section>
-
       <Section title="Summary estimate variables" open={open}>
         <table className="tbl mini">
           <tbody>
