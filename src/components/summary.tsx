@@ -29,6 +29,7 @@ interface Props {
   project: Project;
   est: Estimate;
   compact?: boolean;
+  part?: "side" | "detail";
   onGaps?: () => void;
 }
 
@@ -55,7 +56,8 @@ function zeroed(e: Estimate): Estimate {
   };
 }
 
-export function SummaryView({ project, est: live, compact = false, onGaps }: Props) {
+export function SummaryView({ project, est: live, compact = false, part = "side", onGaps }: Props) {
+  const side = part === "side";
   const blank = !project.apps.some((a) => a.qty > 0);
   const est = blank ? zeroed(live) : live;
   const P = blank
@@ -73,6 +75,7 @@ export function SummaryView({ project, est: live, compact = false, onGaps }: Pro
 
   return (
     <div className="sumview">
+      {side && (
       <div className="sum-head">
         <div className="sum-title">{est.ready ? "Live estimate" : "Live estimate (provisional)"}</div>
         <div className="sum-big">
@@ -91,7 +94,32 @@ export function SummaryView({ project, est: live, compact = false, onGaps }: Pro
           <div className="sum-flag" key={w.id}>{w.text}</div>
         ))}
       </div>
+      )}
 
+      {side && (
+      <Section title="Resourcing and fees" open meta={`${num(est.totalHours)} hrs`}>
+        <table className="tbl mini">
+          <thead><tr><th>Role</th><th className="r">#</th><th className="r">Hrs/wk</th><th className="r">Wks</th><th className="r">Hours</th><th className="r">Rate</th><th className="r">Cost</th></tr></thead>
+          <tbody>
+            {est.roles.map((r) => (
+              <tr key={r.key} className={r.hours === 0 ? "zero" : ""}>
+                <td title={r.sku}>{r.name.replace(" (large projects)", "")}</td>
+                <td className="r">{r.count}</td>
+                <td className="r">{r.perWeek || "-"}</td>
+                <td className="r">{r.weeks || "-"}</td>
+                <td className="r"><Flash v={r.hours}>{num(r.hours)}</Flash></td>
+                <td className="r">{money(r.rate, cur)}</td>
+                <td className="r"><Flash v={Math.round(r.cost)}>{money(r.cost, cur)}</Flash></td>
+              </tr>
+            ))}
+            {est.weekendCost > 0 && <tr><td colSpan={6}>Weekend go-live</td><td className="r">{money(est.weekendCost, cur)}</td></tr>}
+          </tbody>
+          <tfoot><tr><td colSpan={4}>Total</td><td className="r">{num(est.totalHours)}</td><td /><td className="r">{money(est.totalCost, cur)}</td></tr></tfoot>
+        </table>
+      </Section>
+      )}
+
+      {!side && <>
       <Section title="Assumptions applied" open={open} meta={`${est.assumptions.length}`}>
         <ul className="assumed">
           {est.assumptions.map((a) => (
@@ -115,27 +143,6 @@ export function SummaryView({ project, est: live, compact = false, onGaps }: Pro
             <tr><td>Additional weeks (PM + design)</td><td className="r">{extraWeeks}</td></tr>
             <tr className="tot"><td>Total weeks</td><td className="r"><Flash v={est.weeks}>{est.weeks}</Flash></td></tr>
           </tbody>
-        </table>
-      </Section>
-
-      <Section title="Resourcing and fees" open meta={`${num(est.totalHours)} hrs`}>
-        <table className="tbl mini">
-          <thead><tr><th>Role</th><th className="r">#</th><th className="r">Hrs/wk</th><th className="r">Wks</th><th className="r">Hours</th><th className="r">Rate</th><th className="r">Cost</th></tr></thead>
-          <tbody>
-            {est.roles.map((r) => (
-              <tr key={r.key} className={r.hours === 0 ? "zero" : ""}>
-                <td title={r.sku}>{r.name.replace(" (large projects)", "")}</td>
-                <td className="r">{r.count}</td>
-                <td className="r">{r.perWeek || "-"}</td>
-                <td className="r">{r.weeks || "-"}</td>
-                <td className="r"><Flash v={r.hours}>{num(r.hours)}</Flash></td>
-                <td className="r">{money(r.rate, cur)}</td>
-                <td className="r"><Flash v={Math.round(r.cost)}>{money(r.cost, cur)}</Flash></td>
-              </tr>
-            ))}
-            {est.weekendCost > 0 && <tr><td colSpan={6}>Weekend go-live</td><td className="r">{money(est.weekendCost, cur)}</td></tr>}
-          </tbody>
-          <tfoot><tr><td colSpan={4}>Total</td><td className="r">{num(est.totalHours)}</td><td /><td className="r">{money(est.totalCost, cur)}</td></tr></tfoot>
         </table>
       </Section>
 
@@ -240,6 +247,8 @@ export function SummaryView({ project, est: live, compact = false, onGaps }: Pro
           </table>
         </Section>
       )}
+
+      </>}
 
       <p className="disclaimer">{DISCLAIMER}</p>
     </div>

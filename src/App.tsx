@@ -7,6 +7,7 @@ import { ScopeDialog, type ScopeMeta } from "./components/scopedialog";
 import { countryForLegacyRegion } from "./data/countries";
 import { SfdcDialog } from "./components/sfdc";
 import { buildOpportunity } from "./lib/salesforce";
+import { Card } from "./components/controls";
 import { AppsStep } from "./components/apps";
 import { StartStep } from "./components/start";
 import { SummaryView } from "./components/summary";
@@ -23,6 +24,7 @@ import type { Project } from "./lib/model";
 const STEPS = [
   { id: "start", label: "Start" },
   { id: "apps", label: "Applications" },
+  { id: "detail", label: "Detailed Breakdown" },
   { id: "customer", label: "Customer" },
   { id: "refine", label: "Refine assumptions (optional)" },
   { id: "review", label: "Review and documents" },
@@ -394,13 +396,14 @@ export default function App() {
                 />
               )}
               {step === "apps" && <AppsStep project={project} set={set} compact />}
+              {step === "detail" && <Card title="Detailed Breakdown"><SummaryView project={project} est={est} part="detail" /></Card>}
               {step === "customer" && <CustomerStep project={project} set={set} onLookup={lookupCompanyDetails} />}
               {step === "refine" && <RefineStep project={project} est={est} set={set} />}
               {step === "review" && <ReviewStep project={project} est={est} goto={go} />}
               {step !== "start" && (
                 <div className="pager">
                   <button className="btn" onClick={() => go(STEPS[idx - 1].id)}>Back</button>
-                  {idx < STEPS.length - 1 && <button className="btn primary" onClick={() => go(STEPS[idx + 1].id)}>Continue to review</button>}
+                  {idx < STEPS.length - 1 && <button className="btn primary" onClick={() => go(STEPS[idx + 1].id)}>Continue</button>}
                 </div>
               )}
             </main>
