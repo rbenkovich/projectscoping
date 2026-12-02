@@ -4,6 +4,8 @@ import { LibraryView } from "./components/library";
 import { RefineStep } from "./components/refine";
 import { ReviewStep } from "./components/review";
 import { ScopeDialog, type ScopeMeta } from "./components/scopedialog";
+import { SfdcDialog } from "./components/sfdc";
+import { buildOpportunity } from "./lib/salesforce";
 import { StartStep } from "./components/start";
 import { SummaryView } from "./components/summary";
 import { CustomerStep } from "./components/customer";
@@ -76,6 +78,7 @@ export default function App() {
   const [step, setStep] = useState("start");
   const [library, setLibrary] = useState(false);
   const [dialog, setDialog] = useState<null | "edit">(null);
+  const [sfdc, setSfdc] = useState(false);
   const [docs, setDocs] = useState<ContextDoc[]>([]);
   const [applied, setApplied] = useState<Set<string>>(new Set());
   const [importNotes, setImportNotes] = useState<string[]>([]);
@@ -311,6 +314,14 @@ export default function App() {
               >
                 {summaryBusy ? "Building PDF..." : "Download scope summary (PDF)"}
               </button>
+              <button
+                className="btn small"
+                disabled={!est.ready}
+                title={est.ready ? "Create a Salesforce opportunity with quote lines" : `Answer the ${est.gaps.length} required question(s) on the Start tab first`}
+                onClick={() => setSfdc(true)}
+              >
+                Create Salesforce Opportunity
+              </button>
               <button className="btn small ghost danger" onClick={deleteScope}>Delete scope</button>
             </div>
             <nav className="tabs" aria-label="Scoping steps">
@@ -365,6 +376,8 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {sfdc && <SfdcDialog opp={buildOpportunity(project, est)} onClose={() => setSfdc(false)} />}
 
       {dialog && (
         <ScopeDialog

@@ -297,6 +297,7 @@ em.down, .delta.down { color: var(--green); }
 .brand-actions .row { margin-top: 0; }
 .swatch-row { display: flex; align-items: center; gap: 8px; }
 .swatch { width: 18px; height: 18px; border-radius: 6px; border: 1px solid rgba(0, 0, 0, 0.1); }
+.modal.sfdc { width: min(640px, 100%); }
 .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
 .hint.warn { color: var(--amber); }
 
