@@ -580,3 +580,4 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .ver-note { font-size: 13px; padding: 4px 8px; }
 .ver-stats { font-size: 12px; color: var(--muted); }
 .ver-actions { display: flex; gap: 8px; align-items: center; white-space: nowrap; }
+.layout.wide { grid-template-columns: minmax(0, 1fr); }

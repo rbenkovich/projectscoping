@@ -595,7 +595,7 @@ export default function App() {
               })}
             </nav>
           </section>
-          <div className="layout">
+          <div className={`layout${step === "review" ? " wide" : ""}`}>
             <main className="content">
               {step === "start" && (
                 <StartStep
@@ -632,9 +632,11 @@ export default function App() {
               )}
             </main>
 
-            <aside className="summary">
-              <SummaryView project={project} est={est} compact onGaps={() => go(est.ready ? "review" : "start")} />
-            </aside>
+            {step !== "review" && (
+              <aside className="summary">
+                <SummaryView project={project} est={est} compact onGaps={() => go(est.ready ? "review" : "start")} />
+              </aside>
+            )}
           </div>
         </div>
       )}
