@@ -3,7 +3,7 @@ import { CONNECTOR_MAP } from "./connectorstore";
 import { SKU_MAP } from "./pricebook";
 import { LINES } from "../data/lines";
 import { LOCATION_RATES } from "../data/ratecard";
-import { isConverted, fxFor, localBlended, localFixed, roundTo5 } from "./currency";
+import { isConverted, fxFor, localBlended, localFixed, localSku, skuRate, roundTo5 } from "./currency";
 import { COUNTRY_BY_CODE } from "../data/countries";
 import { ASSUMED_LINES, DEFAULT_CONTINGENCY } from "./defaults";
 import {
@@ -220,7 +220,7 @@ export function calculate(project: Project): Estimate {
     .filter(([sku, qty]) => qty > 0 && SKU_MAP.has(sku))
     .map(([sku, qty]) => {
       const item = SKU_MAP.get(sku)!;
-      const fee = item.fee === null ? 0 : localFixed(P, item.fee);
+      const fee = item.fee === null ? 0 : localSku(P, item.fee, currency);
       return { sku, name: item.name, qty, fee, cost: fee * qty, summary: item.summary };
     });
   const skuCost = skuLines.reduce((s, l) => s + l.cost, 0);
@@ -435,6 +435,8 @@ function review(
     id: "team",
     text: `Team and rates: ${P.saCount} Solution Architect, ${P.impCount} implementer, Project Lead ${ctx.pmPerWeek} hrs/week${ctx.clientPm ? " (customer provides a PM)" : ""}, ${Math.round((p.contingency ?? DEFAULT_CONTINGENCY) * 100)}% contingency, ${P.testingPct}% internal testing, ${P.overheadPct}% overhead, ${P.rateLocation ? `${(p.region && COUNTRY_BY_CODE[p.region]?.name) || P.rateLocation} rate card` : `${ctx.currency} ${ctx.rate}/hr blended rate`}.`,
   });
+  if (Object.values(p.skus ?? {}).some((q) => q > 0) && skuRate(p.params, ctx.currency) === null)
+    gap("skufx", "pricebook", `Enter the exchange rate from USD to ${ctx.currency} so the price book fees can be converted.`);
   Object.entries(p.skus ?? {}).forEach(([sku, qty]) => {
     const item = SKU_MAP.get(sku);
     if (qty > 0 && item && item.fee === null) warn(`sku-${sku}`, "warn", `${sku} (${item.name}) has no fee in the price book. Enter one on the Price Book tab.`);

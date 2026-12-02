@@ -71,6 +71,7 @@ export interface Params {
   currency: string;
   fxRate: number | null;
   fxDate: string | null;
+  skuFx?: { code: string; rate: number; date: string | null } | null;
   ffpUplift: number;
   designWeeks: number;
   designSaHoursPerWeek: number;
@@ -160,7 +161,7 @@ export interface Project {
 
 export interface Gap {
   id: string;
-  step: "start" | "apps" | "refine";
+  step: "start" | "apps" | "refine" | "pricebook";
   text: string;
 }
 

@@ -14,6 +14,18 @@ export function fxFor(p: Params): number {
   return p.fxRate && p.fxRate > 0 ? p.fxRate : 1;
 }
 
+/** USD to quote currency rate for price book fees, or null when one is still needed. */
+export function skuRate(p: Params, currency: string): number | null {
+  if (currency === "USD") return 1;
+  if (isConverted(p)) return p.fxRate && p.fxRate > 0 ? p.fxRate : null;
+  return p.skuFx && p.skuFx.code === currency && p.skuFx.rate > 0 ? p.skuFx.rate : null;
+}
+
+export function localSku(p: Params, usd: number, currency: string): number {
+  const r = skuRate(p, currency);
+  return r === null || r === 1 ? usd : Math.round((usd * r) / 100) * 100;
+}
+
 export function localBlended(p: Params, migration: boolean): number {
   const usd = migration ? p.migrationRate : p.blended;
   const fx = fxFor(p);

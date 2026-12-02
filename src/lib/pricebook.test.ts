@@ -43,6 +43,33 @@ describe("price book", () => {
     expect(calculate(p).skuCost).toBe(28000);
   });
 
+  it("converts USD fees into a native-currency rate card using its own exchange rate", () => {
+    const p = scoped();
+    p.params.rateLocation = "APAC - ANZ";
+    p.params.currency = "AUD";
+    p.skus = { "PS-ISC-FE": 2 };
+    let e = calculate(p);
+    expect(e.currency).toBe("AUD");
+    expect(e.gaps.some((g) => g.id === "skufx" && g.step === "pricebook")).toBe(true);
+    p.params.skuFx = { code: "EUR", rate: 0.9, date: null };
+    expect(calculate(p).gaps.some((g) => g.id === "skufx")).toBe(true);
+    p.params.skuFx = { code: "AUD", rate: 1.5, date: null };
+    e = calculate(p);
+    expect(e.gaps.some((g) => g.id === "skufx")).toBe(false);
+    expect(e.skuLines[0].fee).toBe(52500);
+    expect(e.skuCost).toBe(105000);
+  });
+
+  it("rounds converted fees to the nearest 100", () => {
+    const p = scoped();
+    p.params.currency = "EUR";
+    p.params.fxRate = 0.9137;
+    p.skus = { "PS-ISC-FE": 1, "PS-SAASMIS-QS": 1 };
+    const e = calculate(p);
+    expect(e.skuLines.map((l) => l.fee)).toEqual([32000, 36500]);
+    expect(e.skuLines.every((l) => l.fee % 100 === 0)).toBe(true);
+  });
+
   it("supports edited fees and custom SKUs, and warns when a SKU has no fee", () => {
     const p = scoped();
     p.skus = { "PS-HC-PP": 1 };

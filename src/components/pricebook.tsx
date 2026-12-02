@@ -1,9 +1,9 @@
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import type { Estimate, Project } from "../lib/model";
 import type { Sku } from "../data/pricebook";
 import { PRICEBOOK_PROVISION, SKUS } from "../data/pricebook";
 import { addCustomSku, deleteCustomSku, hasFeeEdits, resetFees, setFee, usePricebook } from "../lib/pricebook";
-import { isConverted, localFixed } from "../lib/currency";
+import { fetchFx, isConverted, localSku, skuRate } from "../lib/currency";
 import { money } from "../lib/format";
 import { Card, NumInput } from "./controls";
 
@@ -22,7 +22,33 @@ export function PriceBookStep({ project, est, set }: Props) {
   const [error, setError] = useState("");
   const cur = est.currency;
   const P = project.params;
-  const usdNote = cur !== "USD" && !isConverted(P);
+  const rate = skuRate(P, cur);
+  const own = cur !== "USD" && !isConverted(P);
+  const [fxBusy, setFxBusy] = useState(false);
+  const [fxFailed, setFxFailed] = useState(false);
+
+  const loadFx = async () => {
+    setFxBusy(true);
+    setFxFailed(false);
+    const r = await fetchFx(cur);
+    setFxBusy(false);
+    if (!r) return setFxFailed(true);
+    const rounded = Math.round(r.rate * 10000) / 10000;
+    set((p) => ({ ...p, params: own ? { ...p.params, skuFx: { code: cur, rate: rounded, date: r.date } } : { ...p.params, fxRate: rounded, fxDate: r.date } }));
+  };
+
+  const enterRate = (v: number | null) =>
+    set((p) => ({
+      ...p,
+      params: own
+        ? { ...p.params, skuFx: v && v > 0 ? { code: cur, rate: v, date: "entered by you" } : null }
+        : { ...p.params, fxRate: v, fxDate: v === null ? null : "entered by you" },
+    }));
+
+  useEffect(() => {
+    if (own && rate === null && !fxBusy && !fxFailed) void loadFx();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [own, rate, cur]);
 
   const qty = (sku: string) => project.skus?.[sku] ?? 0;
   const setQty = (sku: string, n: number) =>
@@ -75,8 +101,7 @@ export function PriceBookStep({ project, est, set }: Props) {
               <NumInput value={null} placeholder="Enter fee (USD)" width={130} onChange={(v) => setFee(s.sku, v)} />
             ) : (
               <>
-                <div>{money(localFixed(P, s.fee), cur)}</div>
-                {cur !== "USD" && isConverted(P) && <div className="hint">{money(s.fee, "USD")} list</div>}
+                <div>{money(localSku(P, s.fee, cur), cur)}</div>
                 <button className="link-btn" onClick={() => {
                   const v = window.prompt(`List fee for ${s.sku} in USD`, String(s.fee));
                   if (v === null) return;
@@ -91,9 +116,9 @@ export function PriceBookStep({ project, est, set }: Props) {
             {n === 0 ? (
               <button className="btn small primary" onClick={() => setQty(s.sku, 1)}>Add</button>
             ) : (
-              <div className="stepper" role="group" aria-label={`Quantity of ${s.sku}`}>
+              <div className="qty-step" role="group" aria-label={`Quantity of ${s.sku}`}>
                 <button className="btn small" aria-label={`Fewer ${s.sku}`} onClick={() => setQty(s.sku, n - 1)}>-</button>
-                <span className="stepper-n">{n}</span>
+                <span className="qty-n">{n}</span>
                 <button className="btn small" aria-label={`More ${s.sku}`} onClick={() => setQty(s.sku, n + 1)}>+</button>
               </div>
             )}
@@ -111,7 +136,7 @@ export function PriceBookStep({ project, est, set }: Props) {
     <>
       <Card
         title="Price book"
-        subtitle="Add any SKU to the scope and its fixed fee is added to the project total. Fees are list prices in USD, converted to the scope currency."
+        subtitle="Add any SKU to the scope and its fixed fee is added to the project total. Fees are USD list prices, converted to the scope currency."
         aside={<div className="pb-sumbox"><span>Added from the price book</span><strong>{money(est.skuCost, cur)}</strong></div>}
       >
         <div className="pb-totals">
@@ -120,7 +145,21 @@ export function PriceBookStep({ project, est, set }: Props) {
           <div className="pb-grand"><span>Project total</span><strong>{money(est.totalCost, cur)}</strong></div>
         </div>
         <p className="pb-prov"><strong>Provisions:</strong> {PRICEBOOK_PROVISION}</p>
-        {usdNote && <p className="hint">This scope uses a {cur} rate card with no conversion, so fees are applied as entered, in {cur}.</p>}
+        {cur !== "USD" && (
+          <div className="pb-fx">
+            {rate !== null ? (
+              <span>Fees are listed in USD and shown in {cur} at 1 USD = {rate} {cur}{own ? (P.skuFx?.date ? ` (indicative rate, ${P.skuFx.date})` : "") : P.fxDate ? ` (indicative rate, ${P.fxDate})` : ""}.</span>
+            ) : fxBusy ? (
+              <span>Looking up the USD to {cur} exchange rate...</span>
+            ) : (
+              <span>Enter the exchange rate from USD to {cur} so the fees can be converted.</span>
+            )}
+            <NumInput value={rate} step={0.0001} placeholder={`1 USD = ? ${cur}`} width={150} onChange={enterRate} />
+            <button className="btn small" disabled={fxBusy} onClick={() => void loadFx()}>{fxBusy ? "Looking up..." : "Refresh rate"}</button>
+            {!own && <span className="hint">This is the scope's exchange rate, so it also converts the hourly rates.</span>}
+            {fxFailed && <span className="needs">Could not look up the rate. Enter it by hand.</span>}
+          </div>
+        )}
         {est.warnings.filter((w) => w.id.startsWith("sku-")).map((w) => <p key={w.id} className="needs">{w.text}</p>)}
 
         <div className="lib-toolbar">

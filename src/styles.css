@@ -528,12 +528,12 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .pb-fee { white-space: nowrap; min-width: 120px; }
 .pb-fee .link-btn { display: block; }
 .pb-qty { white-space: nowrap; min-width: 118px; }
-.pb-qty .stepper { flex-wrap: nowrap; }
 .pb-total { font-weight: 600; white-space: nowrap; }
 .pb-actions { white-space: nowrap; }
 .pb-on td { background: #f4f8ff; }
 .pb-on td:first-child { border-left: 3px solid var(--blue); }
-.stepper { display: inline-flex; align-items: center; gap: 6px; }
-.stepper-n { min-width: 24px; text-align: center; font-weight: 600; }
+.qty-step { display: inline-flex; align-items: center; gap: 6px; }
+.qty-n { min-width: 24px; text-align: center; font-weight: 600; }
 .pb-add-grid { display: grid; grid-template-columns: 200px 1fr 160px; gap: 10px 12px; align-items: end; }
 .pb-add-grid label { display: grid; gap: 4px; }
+.pb-fx { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 12.5px; background: #f6f8fd; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin: 0 0 12px; }

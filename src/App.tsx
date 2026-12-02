@@ -41,8 +41,8 @@ const STEPS = [
   { id: "timeline", label: "Timeline" },
   { id: "params", label: "Project parameters" },
   { id: "refine", label: "Refine Assumptions" },
-  { id: "pricebook", label: "Price Book" },
   { id: "summary", label: "Scope Summary" },
+  { id: "pricebook", label: "Price Book" },
   { id: "review", label: "Review and Documents" },
   { id: "customer", label: "Customer" },
 ];
@@ -489,7 +489,7 @@ export default function App() {
             </div>
             <nav className="tabs" aria-label="Scoping steps">
               {STEPS.map((s) => {
-                const gaps = s.id === "start" || s.id === "apps" ? gapsFor(s.id) : 0;
+                const gaps = s.id === "start" || s.id === "apps" || s.id === "pricebook" ? gapsFor(s.id) : 0;
                 return (
                   <button key={s.id} data-id={s.id} className={`tab ${step === s.id ? "active" : ""}`} onClick={() => go(s.id)}>
                     {s.label}
