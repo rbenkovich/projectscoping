@@ -40,9 +40,9 @@ import type { Project } from "./lib/model";
 const STEPS = [
   { id: "start", label: "Start" },
   { id: "apps", label: "Applications" },
+  { id: "params", label: "Project parameters" },
   { id: "detail", label: "Detailed Breakdown" },
   { id: "timeline", label: "Timeline" },
-  { id: "params", label: "Project parameters" },
   { id: "refine", label: "Refine Assumptions" },
   { id: "summary", label: "Scope Summary" },
   { id: "pricebook", label: "Price Book" },
