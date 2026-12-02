@@ -339,3 +339,12 @@ em.down, .delta.down { color: var(--green); }
 .found-emails { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
 @media (max-width: 900px) { .contact-grid { grid-template-columns: 1fr 1fr; } .region-wrap, .region, .region-other { align-items: flex-start; } }
 .notes-box { margin-top: 12px; }
+.topbar { padding: 5px 20px; }
+.topbar .row { margin-top: 0; }
+.topbar .brand { gap: 8px; }
+.topbar .brand strong { font-size: 13px; }
+.topbar .logo { width: 24px; height: 24px; border-radius: 7px; }
+.topbar .logo svg { width: 15px; height: 15px; }
+.topbar .btn { padding: 5px 11px; font-size: 12px; }
+.topbar .scope-picker select { padding: 4px 8px; font-size: 12px; min-width: 170px; }
+.stepper { top: 52px; }
