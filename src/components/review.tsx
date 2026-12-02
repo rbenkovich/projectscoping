@@ -3,6 +3,7 @@ import { loadPdfFonts } from "../lib/pdffonts";
 import { buildClientPdf, buildInternalPdf } from "../lib/pdf";
 import type { Estimate, Project } from "../lib/model";
 import { Card } from "./controls";
+import { PresentationStep } from "./presentation";
 import { SummaryView } from "./summary";
 
 const slug = (s: string) => s.trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "project";
@@ -51,6 +52,8 @@ export function ReviewStep({ project, est, goto }: { project: Project; est: Esti
         </div>
         {!est.ready && <p className="needs">Answer the {est.gaps.length} required question(s) above to unlock documents.</p>}
       </Card>
+
+      <PresentationStep project={project} est={est} />
     </>
   );
 }

@@ -38,7 +38,7 @@ export function PresentationStep({ project, est }: { project: Project; est: Esti
 
   return (
     <Card
-      title="Presentation"
+      title="PowerPoint presentation"
       subtitle="Build a customer-ready PowerPoint deck for a sales conversation, using the SailPoint template."
       aside={
         <button className="btn small primary" disabled={!est.ready || busy} onClick={() => void generate()}>
