@@ -124,7 +124,6 @@ export function ParamsPanel({ project, est, set }: Props) {
       <header className="card-head">
         <div>
           <h2>Project parameters</h2>
-          <p className="sub">Every field starts at the worksheet default. Changes reprice the project instantly - the estimate is recalculated with the 4.2 worksheet logic.</p>
         </div>
         <div className="row">
           <div className="seg pace" title="Fast: architect 15 + implementer 30 tech hrs/week each. Medium: 10 + 20.">
@@ -139,7 +138,6 @@ export function ParamsPanel({ project, est, set }: Props) {
         {tiles.map((t) => (
           <div key={t.id} className={`tile ${t.changed ? "changed" : ""}`}>
             <label htmlFor={`p-${t.id}`}>{t.label}</label>
-            {t.help && <p>{t.help}</p>}
             <div className="tile-input">
               <input
                 id={`p-${t.id}`}
@@ -180,7 +178,7 @@ export function ParamsPanel({ project, est, set }: Props) {
       )}
 
       <details className="adv">
-        <summary>See how the number of implementers changes the project</summary>
+        <summary>Compare implementer counts</summary>
         {P.pace === null ? (
           <p className="hint">Choose a pace first.</p>
         ) : (
@@ -206,9 +204,8 @@ export function ParamsPanel({ project, est, set }: Props) {
           rows={3}
           value={project.paramNotes}
           onChange={(e) => set((p) => ({ ...p, paramNotes: e.target.value }))}
-          placeholder="Why these parameters were changed, for the next PS user who picks this up"
+          placeholder="Notes for this scope"
         />
-        <span className="hint">Notes and parameter changes are saved with this draft and printed in the In-House Budget Document.</span>
       </label>
     </section>
   );

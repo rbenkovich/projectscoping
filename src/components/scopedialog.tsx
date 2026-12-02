@@ -61,17 +61,12 @@ export function ScopeDialog({ mode, initial, onSave, onClose }: Props) {
     <div className="modal-backdrop" onMouseDown={onClose}>
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="scope-dialog-title" onMouseDown={(e) => e.stopPropagation()}>
         <h2 id="scope-dialog-title">{mode === "new" ? "New scoping project" : "Project branding"}</h2>
-        <p className="sub">
-          {mode === "new"
-            ? "Give the prospect a scoping name. The page picks up their logo and a subtle colour from it."
-            : "Change the name, logo or colour for this scope. Your estimate figures are not affected."}
-        </p>
-
+        
         <div className="modal-fields">
-          <Field label="Scoping project name" hint='For example "CustomerX Scoping". The customer name is taken from it.'>
+          <Field label="Scoping project name">
             <input autoFocus value={title} onChange={(e) => onTitle(e.target.value)} placeholder="CustomerX Scoping" />
           </Field>
-          <Field label="Customer website or domain" hint="Used only to look up the logo. The domain is sent to the logo service, not your scope.">
+          <Field label="Customer website or domain">
             <input
               value={website}
               onChange={(e) => {

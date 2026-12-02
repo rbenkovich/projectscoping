@@ -52,7 +52,6 @@ export function SummaryView({ project, est, compact = false, onGaps }: Props) {
   const hoursDelta = useDelta(est.totalHours);
   const pl = est.roles.find((r) => r.key === "pl")!;
   const lead = est.roles.find((r) => r.key === "lead")!;
-  const sa = est.roles.find((r) => r.key === "sa")!;
   const rateLabel = P.hourlyRate !== null ? `Custom hourly rate (${cur})` : P.rateLocation ? `${regionName(project)} (${cur})` : `${project.migration ? "Blended - migration" : "Blended - standard"} (${cur})`;
   const extraWeeks = P.extraPmWeeks + P.designWeeks;
   const paceLabel = P.pace === "fast" ? "Fast" : P.pace === "medium" ? "Medium" : "Not set";
@@ -126,7 +125,6 @@ export function SummaryView({ project, est, compact = false, onGaps }: Props) {
           </tbody>
           <tfoot><tr><td colSpan={4}>Total</td><td className="r">{num(est.totalHours)}</td><td /><td className="r">{money(est.totalCost, cur)}</td></tr></tfoot>
         </table>
-        <p className="hint">Solution Architect {num(sa.hours)} hrs, implementers {project.params.impCount} x {num(est.roles.find((r) => r.key === "imp")!.hours / Math.max(1, project.params.impCount))} hrs each.</p>
       </Section>
 
       <Section title="SOW values" open={open}>

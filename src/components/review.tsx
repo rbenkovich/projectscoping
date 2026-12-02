@@ -18,7 +18,7 @@ export function ReviewStep({ project, est, goto }: { project: Project; est: Esti
   return (
     <>
       {!est.ready && (
-        <Card title={`Required answers left (${est.gaps.length})`} subtitle="These are the only questions the Studio cannot assume. Figures are provisional and documents stay locked until they are answered.">
+        <Card title={`Required answers left (${est.gaps.length})`}>
           <ul className="gaps">
             {est.gaps.map((g) => (
               <li key={g.id}>
@@ -38,11 +38,11 @@ export function ReviewStep({ project, est, goto }: { project: Project; est: Esti
         </Card>
       )}
 
-      <Card title={est.ready ? "Estimate summary" : "Estimate summary (provisional)"} subtitle="The full Step 3 Summary from the worksheet. The same figures update live in the panel beside every step.">
+      <Card title={est.ready ? "Estimate summary" : "Estimate summary (provisional)"}>
         <SummaryView project={project} est={est} />
       </Card>
 
-      <Card title="Generate documents" subtitle="Would you like the In-House Budget Document, the Client Budget Document, or both? Each is a separate PDF that includes the mandatory disclaimer.">
+      <Card title="Generate documents">
         <div className="row wrap">
           <button className="btn primary" disabled={!est.ready} onClick={internal}>In-House Budget Document</button>
           <button className="btn primary" disabled={!est.ready} onClick={client}>Client Budget Document</button>

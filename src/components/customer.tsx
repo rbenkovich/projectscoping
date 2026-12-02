@@ -7,12 +7,12 @@ type SetFn = (fn: (p: Project) => Project) => void;
 const ROLES = ["Executive sponsor", "Project manager", "Technical lead", "Security / IAM owner", "Application owner", "HR / identity source owner", "Procurement / legal", "Finance", "Other"];
 
 const STATUS_TEXT: Record<Customer["status"], string> = {
-  idle: "Enter the customer website and the Studio reads its public pages for head office details.",
+  idle: "",
   fetching: "Reading the website...",
-  found: "Head office details found on the website. Please check each one.",
-  partial: "Some details were found on the website. Fill in the rest below.",
-  none: "The website was read but no head office details could be found. Enter them below.",
-  error: "The website could not be read. Check the domain, or enter the details below.",
+  found: "Found on the website. Please check.",
+  partial: "Partly found. Fill in the rest.",
+  none: "Nothing found on the website.",
+  error: "Could not read the website.",
 };
 
 interface Props {
@@ -35,7 +35,6 @@ export function CustomerStep({ project, set, onLookup }: Props) {
     <>
       <Card
         title="Head office details"
-        subtitle="Read from the customer's own website only. Nothing else is searched. Websites vary, so check everything and correct it."
         aside={
           <button className="btn" disabled={!domain || c.status === "fetching"} onClick={() => onLookup(domain, true)}>
             {c.status === "fetching" ? "Reading website..." : c.fetchedAt ? "Read website again" : "Read website"}
@@ -68,7 +67,7 @@ export function CustomerStep({ project, set, onLookup }: Props) {
         <div className="grid2 spaced">
           <Field label="Official company name"><input value={c.officialName} onChange={(e) => setC({ officialName: e.target.value })} /></Field>
           <Field label="Main phone"><input value={c.phone} onChange={(e) => setC({ phone: e.target.value })} /></Field>
-          <Field label="Head office address" hint={c.addressGuessed && c.address ? "Picked from page text rather than a structured address. Please check it." : undefined}>
+          <Field label="Head office address" hint={c.addressGuessed && c.address ? "Taken from page text. Please check." : undefined}>
             <textarea rows={2} value={c.address} onChange={(e) => setC({ address: e.target.value, addressGuessed: false })} />
           </Field>
           <Field label="General email"><input value={c.email} onChange={(e) => setC({ email: e.target.value })} /></Field>
@@ -84,7 +83,6 @@ export function CustomerStep({ project, set, onLookup }: Props) {
 
       <Card
         title="Customer contacts"
-        subtitle="The people you are working with on this scope. They appear in the documents."
         aside={<button className="btn primary" onClick={() => addContact()}>+ Add contact</button>}
       >
         {unused.length > 0 && (
@@ -95,7 +93,7 @@ export function CustomerStep({ project, set, onLookup }: Props) {
             ))}
           </div>
         )}
-        {project.contacts.length === 0 && <div className="empty">No contacts yet. Add the main customer contacts, such as the sponsor, project manager and technical lead.</div>}
+        {project.contacts.length === 0 && <div className="empty">No contacts yet.</div>}
         <div className="contacts">
           {project.contacts.map((x) => (
             <div className="contact" key={x.id}>

@@ -42,7 +42,6 @@ export function ScopeStep({ project, est, set }: Props) {
     <>
       <Card
         title="Scoping details"
-        subtitle="Quantities that are not derived from your applications. Anything you leave blank uses the assumed value shown in grey. Hours come straight from the 4.2 worksheet."
         aside={
           <label className="check">
             <input type="checkbox" checked={showAuto} onChange={(e) => setShowAuto(e.target.checked)} />
@@ -50,7 +49,6 @@ export function ScopeStep({ project, est, set }: Props) {
           </label>
         }
       >
-        <p className="hint">Lines the worksheet calculates automatically from your applications are hidden unless you tick "Show calculated lines". You can override any of them there (for example set a base module to 0 for a Phase 2 estimate).</p>
       </Card>
       {groups.map((g) => {
         const defs = LINES.filter((l) => l.group === g && !l.header && !HIDDEN.has(l.row));

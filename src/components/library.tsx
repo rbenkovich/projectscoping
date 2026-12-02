@@ -10,7 +10,6 @@ export function LibraryView({ onClose }: { onClose: () => void }) {
   return (
     <Card
       title="Connector library"
-      subtitle="Complexity per connector type, as defined in the 4.2 worksheet. These values decide the hours for every application you add."
       aside={<button className="btn primary" onClick={onClose}>Back to scoping</button>}
     >
       <input className="search" placeholder="Search connectors" value={q} onChange={(e) => setQ(e.target.value)} />

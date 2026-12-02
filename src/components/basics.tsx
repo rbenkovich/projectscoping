@@ -18,7 +18,7 @@ export function BasicsStep({ project, est, set }: Props) {
           <Field label="Project name">
             <input value={project.projectName} onChange={(e) => set((p) => ({ ...p, projectName: e.target.value }))} placeholder="Identity Security Cloud Implementation" />
           </Field>
-          <Field label="Migrating from (optional)" hint="Shown in the client Overview of Work, e.g. Imprivata IDG.">
+          <Field label="Migrating from (optional)">
             <input value={project.legacySystem} onChange={(e) => set((p) => ({ ...p, legacySystem: e.target.value }))} />
           </Field>
           <Field label="Prepared by">

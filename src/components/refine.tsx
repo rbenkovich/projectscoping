@@ -9,7 +9,7 @@ import { ScopeStep } from "./scope";
 
 type SetFn = (fn: (p: Project) => Project) => void;
 
-function Section({ title, hint, open, children }: { title: string; hint: string; open?: boolean; children: ReactNode }) {
+function Section({ title, hint, open, children }: { title: string; hint?: string; open?: boolean; children: ReactNode }) {
   return (
     <details className="refine-sec" open={open}>
       <summary>
@@ -27,7 +27,6 @@ export function RefineStep({ project, est, set }: { project: Project; est: Estim
     <>
       <Card
         title="Assumptions made for you"
-        subtitle="Nothing here was asked. These values come from the worksheet defaults and guidance. Change any of them below and the estimate updates straight away."
       >
         <ul className="assumed">
           {est.assumptions.map((a) => (
@@ -38,16 +37,16 @@ export function RefineStep({ project, est, set }: { project: Project; est: Estim
 
       <ParamsPanel project={project} est={est} set={set} />
 
-      <Section title="Scoping details" hint="Quantities for lifecycle, access request, certifications, password management, SOD and go-live" open={open}>
+      <Section title="Scoping details" open={open}>
         <ScopeStep project={project} est={est} set={set} />
       </Section>
-      <Section title="Application details" hint="Names for the SOW table and extra flags">
+      <Section title="Application details">
         <AppsStep project={project} set={set} />
       </Section>
-      <Section title="Rates, risk and delivery" hint="Rate card, governance, weekend go-live, kickoff, fixed-fee uplift">
+      <Section title="Rates, risk and delivery">
         <DeliveryStep project={project} est={est} set={set} />
       </Section>
-      <Section title="Details used in the documents" hint="Customer and project names, migrating from, prepared by">
+      <Section title="Details used in the documents">
         <BasicsStep project={project} est={est} set={set} />
       </Section>
     </>

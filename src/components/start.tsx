@@ -55,7 +55,7 @@ export function StartStep(props: Props) {
         setApplyNotes={props.setApplyNotes}
       />
 
-      <Card title="Quick questions" subtitle="Only these answers are required. Everything else is assumed from the worksheet defaults, and every assumption is listed so you can change it.">
+      <Card title="Quick questions">
         <div className="grid2">
           <Field label="Scoping name">
             <input
@@ -70,7 +70,7 @@ export function StartStep(props: Props) {
               }
             />
           </Field>
-          <Field label="Customer website (for the logo and colours)" hint="Optional. Only the domain is sent to a logo service.">
+          <Field label="Customer website">
             <input
               value={project.website}
               placeholder="customerx.com"
@@ -81,13 +81,13 @@ export function StartStep(props: Props) {
           </Field>
         </div>
         <div className="qlist">
-          <Q label="Is this a migration from SailPoint IdentityIQ to Identity Security Cloud?" hint="Changes the hour multipliers and uses the migration rate.">
+          <Q label="Migration from IdentityIQ?">
             <YesNo value={project.migration} onChange={(v) => set((p) => ({ ...p, migration: v }))} />
           </Q>
-          <Q label="Will the customer provide a project manager?" hint="If not, SailPoint Project Lead hours increase.">
+          <Q label="Customer provides a project manager?">
             <YesNo value={project.clientPm} onChange={(v) => set((p) => ({ ...p, clientPm: v }))} />
           </Q>
-          <Q label="Which country or region is this for?" hint="Sets the rate card and the currency of the quote and documents.">
+          <Q label="Country or region">
             <div className="region-wrap">
               <RegionPicker project={project} set={set} />
               {!project.region && !P.rateLocation && suggested && (
@@ -97,7 +97,7 @@ export function StartStep(props: Props) {
               )}
             </div>
           </Q>
-          <Q label="What project pace should we assume?" hint="Sets how many hours each architect and implementer delivers per week.">
+          <Q label="Pace">
             <PaceChoice value={P.pace} onChange={(v) => set((p) => ({ ...p, params: { ...p.params, pace: v } }))} />
           </Q>
         </div>
@@ -105,23 +105,15 @@ export function StartStep(props: Props) {
 
       <AppsStep project={project} set={set} compact />
 
-      <Card title={est.ready ? "You have everything required" : "Still needed before documents"}>
-        {est.ready ? (
-          <p className="sub">The estimate is live on the right. Review it, or refine any assumption first.</p>
-        ) : (
+      {!est.ready && (
+        <Card title="Still needed">
           <ul className="todo">
             {est.gaps.map((g) => (
               <li key={g.id}>{g.text}</li>
             ))}
           </ul>
-        )}
-        <div className="row">
-          <button className="btn primary" onClick={() => go("review")}>
-            {est.ready ? "Review estimate and create documents" : "Review estimate so far"}
-          </button>
-          <button className="btn" onClick={() => go("refine")}>Refine assumptions (optional)</button>
-        </div>
-      </Card>
+        </Card>
+      )}
     </>
   );
 }

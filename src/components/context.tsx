@@ -97,7 +97,6 @@ export function ContextStep({ project, docs, setDocs, applied, setApplied, setPr
     <>
       <Card
         title="Drop in anything that gives context"
-        subtitle="Scoping call notes, emails, tender documents, RFPs, statements of work. The Studio reads them in your browser and suggests the applications and functionality to add."
       >
         <div
           className={`drop ${over ? "over" : ""}`}
@@ -117,10 +116,10 @@ export function ContextStep({ project, docs, setDocs, applied, setApplied, setPr
             <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16V4m0 0L7 9m5-5 5 5" /><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></svg>
           </div>
           <strong>Drag and drop files or emails here</strong>
-          <span>or click to browse. PDF, DOCX, PPTX, XLSX, EML, MSG, TXT, MD, CSV. You can also drag selected text from a web page or email.</span>
+          <span>or click to browse</span>
           <input ref={input} type="file" multiple hidden onChange={(e) => { ingest(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
         </div>
-        <p className="hint">Private by design: files are processed locally in this browser tab and are not uploaded or stored. Matching is keyword based, so always review the suggestions.</p>
+        <p className="hint">Read in this browser only. Nothing is uploaded.</p>
 
         <div className="import-row">
           <span>Already have a completed worksheet?</span>
@@ -176,7 +175,7 @@ export function ContextStep({ project, docs, setDocs, applied, setApplied, setPr
       {docs.some((d) => d.status === "done") && (
         <Card
           title="Suggested from your documents"
-          subtitle={open.length ? "Tick what is correct and add it to the scope. Evidence from the source text is shown under each item." : findings.length ? "All suggestions have been handled." : "Nothing recognised yet. Add the applications below, or drop more documents."}
+          subtitle={open.length ? undefined : findings.length ? "All handled." : "Nothing recognised. Add the applications below."}
           aside={
             open.length > 0 && (
               <button className="btn primary" disabled={chosen.length === 0} onClick={apply}>Add {chosen.length} selected to scope</button>
@@ -205,7 +204,7 @@ export function ContextStep({ project, docs, setDocs, applied, setApplied, setPr
               </div>
             );
           })}
-          {applied.size > 0 && <p className="hint">{applied.size} suggestion(s) already applied to the scope.</p>}
+          
           {applyNotes.length > 0 && <ul className="notes">{applyNotes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
         </Card>
       )}

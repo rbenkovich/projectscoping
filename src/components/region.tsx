@@ -85,15 +85,7 @@ export function RegionPicker({ project, set }: { project: Project; set: SetFn })
               <button className="btn small ghost" disabled={busy} onClick={() => void loadFx(P.currency)}>{busy ? "Fetching" : "Refresh"}</button>
             </div>
           )}
-          {P.currency !== "USD" && (
-            <p className="hint">
-              {failed
-                ? "Could not fetch a live rate. Enter the exchange rate you want to use."
-                : P.fxRate
-                  ? `Indicative market rate${P.fxDate ? ` (${P.fxDate})` : ""}. Edit it if Finance gives you a rate. USD rates are converted and rounded to the nearest 5.`
-                  : "Fetching an indicative market rate..."}
-            </p>
-          )}
+          {failed && <p className="hint warn">No live rate. Enter one.</p>}
         </div>
       )}
     </div>

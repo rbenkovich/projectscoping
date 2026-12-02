@@ -38,7 +38,6 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
   return (
     <Card
       title={compact ? "Applications and what they do" : "Application details"}
-      subtitle={compact ? "Add each application or system, its connector type and the functionality it provides. Complexity and hours come from the connector library." : "Names for the SOW table, extra flags and patterned connectors. Complexity and hours come from the connector library."}
       aside={
         <div className="row">
           <button className="btn" onClick={() => add({ auth: true })}>+ Authoritative source</button>
@@ -119,9 +118,7 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
         })}
       </div>
       {project.apps.length > MAX_APP_LINES && <p className="needs">The worksheet supports up to {MAX_APP_LINES} lines. Enter repeated apps of the same type as a quantity instead.</p>}
-      {compact ? (
-        <p className="hint">Choosing Password Mgmt, Auto LCM or Access Req sets the write type to Auto. You can change it under Refine.</p>
-      ) : (
+      {!compact && (
       <p className="hint">
         Patterned connectors: for many apps of the same type that reuse work, enter one line with quantity 1 and all use cases, then a second line with the remaining quantity and no use cases.
         An application can differ by feature (Active Directory is often Low for connectivity but High for LCM) - those complexities come from the connector library.

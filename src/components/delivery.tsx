@@ -17,23 +17,23 @@ export function DeliveryStep({ project, est, set }: Props) {
 
   return (
     <>
-      <Card title="Overhead and governance" subtitle="Contingency, testing, PM hours, implementers, hourly rate and design weeks are set in the Project parameters panel above.">
+      <Card title="Overhead and governance">
         <div className="qlist">
           <Q label="Allocation for administrative overhead"><NumInput value={P.overheadPct} max={100} onChange={(v) => setP({ overheadPct: v ?? 0 })} width={96} suffix="%" /></Q>
-          <Q label="Solution architects" hint="Together with implementers, sets weekly delivery capacity."><NumInput value={P.saCount} min={1} max={10} onChange={(v) => setP({ saCount: v ?? 1 })} width={96} /></Q>
+          <Q label="Solution architects"><NumInput value={P.saCount} min={1} max={10} onChange={(v) => setP({ saCount: v ?? 1 })} width={96} /></Q>
           <Q label="Leadership oversight hours per week"><NumInput value={P.leadHours} max={20} onChange={(v) => setP({ leadHours: v ?? 0 })} width={96} suffix="hrs/wk" /></Q>
-          <Q label="Extra weeks of project management" hint="Add weeks if PM support must run beyond delivery."><NumInput value={P.extraPmWeeks} max={52} onChange={(v) => setP({ extraPmWeeks: v ?? 0 })} width={96} suffix="wks" /></Q>
+          <Q label="Extra weeks of project management"><NumInput value={P.extraPmWeeks} max={52} onChange={(v) => setP({ extraPmWeeks: v ?? 0 })} width={96} suffix="wks" /></Q>
           <Q label="Additional architect governance hours/week (applies when over 12 weeks)"><NumInput value={P.daHoursPerWeek} onChange={(v) => setP({ daHoursPerWeek: v ?? 0 })} width={96} suffix="hrs/wk" /></Q>
         </div>
       </Card>
 
-      <Card title="Rates" subtitle="Use the blended rate or pick a delivery location from the rate card. Individual roles can be overridden.">
+      <Card title="Rates">
         <div className="qlist">
-          <Q label="Country or region" hint="Sets the rate card and the currency of the quote."><RegionPicker project={project} set={set} /></Q>
+          <Q label="Country or region"><RegionPicker project={project} set={set} /></Q>
           {!P.rateLocation && (
             <>
-              <Q label="Blended rate - standard project" hint="USD, converted to the chosen currency"><NumInput value={P.blended} onChange={(v) => setP({ blended: v ?? 0 })} width={110} /></Q>
-              <Q label="Blended rate - migration project" hint="Should stay at 225 unless otherwise approved"><NumInput value={P.migrationRate} onChange={(v) => setP({ migrationRate: v ?? 0 })} width={110} /></Q>
+              <Q label="Blended rate - standard project"><NumInput value={P.blended} onChange={(v) => setP({ blended: v ?? 0 })} width={110} /></Q>
+              <Q label="Blended rate - migration project"><NumInput value={P.migrationRate} onChange={(v) => setP({ migrationRate: v ?? 0 })} width={110} /></Q>
             </>
           )}
         </div>
@@ -63,7 +63,7 @@ export function DeliveryStep({ project, est, set }: Props) {
         <div className="qlist">
           <Q label="Weekend go-live" hint={`Adds ${money(localFixed(P, 7500), est.currency)}. Discuss early in sales.`}><YesNo value={P.weekend} onChange={(v) => setP({ weekend: v })} /></Q>
           <Q label="Onsite kickoff expenses" hint="USD 1,800 per person (3 days) for Project Lead and Architect(s)."><YesNo value={P.onsiteKickoff} onChange={(v) => setP({ onsiteKickoff: v })} /></Q>
-          <Q label="FFP uplift (guidance only)" hint="30% is the minimum uplift, 35% is the default."><NumInput value={P.ffpUplift} onChange={(v) => setP({ ffpUplift: v ?? 35 })} width={96} suffix="%" /></Q>
+          <Q label="FFP uplift (guidance only)"><NumInput value={P.ffpUplift} onChange={(v) => setP({ ffpUplift: v ?? 35 })} width={96} suffix="%" /></Q>
         </div>
         <details className="adv">
           <summary>Advanced: pace throughput (tech hours per week)</summary>
@@ -83,7 +83,7 @@ export function DeliveryStep({ project, est, set }: Props) {
         </details>
       </Card>
 
-      <Card title="Additional client assumptions" subtitle="One per line. Added to the Assumptions section of both documents.">
+      <Card title="Additional client assumptions">
         <textarea rows={3} value={project.extraAssumptions} onChange={(e) => set((p) => ({ ...p, extraAssumptions: e.target.value }))} placeholder="e.g. Customer provides flat-file extracts for Meditech weekly." />
       </Card>
     </>

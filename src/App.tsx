@@ -269,7 +269,6 @@ export default function App() {
           </div>
           <div>
             <strong>SailPoint PS Scoping Studio</strong>
-            <span>ISC Services estimation, powered by the 4.2 worksheet logic</span>
           </div>
         </div>
         <div className="row">
@@ -322,12 +321,6 @@ export default function App() {
               })}
             </nav>
           </section>
-          <div className="pagehead">
-            <div>
-              <h1 className="page-title">SailPoint PS Scoping Studio</h1>
-              <p className="sub">Answer a few quick questions and the estimate builds live, using the ISC Services Estimation Worksheet 4.2 logic. Drafts are saved in this browser.</p>
-            </div>
-          </div>
           <div className="layout">
             <main className="content">
               {step === "start" && (
