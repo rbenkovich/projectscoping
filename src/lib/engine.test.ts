@@ -197,7 +197,8 @@ describe("assumed defaults (minimal inputs)", () => {
   it("only asks the four questions when nothing is entered", () => {
     const est = calculate(newProject());
     expect(est.gaps.map((g) => g.id).sort()).toEqual(["apps", "clientpm", "migration", "pace"]);
-    expect(est.gaps.every((g) => g.step === "start")).toBe(true);
+    expect(est.gaps.find((g) => g.id === "apps")!.step).toBe("apps");
+    expect(est.gaps.filter((g) => g.id !== "apps").every((g) => g.step === "start")).toBe(true);
   });
 
   it("an explicit quantity overrides the assumption", () => {

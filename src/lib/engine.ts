@@ -354,12 +354,12 @@ function review(
   if (p.assumeDefaults && !p.region && !p.params.rateLocation) gap("region", "start", "Which country or region is this for? It sets the currency for the quote.");
   if (isConverted(p.params) && !(p.params.fxRate && p.params.fxRate > 0)) gap("fx", "start", `Enter the exchange rate from USD to ${p.params.currency}.`);
   if (p.params.pace === null) gap("pace", "start", "What project pace should be assumed (Fast or Medium)?");
-  if (p.apps.filter((a) => a.qty > 0).length === 0) gap("apps", "start", "Add at least one application or system with a quantity above 0.");
-  if (p.apps.length > MAX_APP_LINES) gap("apps-max", "start", `The worksheet supports up to ${MAX_APP_LINES} application lines. Combine patterned apps into quantities.`);
+  if (p.apps.filter((a) => a.qty > 0).length === 0) gap("apps", "apps", "Add at least one application or system with a quantity above 0.");
+  if (p.apps.length > MAX_APP_LINES) gap("apps-max", "apps", `The worksheet supports up to ${MAX_APP_LINES} application lines. Combine patterned apps into quantities.`);
   p.apps.forEach((a, i) => {
     if (a.qty <= 0) return;
     const label = a.name.trim() || `Line ${i + 1}`;
-    if (!a.type || !CONNECTOR_MAP.has(a.type)) gap(`app-${a.id}-type`, "start", `${label}: choose a connector type.`);
+    if (!a.type || !CONNECTOR_MAP.has(a.type)) gap(`app-${a.id}-type`, "apps", `${label}: choose a connector type.`);
     else if ((a.pwd || a.lcm || a.ar) && a.write === "NA")
       warn(`app-${a.id}-write`, "warn", `${label}: Password Mgmt / LCM / Access Request is selected but Write Type is NA, so no provisioning hours are counted. Choose Auto, Manual or Ticketing if it provisions.`);
   });

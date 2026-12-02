@@ -129,7 +129,7 @@ export interface Project {
 
 export interface Gap {
   id: string;
-  step: "start" | "refine";
+  step: "start" | "apps" | "refine";
   text: string;
 }
 

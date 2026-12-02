@@ -1,5 +1,4 @@
 import type { Estimate, Pace, Project } from "../lib/model";
-import { AppsStep } from "./apps";
 import { Card, NumInput, Q, YesNo } from "./controls";
 import { ContextStep, type ContextDoc } from "./context";
 import { COUNTRY_BY_CODE } from "../data/countries";
@@ -101,8 +100,6 @@ export function StartStep(props: Props) {
           </Q>
         </div>
       </Card>
-
-      <AppsStep project={project} set={set} compact />
 
       {!est.ready && (
         <Card title="Still needed">

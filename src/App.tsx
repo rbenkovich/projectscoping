@@ -7,6 +7,7 @@ import { ScopeDialog, type ScopeMeta } from "./components/scopedialog";
 import { countryForLegacyRegion } from "./data/countries";
 import { SfdcDialog } from "./components/sfdc";
 import { buildOpportunity } from "./lib/salesforce";
+import { AppsStep } from "./components/apps";
 import { StartStep } from "./components/start";
 import { SummaryView } from "./components/summary";
 import { CustomerStep } from "./components/customer";
@@ -21,6 +22,7 @@ import type { Project } from "./lib/model";
 
 const STEPS = [
   { id: "start", label: "Start" },
+  { id: "apps", label: "Applications" },
   { id: "customer", label: "Customer" },
   { id: "refine", label: "Refine assumptions (optional)" },
   { id: "review", label: "Review and documents" },
@@ -359,7 +361,7 @@ export default function App() {
             </div>
             <nav className="tabs" aria-label="Scoping steps">
               {STEPS.map((s) => {
-                const gaps = s.id === "start" ? gapsFor("start") : 0;
+                const gaps = s.id === "start" || s.id === "apps" ? gapsFor(s.id) : 0;
                 return (
                   <button key={s.id} className={`tab ${step === s.id ? "active" : ""}`} onClick={() => go(s.id)}>
                     {s.label}
@@ -391,6 +393,7 @@ export default function App() {
                   go={go}
                 />
               )}
+              {step === "apps" && <AppsStep project={project} set={set} compact />}
               {step === "customer" && <CustomerStep project={project} set={set} onLookup={lookupCompanyDetails} />}
               {step === "refine" && <RefineStep project={project} est={est} set={set} />}
               {step === "review" && <ReviewStep project={project} est={est} goto={go} />}
