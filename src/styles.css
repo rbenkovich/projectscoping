@@ -280,7 +280,9 @@ em.down, .delta.down { color: var(--green); }
 .scope-picker { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; font-weight: 600; }
 .scope-picker select { font: inherit; padding: 7px 10px; border-radius: 9px; border: 1px solid var(--line); background: #fff; color: var(--ink); min-width: 200px; max-width: 280px; }
 .client-logo { width: 40px; height: 40px; object-fit: contain; border-radius: 10px; background: #fff; border: 1px solid var(--line); padding: 4px; }
-.title-edit { margin-left: auto; }
+.title-row > .status + .btn { margin-left: auto; }
+.editable { cursor: pointer; }
+.title-row h1.editable:hover { text-decoration: underline dotted; text-underline-offset: 4px; }
 .btn.danger { color: var(--red); }
 .btn.danger:hover:not(:disabled) { border-color: #e8b3ae; background: var(--red-soft); }
 .btn.small.ghost { font-weight: 500; }

@@ -302,10 +302,17 @@ export default function App() {
         <div className="page">
           <section className="titlecard">
             <div className="title-row">
-              {project.logo && <img className="client-logo" src={project.logo} alt={`${headline} logo`} />}
-              <h1>{headline}</h1>
+              {project.logo && (
+                <img
+                  className="client-logo editable"
+                  src={project.logo}
+                  alt={`${headline} logo`}
+                  title="Double-click to edit name and logo"
+                  onDoubleClick={() => setDialog("edit")}
+                />
+              )}
+              <h1 className="editable" title="Double-click to edit name and logo" onDoubleClick={() => setDialog("edit")}>{headline}</h1>
               <span className={`status ${est.ready ? "ready" : "draft"}`}>{est.ready ? "Ready for documents" : `${est.gaps.length} required answer${est.gaps.length === 1 ? "" : "s"} left`}</span>
-              <button className="btn small ghost title-edit" onClick={() => setDialog("edit")}>Edit name and logo</button>
               <button
                 className="btn small primary"
                 disabled={!est.ready || summaryBusy}
