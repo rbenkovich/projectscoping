@@ -11,6 +11,12 @@ export const SAMPLE_PROMPTS = [
 ];
 
 const ALIASES: [RegExp, string, string][] = [
+  [/oracle(?:\s+fusion)?(?:\s+cloud)?\s+hcm\b/i, "Oracle HCM Cloud", "Oracle HCM"],
+  [/people\s?soft(?:\s+hcm)?/i, "Oracle PeopleSoft HCM", "PeopleSoft HCM"],
+  [/sap\s+(?:hr\/hcm|hr|hcm)\b/i, "SAP HR/HCM", "SAP HR"],
+  [/bamboo\s?hr/i, "BambooHR", "BambooHR"],
+  [/\bukg\b(?:\s+pro)?|\bultipro\b/i, "UKG Pro Core HCM", "UKG"],
+  [/\b(?:ceridian\s+)?dayforce\b|\bceridian\b/i, "Ceridian Dayforce HCM", "Dayforce"],
   [/amazon web services|\baws\b/i, "Amazon Web Services", "AWS"],
   [/azure ad|azure active directory|entra( id)?|\bazure\b/i, "Microsoft Entra ID", "Entra ID"],
   [/[Aa]ctive [Dd]irector(?:y|ies)|ACTIVE DIRECTOR(?:Y|IES)|\bADs?\b/, "Microsoft Active Directory", "Active Directory"],
@@ -52,6 +58,95 @@ export function quantityNear(text: string, idx: number, len: number): number | n
   );
 }
 const toNum = (s: string) => (Number.isNaN(Number(s)) ? NUM_WORDS[s.toLowerCase()] ?? NaN : Number(s));
+
+const AUTH_CUES: { re: RegExp; strong: boolean }[] = [
+  { re: /(?<!non-)authoritative\s+hr\s+systems?/gi, strong: true },
+  { re: /(?<!non-)authoritative\s+(?:hr\s+)?sources?/gi, strong: true },
+  { re: /(?:hr|staff|employee|workforce|people|human\s+resources?)\s+sources?\s+of\s+truth/gi, strong: true },
+  { re: /sources?\s+of\s+truth\s+for\s+(?:the\s+)?(?:hr\b|staff|employees?|workforce|people|workers?|human\s+resources?)/gi, strong: true },
+  { re: /\bhris\b/gi, strong: true },
+  { re: /human\s+resources?\s+systems?/gi, strong: true },
+  { re: /\bhr\s+systems?/gi, strong: true },
+  { re: /\bhr\s+sources?\b/gi, strong: true },
+  { re: /(?:staff|employee|people|workforce)\s+repositor(?:y|ies)/gi, strong: true },
+  { re: /master\s+(?:list|record)s?\s+of\s+(?:people|employees|staff|workers)/gi, strong: true },
+  { re: /systems?\s+of\s+record/gi, strong: false },
+  { re: /sources?\s+of\s+truth/gi, strong: false },
+];
+const PEOPLE_WORD = /\bhr\b|hcm|hris|staff|employees?|workforce|human\s+resources?|people|workers?/i;
+const NAME_WORDS = "[A-Z][A-Za-z0-9]*(?:\\s+[A-Z][A-Za-z0-9]*){0,3}";
+const NAME_STOP = new Set("the this our their source system systems identity single master current future new any all integration connect using with from for and both its that these those each core enable ensure while authoritative human resource resources staff employee people workforce management platform application applications service services user users data information record records truth repository appendix detailed implementation automated existing internal external multiple primary secondary integrates creates provides establishes includes supports drives manages handles covers requires enables allows uses connects triggers embeds forms ensures such following across into".split(" "));
+
+function tidyName(raw: string): string | null {
+  const name = raw.replace(/['’]s$/i, "").replace(/\s+/g, " ").trim();
+  const parts = name.split(" ");
+  if (!name || parts.length > 4 || name.length < 3) return null;
+  if (parts.every((w) => NAME_STOP.has(w.toLowerCase()))) return null;
+  if (/^[A-Z]{2,6}$/.test(name)) return null;
+  return /[A-Z]/.test(name) ? name : name.replace(/\b[a-z]/g, (c) => c.toUpperCase());
+}
+
+interface NamedSource { type: string; label: string; index: number }
+
+function systemsIn(fragment: string, hrOnly: boolean): NamedSource[] {
+  const found: NamedSource[] = [];
+  const seen = new Set<string>();
+  const take = (type: string, label: string, at: number) => {
+    if (seen.has(type) || (hrOnly && !HR_SOURCES.has(type))) return;
+    seen.add(type);
+    found.push({ type, label, index: at });
+  };
+  for (const [re, type, label] of ALIASES) {
+    const m = new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g").exec(fragment);
+    if (m) take(type, label, m.index);
+  }
+  for (const n of getConnectors().map((c) => c.name)) {
+    if (n.length < 5 || seen.has(n)) continue;
+    const at = fragment.toLowerCase().indexOf(n.toLowerCase());
+    if (at >= 0) take(n, n, at);
+  }
+  return found;
+}
+
+function nameBeside(text: string, idx: number, len: number): string | null {
+  const before = text.slice(Math.max(0, idx - 90), idx);
+  const after = text.slice(idx + len, idx + len + 80);
+  const lead = new RegExp(`(${NAME_WORDS})\\s*(?:\\([^)]{0,40}\\))?\\s*(?:as|is|being|remains|serves\\s+as|will\\s+be|acts\\s+as)?\\s*(?:the|an|our|their|a)?\\s*$`).exec(before)
+    ?? new RegExp(`(${NAME_WORDS})\\s*\\(\\s*$`).exec(before);
+  const fromBefore = lead ? tidyName(lead[1]) : null;
+  if (fromBefore) return fromBefore;
+  const trail = /^\s*(?:[A-Za-z]+\s+){0,4}\(\s*([A-Za-z][A-Za-z0-9]+)/.exec(after)
+    ?? /^\s*(?:is|are|was|were|:|[-–—]|,\s*|such\s+as\s+|including\s+|namely\s+|called\s+|named\s+)\s*(?:the\s+|an\s+|our\s+)?([A-Za-z][A-Za-z0-9]*(?:\s+[A-Z][A-Za-z0-9]*){0,3})/.exec(after);
+  return trail ? tidyName(trail[1]) : null;
+}
+
+/** A system the text names as the authoritative source: "Aurion (HR System) as the HR Source of Truth", "Oracle HCM is the authoritative source". */
+export function authoritativeSources(text: string): NamedSource[] {
+  const out: NamedSource[] = [];
+  const seen = new Set<string>();
+  const add = (s: NamedSource) => {
+    const key = (s.type || s.label).toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push(s);
+  };
+  for (const cue of AUTH_CUES) {
+    for (const m of text.matchAll(new RegExp(cue.re.source, cue.re.flags))) {
+      const idx = m.index ?? 0;
+      const windowText = text.slice(Math.max(0, idx - 110), Math.min(text.length, idx + m[0].length + 110));
+      if (!cue.strong && !PEOPLE_WORD.test(windowText)) continue;
+      const named = nameBeside(text, idx, m[0].length);
+      const known = systemsIn(windowText, false);
+      const hr = known.find((s) => HR_SOURCES.has(s.type));
+      const namedType = named ? systemsIn(named, false)[0] : undefined;
+      if (named && !namedType && !/^[A-Z]{2,6}$/.test(named)) add({ type: "", label: named, index: idx });
+      else if (namedType) add({ type: namedType.type, label: namedType.label, index: idx });
+      else if (hr) add({ type: hr.type, label: hr.label, index: idx });
+      else if (cue.strong && known[0]) add(known[0]);
+    }
+  }
+  return out;
+}
 
 export type FindingKind = "app" | "feature" | "integration" | "disconnected" | "pace" | "migration" | "team";
 
@@ -123,6 +218,28 @@ export function detect(text: string, source: string): Finding[] {
       foundApp(type, label, ms);
       blank(ms);
     }
+  }
+
+  for (const src of authoritativeSources(text)) {
+    const id = src.type ? `app:${src.type}` : `app:named:${src.label.toLowerCase()}`;
+    const existing = out.find((f) => f.id === id);
+    const note = src.type
+      ? "Named in your document as the authoritative source"
+      : "Named in your document as the authoritative source. No connector matches this name, so choose one on the Applications tab";
+    if (existing) {
+      existing.payload.auth = true;
+      existing.detail = `${note}${Number(existing.payload.qty) > 1 ? `. Quantity ${existing.payload.qty}, as stated in your text` : ""}`;
+      continue;
+    }
+    const at = text.slice(src.index, src.index + 1);
+    add({
+      id,
+      kind: "app",
+      label: src.label,
+      detail: note,
+      snippet: snip(text, src.index, at.length),
+      payload: { type: src.type, label: src.label, auth: true, qty: 1, ...(src.type ? {} : { named: true }) },
+    });
   }
 
   const generic = new RegExp(`(?:^|[^\\w$.])${NUMTOK}\\s+(?:(?:other|additional|more|further|saas|cloud|target|business|custom|downstream|connected|enterprise|legacy|on[- ]?prem(?:ise)?|lob|line[- ]of[- ]business)\\s+){0,2}(?:applications?|apps|systems)\\b`, "gi");
@@ -205,9 +322,13 @@ export function mergeFindings(lists: Finding[][]): Finding[] {
     if (!ex) map.set(f.id, { ...f, sources: [...f.sources] });
     else {
       if (!ex.sources.includes(f.sources[0])) ex.sources.push(f.sources[0]);
-      if (f.kind === "app" && Number(f.payload.qty ?? 1) > Number(ex.payload.qty ?? 1)) {
-        const keep = ex.sources;
-        Object.assign(ex, { ...f, sources: keep });
+      if (f.kind === "app") {
+        const auth = !!(ex.payload.auth || f.payload.auth);
+        if (Number(f.payload.qty ?? 1) > Number(ex.payload.qty ?? 1)) {
+          const keep = ex.sources;
+          Object.assign(ex, { ...f, sources: keep });
+        }
+        ex.payload.auth = auth;
       }
     }
   }
@@ -234,8 +355,25 @@ export function applyFindings(base: Project, chosen: Finding[]): { project: Proj
       notes.push(`"${qty} other applications" were added without a connector type. Choose a connector on the Applications tab.`);
       continue;
     }
+    if (f.payload.named || (!type && f.payload.auth)) {
+      const name = String(f.payload.label);
+      const cur = p.apps.find((a) => a.name.toLowerCase() === name.toLowerCase());
+      if (cur) {
+        cur.auth = true;
+        if (qty > cur.qty) cur.qty = qty;
+        notes.push(`${name} was marked as an authoritative source.`);
+        continue;
+      }
+      added.push(newApp({ qty, name, type: "", auth: true }));
+      notes.push(`${name} is named as the authoritative source. No connector in the library matches that name, so choose one on the Applications tab.`);
+      continue;
+    }
     if (existing.has(type)) {
       const cur = p.apps.find((a) => a.type === type);
+      if (cur && f.payload.auth && !cur.auth) {
+        cur.auth = true;
+        notes.push(`${cur.name || type} was marked as an authoritative source.`);
+      }
       if (cur && qty > cur.qty) {
         notes.push(`${cur.name || type}: quantity raised from ${cur.qty} to ${qty}.`);
         cur.qty = qty;

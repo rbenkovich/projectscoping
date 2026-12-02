@@ -63,6 +63,36 @@ describe("application quantities from context", () => {
     expect(detect("Workday and 2 disconnected applications", "t").some((x) => x.id === "app:other")).toBe(false);
   });
 
+  it("reads an authoritative source named in a document and does not treat an identity platform as one", () => {
+    const amsa = "Microsoft Entra ID as the Identity Management platform: Establishes a baseline platform as the single source of truth for identity. ServiceNow for access requests. Aurion (HR System) as the HR Source of Truth: Integrates staff lifecycle events. HR System Integration (Aurion). Aurion HR system integration with automated provisioning. Connect HR systems to automatically provision.";
+    const a = detect(amsa, "amsa.pdf");
+    const aurion = a.find((f) => f.id === "app:named:aurion")!;
+    expect(aurion.payload.auth).toBe(true);
+    expect(aurion.payload.label).toBe("Aurion");
+    expect(a.find((f) => f.id === "app:Microsoft Entra ID")?.payload.auth).toBeFalsy();
+    const { project, notes } = applyFindings(newProject(), a);
+    const line = project.apps.find((x) => x.name === "Aurion")!;
+    expect(line.auth).toBe(true);
+    expect(line.type).toBe("");
+    expect(notes.some((n) => /Aurion is named as the authoritative source/.test(n))).toBe(true);
+
+    const apra = "Authoritative Source Integration with systems of record such as Oracle HCM / HR systems. Oracle HCM is the Authoritative source of employee information. The current landscape includes Oracle HCM as the authoritative source for workforce identities. Aurion is a payroll platform. Implement the platform leveraging Oracle HCM as the authoritative source for the User and Identity data.";
+    const b = detect(apra, "apra.pdf");
+    const hcm = b.find((f) => f.id === "app:Oracle HCM Cloud")!;
+    expect(hcm.payload.auth).toBe(true);
+    expect(b.some((f) => /aurion/i.test(f.id))).toBe(false);
+    expect(applyFindings(newProject(), b).project.apps.find((x) => x.type === "Oracle HCM Cloud")?.auth).toBe(true);
+  });
+
+  it("names a staff repository and marks an existing application as authoritative", () => {
+    const f = detect("The staff repository is Chris21, and it is the source of truth for employees.", "notes");
+    expect(f.find((x) => x.id === "app:named:chris21")?.payload.auth).toBe(true);
+    const p = applyFindings(newProject(), detect("Active Directory and Salesforce", "a")).project;
+    const again = applyFindings(p, detect("Active Directory is the authoritative source for staff.", "b"));
+    expect(again.project.apps.find((x) => x.type === "Microsoft Active Directory")?.auth).toBe(true);
+    expect(again.project.apps).toHaveLength(2);
+  });
+
   it("raises the quantity of an application that is already in the scope", () => {
     const p = newProject();
     const first = applyFindings(p, detect("Active Directory", "a")).project;
