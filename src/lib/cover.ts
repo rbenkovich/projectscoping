@@ -25,7 +25,7 @@ function triangle(p: jsPDF, pts: [number, number][], color: RGB) {
   p.triangle(pts[0][0], pts[0][1], pts[1][0], pts[1][1], pts[2][0], pts[2][1], "FD");
 }
 
-export function drawSailPointLogo(p: jsPDF, x: number, y: number, totalWidth: number, softness = 0) {
+export function drawSailPointLogo(p: jsPDF, font: string, x: number, y: number, totalWidth: number, softness = 0) {
   const markW = totalWidth * 0.205;
   const s = markW / MARK.w;
   FACETS.forEach((f) =>
@@ -36,7 +36,7 @@ export function drawSailPointLogo(p: jsPDF, x: number, y: number, totalWidth: nu
     ),
   );
   const text = fade(NAVY, softness);
-  p.setFont("helvetica", "bold").setTextColor(...text);
+  p.setFont(font, "bold").setTextColor(...text);
   p.setFontSize(100);
   const target = totalWidth - markW - totalWidth * 0.05;
   const size = (100 * target) / p.getTextWidth("SailPoint");
@@ -62,6 +62,7 @@ export interface CoverInfo {
   preparedBy: string;
   customerLogo: { data: string; w: number; h: number } | null;
   date?: string;
+  font: string;
 }
 
 export function drawCover(p: jsPDF, info: CoverInfo) {
@@ -69,27 +70,27 @@ export function drawCover(p: jsPDF, info: CoverInfo) {
   const H = p.internal.pageSize.getHeight();
   const left = 70;
 
-  drawSailPointLogo(p, 73, 30, 143, 0.5);
-  p.setFont("helvetica", "normal").setFontSize(8).setTextColor(...FADED);
+  drawSailPointLogo(p, info.font, 73, 30, 143, 0.5);
+  p.setFont(info.font, "normal").setFontSize(11).setTextColor(...FADED);
   p.text(info.headerRight, W - 70, 49, { align: "right" });
 
-  drawSailPointLogo(p, 67, 138, 190);
+  drawSailPointLogo(p, info.font, 67, 138, 190);
 
-  p.setFont("helvetica", "bold").setFontSize(38).setTextColor(...NAVY);
+  p.setFont(info.font, "bold").setFontSize(36).setTextColor(...NAVY);
   p.text(info.title, left, 338);
-  p.setFontSize(15).setTextColor(...SLATE);
-  p.text(info.date ?? longDate(), left, 366);
+  p.setFont(info.font, "bold").setFontSize(11).setTextColor(...SLATE);
+  p.text(info.date ?? longDate(), left, 362);
 
   p.setFillColor(...NAVY).rect(66, 411, 280, 17, "F");
-  p.setFont("helvetica", "bold").setFontSize(11).setTextColor(...SLATE);
+  p.setFont(info.font, "bold").setFontSize(11).setTextColor(...SLATE);
   p.text("Presented to:", 73, 449);
-  p.setFont("helvetica", "normal").setFontSize(15);
-  p.text(p.splitTextToSize(info.customer || "Customer", 280)[0], 73, 467);
-  p.setFont("helvetica", "bold").setFontSize(11);
-  p.text("Prepared by:", 73, 487);
-  p.setFont("helvetica", "normal").setFontSize(11);
-  p.text("SailPoint Technologies, Inc.", 73, 504);
-  if (info.preparedBy.trim()) p.text(info.preparedBy.trim(), 73, 522);
+  p.setFont(info.font, "normal").setFontSize(11);
+  p.text(p.splitTextToSize(info.customer || "Customer", 280)[0], 73, 465);
+  p.setFont(info.font, "bold").setFontSize(11);
+  p.text("Prepared by:", 73, 490);
+  p.setFont(info.font, "normal").setFontSize(11);
+  p.text("SailPoint Technologies, Inc.", 73, 507);
+  if (info.preparedBy.trim()) p.text(info.preparedBy.trim(), 73, 524);
 
   const logo = info.customerLogo;
   if (logo) {

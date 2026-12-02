@@ -1,4 +1,5 @@
 import { DISCLAIMER } from "../lib/format";
+import { loadPdfFonts } from "../lib/pdffonts";
 import { buildClientPdf, buildInternalPdf } from "../lib/pdf";
 import type { Estimate, Project } from "../lib/model";
 import { Card } from "./controls";
@@ -12,8 +13,8 @@ export function Disclaimer() {
 
 export function ReviewStep({ project, est, goto }: { project: Project; est: Estimate; goto: (s: string) => void }) {
   const base = slug(project.customerName || project.projectName);
-  const internal = () => buildInternalPdf(project, est).save(`${base}-in-house-budget.pdf`);
-  const client = () => buildClientPdf(project, est).save(`${base}-client-budget.pdf`);
+  const internal = async () => (await loadPdfFonts(), buildInternalPdf(project, est)).save(`${base}-in-house-budget.pdf`);
+  const client = async () => (await loadPdfFonts(), buildClientPdf(project, est)).save(`${base}-client-budget.pdf`);
 
   return (
     <>

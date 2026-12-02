@@ -2,6 +2,7 @@ import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { regionName } from "../data/regions";
 import { drawCover } from "./cover";
+import { loadPdfFonts, registerFonts } from "./pdffonts";
 import { themeVars } from "./branding";
 import { DISCLAIMER, STANDARD_ASSUMPTIONS, money, num } from "./format";
 import type { AppLine, Estimate, Project } from "./model";
@@ -13,6 +14,7 @@ const MARGIN = 48;
 
 class Doc {
   pdf = new jsPDF({ unit: "pt", format: "letter" });
+  font = registerFonts(this.pdf);
   y = 0;
   w = this.pdf.internal.pageSize.getWidth();
   h = this.pdf.internal.pageSize.getHeight();
@@ -28,12 +30,12 @@ class Doc {
   ) {
     const p = this.pdf;
     p.setFillColor(...brand);
-    p.rect(0, 0, this.w, 86, "F");
+    p.rect(0, 0, this.w, 108, "F");
     const reserve = logo ? 84 : 0;
     p.setTextColor(255);
-    p.setFont("helvetica", "bold").setFontSize(21).text(p.splitTextToSize(title, this.textW - reserve)[0], MARGIN, 40);
-    p.setFont("helvetica", "normal").setFontSize(11).text(p.splitTextToSize(subtitle, this.textW - reserve)[0], MARGIN, 60);
-    p.setFontSize(9).text(p.splitTextToSize(meta.join("   |   "), this.textW - reserve)[0], MARGIN, 76);
+    p.setFont(this.font, "bold").setFontSize(20).text(p.splitTextToSize(title, this.textW - reserve)[0], MARGIN, 40);
+    p.setFont(this.font, "normal").setFontSize(11).text(p.splitTextToSize(subtitle, this.textW - reserve)[0], MARGIN, 60);
+    p.setFontSize(11).text((p.splitTextToSize(meta.join("   |   "), this.textW - reserve) as string[]).slice(0, 2), MARGIN, 78, { lineHeightFactor: 1.35 });
     if (logo) {
       const box = 62;
       const x = this.w - MARGIN - box;
@@ -44,7 +46,7 @@ class Doc {
       p.addImage(logo.data, "PNG", x + (box - lw) / 2, 12 + (box - lh) / 2, lw, lh);
     }
     p.setTextColor(...INK);
-    this.y = 116;
+    this.y = 142;
   }
 
   ensure(space: number) {
@@ -55,27 +57,28 @@ class Doc {
   }
 
   h1(text: string) {
-    this.ensure(50);
-    this.pdf.setFont("helvetica", "bold").setFontSize(14).setTextColor(...this.brand).text(text, MARGIN, this.y);
-    this.pdf.setDrawColor(...this.brand).setLineWidth(1).line(MARGIN, this.y + 6, this.w - MARGIN, this.y + 6);
+    this.ensure(70);
+    this.y += 10;
+    this.pdf.setFont(this.font, "bold").setFontSize(20).setTextColor(...this.brand).text(text, MARGIN, this.y);
+    this.pdf.setDrawColor(...this.brand).setLineWidth(1).line(MARGIN, this.y + 8, this.w - MARGIN, this.y + 8);
     this.pdf.setTextColor(...INK);
-    this.y += 24;
+    this.y += 32;
   }
 
   h2(text: string) {
     this.ensure(30);
-    this.pdf.setFont("helvetica", "bold").setFontSize(10.5).setTextColor(...INK).text(text, MARGIN, this.y);
+    this.pdf.setFont(this.font, "bold").setFontSize(11).setTextColor(...INK).text(text, MARGIN, this.y);
     this.y += 14;
   }
 
   para(text: string, opts: { muted?: boolean; italic?: boolean } = {}) {
     const p = this.pdf;
-    p.setFont("helvetica", opts.italic ? "italic" : "normal").setFontSize(10);
+    p.setFont(this.font, opts.italic ? "italic" : "normal").setFontSize(11);
     p.setTextColor(...(opts.muted ? MUTED : INK));
     (p.splitTextToSize(text, this.textW) as string[]).forEach((l) => {
-      this.ensure(14);
+      this.ensure(17);
       p.text(l, MARGIN, this.y);
-      this.y += 13.5;
+      this.y += 16.5;
     });
     this.y += 5;
     p.setTextColor(...INK);
@@ -83,13 +86,13 @@ class Doc {
 
   bullets(items: string[]) {
     const p = this.pdf;
-    p.setFont("helvetica", "normal").setFontSize(10);
+    p.setFont(this.font, "normal").setFontSize(11);
     items.forEach((it) => {
       (p.splitTextToSize(it, this.textW - 16) as string[]).forEach((l, i) => {
-        this.ensure(14);
+        this.ensure(17);
         if (i === 0) p.text("\u2022", MARGIN + 4, this.y);
         p.text(l, MARGIN + 16, this.y);
-        this.y += 13.5;
+        this.y += 16.5;
       });
     });
     this.y += 5;
@@ -105,7 +108,7 @@ class Doc {
       body,
       foot: opts.foot,
       margin: { left: MARGIN, right: MARGIN },
-      styles: { fontSize: 9, cellPadding: 5, textColor: INK },
+      styles: { font: this.font, fontSize: 11, cellPadding: 5, textColor: INK },
       headStyles: { fillColor: this.brand, textColor: 255 },
       footStyles: { fillColor: [232, 237, 250], textColor: INK, fontStyle: "bold" },
       alternateRowStyles: { fillColor: [247, 249, 253] },
@@ -117,11 +120,11 @@ class Doc {
   disclaimer() {
     const p = this.pdf;
     const lines = p.splitTextToSize(DISCLAIMER, this.textW - 20) as string[];
-    const boxH = lines.length * 12.5 + 18;
+    const boxH = lines.length * 15.5 + 20;
     this.ensure(boxH + 10);
     p.setFillColor(243, 245, 250).setDrawColor(200, 208, 225).roundedRect(MARGIN, this.y, this.textW, boxH, 4, 4, "FD");
-    p.setFont("helvetica", "italic").setFontSize(9).setTextColor(...MUTED);
-    lines.forEach((l, i) => p.text(l, MARGIN + 10, this.y + 16 + i * 12.5));
+    p.setFont(this.font, "italic").setFontSize(11).setTextColor(...MUTED);
+    lines.forEach((l, i) => p.text(l, MARGIN + 10, this.y + 18 + i * 15.5));
     p.setTextColor(...INK);
     this.y += boxH + 14;
   }
@@ -130,7 +133,7 @@ class Doc {
     const n = this.pdf.getNumberOfPages();
     for (let i = this.coverPages + 1; i <= n; i++) {
       this.pdf.setPage(i);
-      this.pdf.setFont("helvetica", "normal").setFontSize(8).setTextColor(...MUTED);
+      this.pdf.setFont(this.font, "normal").setFontSize(11).setTextColor(...MUTED);
       this.pdf.text(`${this.title}  -  Page ${i - this.coverPages} of ${n - this.coverPages}`, this.w / 2, this.h - 26, { align: "center" });
     }
     return this.pdf;
@@ -382,6 +385,7 @@ function logoToPng(src: string | null): Promise<{ data: string; w: number; h: nu
 const yn = (v: boolean | null) => (v === null ? "Not answered" : v ? "Yes" : "No");
 
 export async function buildSummaryPdf(p: Project, e: Estimate, sourceDocs: string[] = []): Promise<jsPDF> {
+  await loadPdfFonts();
   const logo = await logoToPng(p.logo);
   const name = p.title.trim() || p.customerName.trim() || "Scoping project";
   const cur = e.currency;
@@ -401,6 +405,7 @@ export async function buildSummaryPdf(p: Project, e: Estimate, sourceDocs: strin
     customer: customerName,
     preparedBy: p.preparedBy,
     customerLogo: logo,
+    font: d.font,
   });
   d.coverPages = 1;
   d.pdf.setPage(2);
