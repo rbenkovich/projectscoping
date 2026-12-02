@@ -11,6 +11,8 @@ import { ParamsPanel } from "./components/params";
 import { RefineStep } from "./components/refine";
 import { ReviewStep } from "./components/review";
 import { Landing } from "./components/landing";
+import { VersionsDialog } from "./components/versions";
+import { deleteVersion, listVersions, removeScopeVersions, restoreProject, saveVersion, sameSnapshot, type Version } from "./lib/versions";
 import { ScopeDialog, type ScopeMeta } from "./components/scopedialog";
 import { countryForLegacyRegion } from "./data/countries";
 import { ShareDialog } from "./components/share";
@@ -109,6 +111,9 @@ export default function App() {
   const [sfdc, setSfdc] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [showVersions, setShowVersions] = useState(false);
+  const [versions, setVersions] = useState<Version[]>(() => listVersions(store.current));
+  const [savedFlash, setSavedFlash] = useState("");
   const [notice, setNotice] = useState("");
   const [naming, setNaming] = useState(false);
   const [landingFor, setLandingFor] = useState<string | null>(() => {
@@ -129,6 +134,33 @@ export default function App() {
   const priceRev = usePricebookVersion();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const est = useMemo(() => calculate(project), [project, connectorRev, priceRev]);
+
+  useEffect(() => setVersions(listVersions(store.current)), [store.current]);
+  const refreshVersions = () => setVersions(listVersions(store.current));
+  const unsaved = versions[0] ? !sameSnapshot(versions[0].project, project) : project.title.trim() !== "" || project.apps.length > 0;
+
+  const saveNow = (note = "") => {
+    const r = saveVersion(store.current, project, { note });
+    refreshVersions();
+    setSavedFlash(r.created ? `Saved as version ${r.version.n}` : `No changes since version ${r.version.n}`);
+    if (!r.stored) setNotice("The version could not be stored because browser storage is full. Delete older versions and try again.");
+  };
+
+  useEffect(() => {
+    if (!savedFlash) return;
+    const t = setTimeout(() => setSavedFlash(""), 3500);
+    return () => clearTimeout(t);
+  }, [savedFlash]);
+
+  const restoreVersion = (v: Version) => {
+    if (unsaved) saveVersion(store.current, project, { note: `Before restoring version ${v.n}`, auto: true });
+    patchScope(store.current, (cur) => restoreProject(v, cur));
+    refreshVersions();
+    setSavedFlash(`Restored version ${v.n}`);
+    setShowVersions(false);
+    setLandingFor(null);
+    setNotice(`Restored version ${v.n}.${unsaved ? " Your unsaved changes were kept as an automatic version." : ""}`);
+  };
 
   useEffect(() => {
     localStorage.setItem(LIST_KEY, JSON.stringify(store.list));
@@ -310,6 +342,7 @@ export default function App() {
 
   const deleteScope = () => {
     if (!confirm(`Delete "${project.title || project.customerName || "this scope"}"? This cannot be undone.`)) return;
+    removeScopeVersions(store.current);
     const rest = store.list.filter((x) => x.id !== store.current);
     const fresh = rest.length ? null : { id: uid(), project: newScopeProject(), updated: Date.now() };
     setStore(rest.length ? { list: rest, current: rest[0].id } : { list: [fresh!], current: fresh!.id });
@@ -321,6 +354,8 @@ export default function App() {
 
   const clearScope = () => {
     const id = store.current;
+    if (est.ready || project.apps.length > 0) saveVersion(id, project, { note: "Before clearing the scope", auto: true });
+    setVersions(listVersions(id));
     const fresh = newScopeProject();
     const p: Project = {
       ...fresh,
@@ -540,6 +575,9 @@ export default function App() {
                 Create Salesforce Opportunity
               </button>
               <button className="btn small" onClick={() => setSharing(true)}>Share</button>
+              <span className={`save-state ${unsaved ? "dirty" : ""}`} role="status">{savedFlash || (unsaved ? "Unsaved changes" : versions[0] ? `Saved ${new Date(versions[0].savedAt).toLocaleTimeString(undefined, { timeStyle: "short" })}` : "")}</span>
+              <button className="btn small primary" onClick={() => saveNow()}>Save</button>
+              <button className="btn small" onClick={() => setShowVersions(true)} aria-haspopup="dialog">Versions{versions.length ? ` (${versions.length})` : ""}</button>
               <button className="btn small ghost danger" onClick={() => setConfirmClear(true)}>Clear scope</button>
             </div>
             <nav className="tabs" aria-label="Scoping steps">
@@ -599,6 +637,20 @@ export default function App() {
             </aside>
           </div>
         </div>
+      )}
+
+      {showVersions && (
+        <VersionsDialog
+          scopeId={store.current}
+          versions={versions}
+          current={project}
+          unsaved={unsaved}
+          onSave={(note) => { saveNow(note); }}
+          onRestore={restoreVersion}
+          onDelete={(v) => { deleteVersion(store.current, v.id); refreshVersions(); }}
+          onRenamed={refreshVersions}
+          onClose={() => setShowVersions(false)}
+        />
       )}
 
       {confirmClear && (

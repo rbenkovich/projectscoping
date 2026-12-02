@@ -567,3 +567,16 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .btn.danger-solid { background: var(--red); border-color: var(--red); color: #fff; }
 .btn.danger-solid:hover { filter: brightness(0.93); }
 .find-qty { display: inline-flex; align-items: center; gap: 8px; margin: 6px 0 2px 26px; }
+
+.save-state { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.save-state.dirty { color: #8a5a00; }
+.modal.versions { width: min(680px, 100%); }
+.ver-new { display: flex; gap: 10px; margin: 14px 0; }
+.ver-new input { flex: 1; }
+.ver-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 52vh; overflow-y: auto; }
+.ver-row { display: flex; gap: 14px; align-items: center; justify-content: space-between; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fff; }
+.ver-main { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.ver-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.ver-note { font-size: 13px; padding: 4px 8px; }
+.ver-stats { font-size: 12px; color: var(--muted); }
+.ver-actions { display: flex; gap: 8px; align-items: center; white-space: nowrap; }
