@@ -1,33 +1,26 @@
 import { useState } from "react";
-import { CURRENCIES, OTHER_REGION, REGION_LABELS } from "../data/regions";
-import { LOCATION_RATES } from "../data/ratecard";
-import { fetchFx } from "../lib/currency";
+import { COUNTRY_BY_CODE, countryGroups, countryParams } from "../data/countries";
+import { fetchFx, isConverted } from "../lib/currency";
 import type { Params, Project } from "../lib/model";
 import { NumInput } from "./controls";
 
 type SetFn = (fn: (p: Project) => Project) => void;
 
-export function applyRegion(set: SetFn, region: string) {
-  const loc = LOCATION_RATES.find((l) => l.location === region);
-  if (!loc) return;
-  set((p) => ({
-    ...p,
-    region,
-    params: { ...p.params, roleRates: {}, hourlyRate: null, rateLocation: region, currency: loc.currency, fxRate: null, fxDate: null },
-  }));
+const GROUPS = countryGroups();
+
+export function applyRegion(set: SetFn, code: string) {
+  if (!COUNTRY_BY_CODE[code]) return;
+  set((p) => ({ ...p, region: code, params: { ...p.params, ...countryParams(code) } }));
 }
 
 export function RegionPicker({ project, set }: { project: Project; set: SetFn }) {
   const P = project.params;
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const value = project.region ?? P.rateLocation ?? "";
-  const other = value === OTHER_REGION;
-  const patch = (region: string | null, params: Partial<Params>) =>
-    set((p) => ({ ...p, region, params: { ...p.params, roleRates: {}, hourlyRate: null, ...params } }));
+  const value = project.region ?? "";
+  const country = COUNTRY_BY_CODE[value];
 
   const loadFx = async (code: string) => {
-    if (code === "USD") return patch(OTHER_REGION, { currency: "USD", fxRate: null, fxDate: null });
     setBusy(true);
     setFailed(false);
     const r = await fetchFx(code);
@@ -39,55 +32,40 @@ export function RegionPicker({ project, set }: { project: Project; set: SetFn })
     set((p) => (p.params.currency === code ? { ...p, params: { ...p.params, fxRate: Math.round(r.rate * 10000) / 10000, fxDate: r.date } } : p));
   };
 
-  const choose = (v: string) => {
-    if (v === OTHER_REGION) {
-      patch(OTHER_REGION, { rateLocation: null, currency: P.currency, fxRate: null, fxDate: null });
-      if (P.currency !== "USD") void loadFx(P.currency);
-      return;
-    }
-    applyRegion(set, v);
-  };
-
-  const pickCurrency = (code: string) => {
-    patch(OTHER_REGION, { rateLocation: null, currency: code, fxRate: null, fxDate: null });
-    void loadFx(code);
+  const choose = (code: string) => {
+    applyRegion(set, code);
+    setFailed(false);
+    const next = COUNTRY_BY_CODE[code];
+    if (next && isConverted({ ...P, ...countryParams(code) } as Params)) void loadFx(next.currency);
   };
 
   return (
     <div className="region">
-      <select value={value} onChange={(e) => choose(e.target.value)} aria-label="Country or region">
-        <option value="" disabled>Select country or region</option>
-        {LOCATION_RATES.map((l) => (
-          <option key={l.location} value={l.location}>
-            {REGION_LABELS[l.location] ?? l.location} - {l.currency}
-          </option>
-        ))}
-        <option value={OTHER_REGION}>Another country - choose a currency</option>
-      </select>
-      {other && (
-        <div className="region-other">
-          <select value={P.currency} onChange={(e) => pickCurrency(e.target.value)} aria-label="Currency">
-            {CURRENCIES.map((c) => (
-              <option key={c.code} value={c.code}>{c.code} - {c.name}</option>
+      <select value={value} onChange={(e) => choose(e.target.value)} aria-label="Country">
+        <option value="" disabled>Select country</option>
+        {GROUPS.map((g) => (
+          <optgroup key={g.letter} label={g.letter}>
+            {g.countries.map((c) => (
+              <option key={c.code} value={c.code}>{c.name} - {c.currency}</option>
             ))}
-          </select>
-          {P.currency !== "USD" && (
-            <div className="fx">
-              <span>1 USD =</span>
-              <NumInput
-                value={P.fxRate}
-                step={0.0001}
-                width={120}
-                placeholder={busy ? "Fetching..." : "Rate"}
-                onChange={(v) => set((p) => ({ ...p, params: { ...p.params, fxRate: v, fxDate: v === null ? null : "entered by you" } }))}
-              />
-              <span>{P.currency}</span>
-              <button className="btn small ghost" disabled={busy} onClick={() => void loadFx(P.currency)}>{busy ? "Fetching" : "Refresh"}</button>
-            </div>
-          )}
-          {failed && <p className="hint warn">No live rate. Enter one.</p>}
+          </optgroup>
+        ))}
+      </select>
+      {country && isConverted(P) && (
+        <div className="fx">
+          <span>1 USD =</span>
+          <NumInput
+            value={P.fxRate}
+            step={0.0001}
+            width={120}
+            placeholder={busy ? "Fetching..." : "Rate"}
+            onChange={(v) => set((p) => ({ ...p, params: { ...p.params, fxRate: v, fxDate: v === null ? null : "entered by you" } }))}
+          />
+          <span>{P.currency}</span>
+          <button className="btn small ghost" disabled={busy} onClick={() => void loadFx(P.currency)}>{busy ? "Fetching" : "Refresh"}</button>
         </div>
       )}
+      {failed && <p className="hint warn">No live rate. Enter one.</p>}
     </div>
   );
 }

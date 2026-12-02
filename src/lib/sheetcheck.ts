@@ -84,7 +84,7 @@ export function applyStep3(p: Project, c: Step3Check): Project {
   const s = c.settings;
   return {
     ...p,
-    region: "OTHER",
+    region: "US",
     params: {
       ...p.params,
       rateLocation: null,

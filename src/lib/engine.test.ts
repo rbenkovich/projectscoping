@@ -3,6 +3,7 @@ import fixtures from "./__fixtures__/examples.json";
 import { DEFAULT_PARAMS, newApp, newProject } from "./defaults";
 import { calculate } from "./engine";
 import { buildSummaryPdf } from "./pdf";
+import { COUNTRIES, COUNTRY_BY_CODE, countryGroups, countryParams } from "../data/countries";
 import { applyStep3, compareStep3, settingDiffs, type Step3Check } from "./sheetcheck";
 import { ROLE_KEYS, type Project, type RoleKey } from "./model";
 
@@ -179,8 +180,6 @@ describe("assumed defaults (minimal inputs)", () => {
     const p = newProject();
     p.migration = false;
     p.clientPm = true;
-    p.region = "AMS - US/CA";
-    p.params.rateLocation = "AMS - US/CA";
     p.params.pace = "medium";
     p.apps = [newApp({ name: "AD", type: "Microsoft Active Directory", auth: true, lcm: true, ar: true, pwd: true, certs: true, write: "Auto" })];
     return p;
@@ -197,7 +196,7 @@ describe("assumed defaults (minimal inputs)", () => {
 
   it("only asks the four questions when nothing is entered", () => {
     const est = calculate(newProject());
-    expect(est.gaps.map((g) => g.id).sort()).toEqual(["apps", "clientpm", "migration", "pace", "region"]);
+    expect(est.gaps.map((g) => g.id).sort()).toEqual(["apps", "clientpm", "migration", "pace"]);
     expect(est.gaps.every((g) => g.step === "start")).toBe(true);
   });
 
@@ -236,7 +235,7 @@ describe("assumed defaults (minimal inputs)", () => {
   });
 });
 
-describe("currency by country or region", () => {
+describe("currency by country", () => {
   const base = () => {
     const p = newProject();
     p.migration = false;
@@ -245,40 +244,73 @@ describe("currency by country or region", () => {
     p.apps = [newApp({ name: "AD", type: "Microsoft Active Directory", auth: true })];
     return p;
   };
-
-  it("asks for the region until it is answered", () => {
-    expect(calculate(base()).gaps.some((g) => g.id === "region")).toBe(true);
-  });
-
-  it("uses the rate card currency and rates for a region", () => {
+  const inCountry = (code: string, fxRate: number | null = null) => {
     const p = base();
-    p.region = "EMEA - UK";
-    p.params.rateLocation = "EMEA - UK";
-    p.params.currency = "GBP";
+    p.region = code;
+    p.params = { ...p.params, ...countryParams(code), fxRate };
+    return p;
+  };
+  const impRate = (e: ReturnType<typeof calculate>) => e.roles.find((r) => r.key === "imp")!.rate;
+
+  it("defaults to the United States and its rate card in USD", () => {
+    const p = base();
+    expect(p.region).toBe("US");
     const e = calculate(p);
-    expect(e.currency).toBe("GBP");
-    expect(e.roles.find((r) => r.key === "imp")!.rate).toBe(250);
-    expect(e.gaps.some((g) => g.id === "region")).toBe(false);
+    expect(e.currency).toBe("USD");
+    expect(impRate(e)).toBe(275);
+    expect(e.gaps.some((g) => g.id === "region" || g.id === "fx")).toBe(false);
   });
 
-  it("converts USD blended rates into another currency and needs a rate", () => {
-    const p = base();
-    p.region = "OTHER";
-    p.params.currency = "CAD";
+  it("lists every country once, alphabetically, each with its own currency", () => {
+    const names = COUNTRIES.map((c) => c.name.normalize("NFD").replace(/[\u0300-\u036f]/g, ""));
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
+    expect(new Set(COUNTRIES.map((c) => c.code)).size).toBe(COUNTRIES.length);
+    expect(COUNTRY_BY_CODE.AU.currency).toBe("AUD");
+    expect(COUNTRY_BY_CODE.NZ.currency).toBe("NZD");
+    expect(countryGroups()[0].letter).toBe("A");
+  });
+
+  it("Australia uses the ANZ rate card in AUD", () => {
+    const e = calculate(inCountry("AU"));
+    expect(e.currency).toBe("AUD");
+    expect(impRate(e)).toBe(300);
+  });
+
+  it("New Zealand is NZD from the blended USD rate, not AUD", () => {
+    const p = inCountry("NZ");
     expect(calculate(p).gaps.some((g) => g.id === "fx")).toBe(true);
-    p.params.fxRate = 1.4;
+    p.params.fxRate = 1.7;
     const e = calculate(p);
-    expect(e.currency).toBe("CAD");
-    expect(e.roles.find((r) => r.key === "imp")!.rate).toBe(420);
-    expect(e.gaps.some((g) => g.id === "fx")).toBe(false);
+    expect(e.currency).toBe("NZD");
+    expect(impRate(e)).toBe(510);
+  });
+
+  it("the United Kingdom uses its rate card in GBP", () => {
+    const e = calculate(inCountry("GB"));
+    expect(e.currency).toBe("GBP");
+    expect(impRate(e)).toBe(250);
+  });
+
+  it("converts a USD rate card into the local currency (France in EUR)", () => {
+    const p = inCountry("FR");
+    expect(calculate(p).gaps.some((g) => g.id === "fx")).toBe(true);
+    p.params.fxRate = 0.9;
+    const e = calculate(p);
+    expect(e.currency).toBe("EUR");
+    expect(impRate(e)).toBe(205);
     expect(e.assumptions.some((a) => a.id === "fx")).toBe(true);
   });
 
+  it("countries without a rate card convert the blended rate", () => {
+    const p = inCountry("CA", 1.4);
+    expect(impRate(calculate(p))).toBe(385);
+    const jp = inCountry("JP", 150);
+    expect(calculate(jp).currency).toBe("JPY");
+    expect(impRate(calculate(jp))).toBe(45000);
+  });
+
   it("scales the weekend go-live charge when converting", () => {
-    const p = base();
-    p.region = "OTHER";
-    p.params.currency = "CAD";
-    p.params.fxRate = 2;
+    const p = inCountry("NZ", 2);
     p.params.weekend = true;
     expect(calculate(p).weekendCost).toBe(15000);
   });
@@ -291,9 +323,8 @@ describe("scope summary pdf", () => {
     p.customerName = "CustomerX";
     p.migration = false;
     p.clientPm = true;
-    p.region = "EMEA - UK";
-    p.params.rateLocation = "EMEA - UK";
-    p.params.currency = "GBP";
+    p.region = "GB";
+    p.params = { ...p.params, ...countryParams("GB") };
     p.params.pace = "fast";
     p.apps = [newApp({ name: "AD", type: "Microsoft Active Directory", auth: true, lcm: true, write: "Auto" })];
     p.customer.officialName = "CustomerX Ltd";

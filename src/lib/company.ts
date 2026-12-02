@@ -1,3 +1,4 @@
+import { COUNTRIES } from "../data/countries";
 import { cleanDomain } from "./branding";
 import type { Customer } from "./model";
 
@@ -278,21 +279,16 @@ export async function lookupCompany(website: string): Promise<Partial<Customer> 
   return { ...out, status: got === 0 ? "none" : got >= 3 ? "found" : "partial" };
 }
 
-const REGION_BY_COUNTRY: [RegExp, string][] = [
-  [/united states|^usa?$|canada/i, "AMS - US/CA"],
-  [/mexico|brazil|argentina|chile|colombia|peru|uruguay|costa rica|panama/i, "AMS - LATAM"],
-  [/australia|new zealand/i, "APAC - ANZ"],
-  [/singapore|hong kong/i, "APAC - Singapore/Hong Kong"],
-  [/france/i, "EMEA - France"],
-  [/netherlands/i, "EMEA - Netherlands"],
-  [/denmark|finland|norway|sweden|iceland/i, "EMEA - Nordics"],
-  [/south africa/i, "EMEA - South Africa"],
-  [/switzerland/i, "EMEA - Switzerland"],
-  [/united kingdom|^uk$|^gb$|england|scotland|wales|northern ireland/i, "EMEA - UK"],
+const COUNTRY_ALIASES: [RegExp, string][] = [
+  [/\bu\.?s\.?a?\b|united states|america/i, "US"],
+  [/\buk\b|\bgb\b|united kingdom|england|scotland|wales|northern ireland/i, "GB"],
+  [/\buae\b|emirates/i, "AE"],
 ];
 
 export function suggestRegion(c: Customer): string | null {
   const text = `${c.country} ${c.address.split(",").slice(-2).join(" ")}`;
-  for (const [re, region] of REGION_BY_COUNTRY) if (re.test(text)) return region;
-  return null;
+  for (const [re, code] of COUNTRY_ALIASES) if (re.test(text)) return code;
+  const lower = text.toLowerCase();
+  const hit = [...COUNTRIES].sort((a, b) => b.name.length - a.name.length).find((k) => lower.includes(k.name.toLowerCase()));
+  return hit?.code ?? null;
 }

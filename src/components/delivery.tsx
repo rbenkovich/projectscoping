@@ -29,7 +29,7 @@ export function DeliveryStep({ project, est, set }: Props) {
 
       <Card title="Rates">
         <div className="qlist">
-          <Q label="Country or region"><RegionPicker project={project} set={set} /></Q>
+          <Q label="Country"><RegionPicker project={project} set={set} /></Q>
           {!P.rateLocation && (
             <>
               <Q label="Blended rate - standard project"><NumInput value={P.blended} onChange={(v) => setP({ blended: v ?? 0 })} width={110} /></Q>

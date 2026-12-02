@@ -1,14 +1,17 @@
+import { LOCATION_RATES } from "../data/ratecard";
 import type { Params } from "./model";
 
-const roundTo5 = (n: number) => Math.round(n / 5) * 5;
-
-export function fxFor(p: Params): number {
-  if (p.rateLocation || p.currency === "USD") return 1;
-  return p.fxRate && p.fxRate > 0 ? p.fxRate : 1;
-}
+export const roundTo5 = (n: number) => Math.round(n / 5) * 5;
 
 export function isConverted(p: Params): boolean {
-  return !p.rateLocation && p.currency !== "USD";
+  if (p.currency === "USD") return false;
+  const card = p.rateLocation ? LOCATION_RATES.find((l) => l.location === p.rateLocation) : undefined;
+  return !card || card.currency === "USD";
+}
+
+export function fxFor(p: Params): number {
+  if (!isConverted(p)) return 1;
+  return p.fxRate && p.fxRate > 0 ? p.fxRate : 1;
 }
 
 export function localBlended(p: Params, migration: boolean): number {
@@ -18,7 +21,7 @@ export function localBlended(p: Params, migration: boolean): number {
 }
 
 export function localFixed(p: Params, usd: number): number {
-  return p.rateLocation ? usd : Math.round(usd * fxFor(p));
+  return isConverted(p) ? Math.round(usd * fxFor(p)) : usd;
 }
 
 export async function fetchFx(code: string): Promise<{ rate: number; date: string } | null> {

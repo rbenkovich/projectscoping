@@ -4,6 +4,7 @@ import { LibraryView } from "./components/library";
 import { RefineStep } from "./components/refine";
 import { ReviewStep } from "./components/review";
 import { ScopeDialog, type ScopeMeta } from "./components/scopedialog";
+import { countryForLegacyRegion } from "./data/countries";
 import { SfdcDialog } from "./components/sfdc";
 import { buildOpportunity } from "./lib/salesforce";
 import { StartStep } from "./components/start";
@@ -43,10 +44,12 @@ interface Store {
 function hydrate(raw: Partial<Project> | undefined): Project {
   const base = newProject();
   const status = raw?.customer?.status === "fetching" ? "idle" : raw?.customer?.status;
+  const params = { ...base.params, ...raw?.params };
   return {
     ...base,
     ...raw,
-    params: { ...base.params, ...raw?.params },
+    region: countryForLegacyRegion(raw?.region ?? raw?.params?.rateLocation, params.currency),
+    params,
     customer: { ...base.customer, ...raw?.customer, ...(status ? { status } : {}) },
     contacts: raw?.contacts ?? [],
   };

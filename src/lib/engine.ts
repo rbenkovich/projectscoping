@@ -1,7 +1,8 @@
 import { CONNECTORS, type Connector } from "../data/connectors";
 import { LINES } from "../data/lines";
 import { LOCATION_RATES } from "../data/ratecard";
-import { isConverted, localBlended, localFixed } from "./currency";
+import { isConverted, fxFor, localBlended, localFixed, roundTo5 } from "./currency";
+import { COUNTRY_BY_CODE } from "../data/countries";
 import { ASSUMED_LINES, DEFAULT_CONTINGENCY } from "./defaults";
 import {
   ROLE_KEYS,
@@ -181,12 +182,13 @@ export function calculate(project: Project): Estimate {
   const locRate = P.rateLocation ? LOCATION_RATES.find((l) => l.location === P.rateLocation) : undefined;
   const defaultRate = (k: RoleKey): number => {
     if (locRate) {
-      return { lead: locRate.leadership, pl: locRate.projectLead, sa: locRate.architect, asa: locRate.architect, imp: locRate.implementer }[k];
+      const usd = { lead: locRate.leadership, pl: locRate.projectLead, sa: locRate.architect, asa: locRate.architect, imp: locRate.implementer }[k];
+      return isConverted(P) ? roundTo5(usd * fxFor(P)) : usd;
     }
     return localBlended(P, migration);
   };
   const rateFor = (k: RoleKey) => P.roleRates[k] ?? P.hourlyRate ?? defaultRate(k);
-  const currency = locRate ? locRate.currency : P.currency;
+  const currency = locRate && !isConverted(P) ? locRate.currency : P.currency;
 
   const denom = P.saCount + 2 * P.impCount;
   const saImpl = denom > 0 ? roundUp(techHours * (P.saCount / denom)) : 0;
@@ -413,7 +415,7 @@ function review(
   const P = p.params;
   assumptions.push({
     id: "team",
-    text: `Team and rates: ${P.saCount} Solution Architect, ${P.impCount} implementer, Project Lead ${ctx.pmPerWeek} hrs/week${ctx.clientPm ? " (customer provides a PM)" : ""}, ${Math.round((p.contingency ?? DEFAULT_CONTINGENCY) * 100)}% contingency, ${P.testingPct}% internal testing, ${P.overheadPct}% overhead, ${P.rateLocation ? `${P.rateLocation} rate card` : `${ctx.currency} ${ctx.rate}/hr blended rate`}.`,
+    text: `Team and rates: ${P.saCount} Solution Architect, ${P.impCount} implementer, Project Lead ${ctx.pmPerWeek} hrs/week${ctx.clientPm ? " (customer provides a PM)" : ""}, ${Math.round((p.contingency ?? DEFAULT_CONTINGENCY) * 100)}% contingency, ${P.testingPct}% internal testing, ${P.overheadPct}% overhead, ${P.rateLocation ? `${(p.region && COUNTRY_BY_CODE[p.region]?.name) || P.rateLocation} rate card` : `${ctx.currency} ${ctx.rate}/hr blended rate`}.`,
   });
   if (isConverted(P) && P.fxRate)
     assumptions.push({

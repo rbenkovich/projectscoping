@@ -2,7 +2,7 @@ import type { Estimate, Pace, Project } from "../lib/model";
 import { AppsStep } from "./apps";
 import { Card, Q, YesNo } from "./controls";
 import { ContextStep, type ContextDoc } from "./context";
-import { REGION_LABELS } from "../data/regions";
+import { COUNTRY_BY_CODE } from "../data/countries";
 import { suggestRegion } from "../lib/company";
 import type { Step3Check } from "../lib/sheetcheck";
 import { SheetCheck } from "./sheetcheck";
@@ -66,12 +66,12 @@ export function StartStep(props: Props) {
           <Q label="Customer provides a project manager?">
             <YesNo value={project.clientPm} onChange={(v) => set((p) => ({ ...p, clientPm: v }))} />
           </Q>
-          <Q label="Country or region">
+          <Q label="Country">
             <div className="region-wrap">
               <RegionPicker project={project} set={set} />
-              {!project.region && !P.rateLocation && suggested && (
+              {suggested && suggested !== project.region && (
                 <button className="chip suggest-chip" onClick={() => applyRegion(set, suggested)}>
-                  Website says {project.customer.country || "this region"}: use {REGION_LABELS[suggested] ?? suggested}
+                  Company looks to be in {COUNTRY_BY_CODE[suggested]?.name ?? suggested}: use it
                 </button>
               )}
             </div>

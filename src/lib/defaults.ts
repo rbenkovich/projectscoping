@@ -1,3 +1,4 @@
+import { COUNTRY_BY_CODE, DEFAULT_COUNTRY, rateCardFor } from "../data/countries";
 import type { AppLine, Params, Project } from "./model";
 
 export const DEFAULT_PARAMS: Params = {
@@ -117,10 +118,10 @@ export function newProject(): Project {
     overrides: {},
     contingency: DEFAULT_CONTINGENCY,
     paramNotes: "",
-    region: null,
+    region: DEFAULT_COUNTRY,
     customer: newCustomer(),
     contacts: [],
     assumeDefaults: true,
-    params: structuredClone(DEFAULT_PARAMS),
+    params: { ...structuredClone(DEFAULT_PARAMS), rateLocation: rateCardFor(DEFAULT_COUNTRY), currency: COUNTRY_BY_CODE[DEFAULT_COUNTRY].currency },
   };
 }

@@ -63,7 +63,9 @@ export async function importWorksheet(file: File): Promise<ImportResult> {
     if (v !== null) p.inputs[def.row] = v;
   }
 
-  p.region = "OTHER";
+  p.region = "US";
+  p.params.rateLocation = null;
+  p.params.currency = "USD";
 
   const est = calculate(p);
   for (const def of LINES) {
