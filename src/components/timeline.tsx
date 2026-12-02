@@ -83,29 +83,35 @@ export function TimelineStep({ project, est, set }: { project: Project; est: Est
       <Card
         title="Project timeline"
         subtitle="An indicative plan, worked out from the hours, team size and pace. Bars show when each part of the work is expected to happen. It will be firmed up in the detailed plan."
-        aside={
-          <div className="tl-aside">
-            <div className="tl-export" role="group" aria-label="Export timeline">
-              <span className="field-label">Export</span>
-              <div className="row">
-                <button className="btn small" disabled={tl.weeks === 0 || !!busy} onClick={() => void exportPdf()}>{busy === "pdf" ? "Building..." : "PDF"}</button>
-                <button className="btn small" disabled={tl.weeks === 0 || !!busy} onClick={() => void exportPng()}>{busy === "png" ? "Building..." : "Image (PNG)"}</button>
-                <button className="btn small" disabled={tl.weeks === 0 || !!busy} onClick={() => void exportCsv()} title="Opens in Excel or Project">Spreadsheet (CSV)</button>
-              </div>
-            </div>
-          <label className="tl-start">
-            <span className="field-label">Planned start date (optional)</span>
-            <input type="date" value={start ?? ""} onChange={(e) => set((p) => ({ ...p, startDate: e.target.value || undefined }))} />
-          </label>
-          </div>
-        }
       >
+
         {tl.weeks === 0 ? (
           <div className="empty">The timeline appears once the scope is ready. Answer the open questions on the Start tab and add at least one application.</div>
         ) : (
           <>
+            <div className="tl-meta">
+              <span className="tl-chip"><strong>{tl.weeks}</strong> weeks</span>
+              {start && <span className="tl-chip">{shortDate(weekDate(start, 1))} – {shortDate(weekDate(start, tl.weeks, true))}</span>}
+              <label className="tl-start">
+                <span className="field-label">Start date</span>
+                <input type="date" value={start ?? ""} onChange={(e) => set((p) => ({ ...p, startDate: e.target.value || undefined }))} />
+              </label>
+              <div className="tl-export" role="group" aria-label="Export timeline">
+                <button className="btn small" disabled={!!busy} onClick={() => void exportPdf()}>{busy === "pdf" ? "Building..." : "PDF"}</button>
+                <button className="btn small" disabled={!!busy} onClick={() => void exportPng()}>{busy === "png" ? "Building..." : "Image"}</button>
+                <button className="btn small" disabled={!!busy} onClick={() => void exportCsv()} title="Opens in Excel or Project">Spreadsheet</button>
+              </div>
+            </div>
+            <Inspector
+              item={sel}
+              start={start}
+              custom={isCustom}
+              onPatch={(p) => sel && patch(sel.id, p)}
+              onReset={() => sel && set((pr) => resetTimelineItem(pr, sel.id))}
+              onRemove={() => { if (sel) { patch(sel.id, { hidden: true }); setSelected(null); } }}
+            />
             <div className="tl-toolbar">
-              <span className="hint">Drag a bar to move it, drag its edges to change its length, or click it to edit. Arrow keys also work on a selected bar (hold Shift to change its length). Edits change the plan only, not the price.</span>
+              <span className="hint">Drag a bar to move it, or drag its ends to change the length. Arrow keys nudge the selected bar. Hold Shift to change its length. Changes update the plan only, not the price.</span>
               <div className="row">
                 <button className="btn small" onClick={addBar}>+ Add bar</button>
                 <button className="btn small" disabled={!edited} onClick={resetAll} title="Put every bar back to the calculated plan">Reset to default</button>
@@ -129,13 +135,22 @@ export function TimelineStep({ project, est, set }: { project: Project; est: Est
                 )}
                 <div className="g-label g-head" style={{ gridRow: start ? 2 : 1, gridColumn: 1 }}>Week</div>
                 {Array.from({ length: tl.weeks }, (_, i) => (
-                  <div key={i} className="g-week" style={{ gridRow: start ? 2 : 1, gridColumn: i + 2 }}>{i + 1}</div>
+                  <div key={i} className={`g-week${(i + 1) % 4 === 0 ? " mark" : ""}`} style={{ gridRow: start ? 2 : 1, gridColumn: i + 2 }}>{i + 1}</div>
                 ))}
+                <div className="g-label g-head" style={{ gridRow: start ? 3 : 2, gridColumn: 1 }}>Milestones</div>
+                {Array.from({ length: tl.weeks }, (_, i) => {
+                  const here = tl.milestones.filter((m) => m.week === i + 1);
+                  return (
+                    <div key={i} className="g-mile" style={{ gridRow: start ? 3 : 2, gridColumn: i + 2 }} title={here.map((m) => `${m.label}${start ? `, ${shortDate(weekDate(start, m.week))}` : ""}`).join("\n")}>
+                      {here.length > 0 && <i />}
+                    </div>
+                  );
+                })}
 
                 {view.items.map((it, idx) => (
                   <Row
                     key={it.id}
-                    index={idx}
+                    row={(start ? 4 : 3) + idx}
                     item={it}
                     weeks={tl.weeks}
                     start={start}
@@ -157,39 +172,6 @@ export function TimelineStep({ project, est, set }: { project: Project; est: Est
           </>
         )}
       </Card>
-
-      {tl.weeks > 0 && sel && (
-        <Card
-          title={`Edit bar: ${sel.label}`}
-          subtitle={`${start ? `${shortDate(weekDate(start, sel.start))} to ${shortDate(weekDate(start, sel.start + sel.weeks - 1, true))}. ` : ""}Changes apply straight away to the chart, the tables, the exports and the documents.`}
-          aside={<button className="btn small" onClick={() => setSelected(null)}>Close</button>}
-        >
-          <div className="bar-edit">
-            <label>
-              <span className="field-label">Name</span>
-              <input value={sel.label} onChange={(e) => patch(sel.id, { label: e.target.value })} />
-            </label>
-            <label>
-              <span className="field-label">Type (colour)</span>
-              <select value={sel.track} onChange={(e) => patch(sel.id, { track: e.target.value as Track })}>
-                {(Object.keys(TRACK_LABEL) as Track[]).map((t) => <option key={t} value={t}>{TRACK_LABEL[t]}</option>)}
-              </select>
-            </label>
-            <label>
-              <span className="field-label">Starts in week</span>
-              <input type="number" min={1} value={sel.start} onChange={(e) => patch(sel.id, { start: Math.max(1, Math.round(Number(e.target.value) || 1)) })} />
-            </label>
-            <label>
-              <span className="field-label">Lasts (weeks)</span>
-              <input type="number" min={1} value={sel.weeks} onChange={(e) => patch(sel.id, { weeks: Math.max(1, Math.round(Number(e.target.value) || 1)) })} />
-            </label>
-          </div>
-          <div className="row" style={{ marginTop: 12 }}>
-            {!isCustom && <button className="btn small" onClick={() => set((pr) => resetTimelineItem(pr, sel.id))}>Reset this bar</button>}
-            <button className="btn small danger" onClick={() => { patch(sel.id, { hidden: true }); setSelected(null); }}>Remove bar</button>
-          </div>
-        </Card>
-      )}
 
       {tl.weeks > 0 && removed.length > 0 && (
         <div className="notice">
@@ -224,7 +206,7 @@ export function TimelineStep({ project, est, set }: { project: Project; est: Est
               </thead>
               <tbody>
                 {tl.items.map((it) => (
-                  <tr key={it.id}>
+                  <tr key={it.id} className={selected === it.id ? "picked" : ""} onClick={() => setSelected(it.id)}>
                     <td>
                       {it.label}
                       {it.note && <span className="hint block">{it.note}</span>}
@@ -244,9 +226,52 @@ export function TimelineStep({ project, est, set }: { project: Project; est: Est
   );
 }
 
+function Stepper({ label, value, min, hint, onChange }: { label: string; value: number; min: number; hint: string; onChange: (n: number) => void }) {
+  const setN = (n: number) => onChange(Math.max(min, Math.round(Number.isFinite(n) ? n : min)));
+  return (
+    <label className="tl-step">
+      <span className="field-label">{label}</span>
+      <span className="tl-step-ctl">
+        <button type="button" aria-label={`Decrease ${label}`} disabled={value <= min} onClick={() => setN(value - 1)}>-</button>
+        <input type="number" min={min} value={value} onChange={(e) => setN(Number(e.target.value))} />
+        <button type="button" aria-label={`Increase ${label}`} onClick={() => setN(value + 1)}>+</button>
+      </span>
+      <span className="hint">{hint}</span>
+    </label>
+  );
+}
+
+function Inspector({ item, start, custom, onPatch, onReset, onRemove }: { item: TimelineItem | null; start?: string; custom: boolean; onPatch: (p: { label?: string; track?: Track; start?: number; weeks?: number }) => void; onReset: () => void; onRemove: () => void }) {
+  if (!item) {
+    return <div className="tl-inspector idle">Select a bar to rename it or change when it runs. You can also drag it straight on the chart.</div>;
+  }
+  const end = item.start + item.weeks - 1;
+  const from = start ? shortDate(weekDate(start, item.start)) : `Week ${item.start}`;
+  const to = start ? shortDate(weekDate(start, end, true)) : `Week ${end}`;
+  return (
+    <div className="tl-inspector">
+      <label className="tl-name">
+        <span className="field-label">Bar</span>
+        <input value={item.label} aria-label="Bar name" onChange={(e) => onPatch({ label: e.target.value })} />
+      </label>
+      <div className="tl-tracks" role="group" aria-label="Bar type">
+        {(Object.keys(TRACK_LABEL) as Track[]).map((t) => (
+          <button key={t} type="button" className={`tl-track ${t}${item.track === t ? " on" : ""}`} onClick={() => onPatch({ track: t })}>{TRACK_LABEL[t]}</button>
+        ))}
+      </div>
+      <Stepper label="Starts" value={item.start} min={1} hint={from} onChange={(n) => onPatch({ start: n })} />
+      <Stepper label="Length" value={item.weeks} min={1} hint={`${item.weeks} wk${item.weeks === 1 ? "" : "s"} · ends ${to}`} onChange={(n) => onPatch({ weeks: n })} />
+      <div className="tl-inspector-actions">
+        {!custom && <button className="btn small" onClick={onReset}>Reset</button>}
+        <button className="btn small danger" onClick={onRemove}>Remove</button>
+      </div>
+    </div>
+  );
+}
+
 interface RowProps {
   item: TimelineItem;
-  index: number;
+  row: number;
   weeks: number;
   start?: string;
   selected: boolean;
@@ -256,11 +281,10 @@ interface RowProps {
   onCommit: (v: { start: number; weeks: number }) => void;
 }
 
-function Row({ item, index, weeks, start, selected, onSelect, gantt, onDrag, onCommit }: RowProps) {
+function Row({ item, row, weeks, start, selected, onSelect, gantt, onDrag, onCommit }: RowProps) {
   const end = item.start + item.weeks - 1;
   const when = start ? `${shortDate(weekDate(start, item.start))} to ${shortDate(weekDate(start, end, true))}` : `Week ${item.start}${end > item.start ? ` to ${end}` : ""}`;
   const tip = `${item.label}: ${when} (${item.weeks} week${item.weeks === 1 ? "" : "s"}${item.hours > 0 ? `, ${num(item.hours)} hours` : ""})`;
-  const row = index + (start ? 3 : 2);
   const op = useRef<{ mode: "move" | "l" | "r"; x: number; start: number; weeks: number; moved: boolean; last: { start: number; weeks: number } } | null>(null);
 
   const compute = (mode: "move" | "l" | "r", s0: number, w0: number, dw: number) => {
@@ -328,7 +352,8 @@ function Row({ item, index, weeks, start, selected, onSelect, gantt, onDrag, onC
         onKeyDown={key}
       >
         <i className="g-handle l" data-handle="l" />
-        {item.weeks >= 3 && <span>{item.weeks} wks</span>}
+        {item.weeks >= 2 && <span className="g-bar-name">{item.label}</span>}
+        {item.weeks >= 4 && <span className="g-bar-len">{item.weeks}w</span>}
         <i className="g-handle r" data-handle="r" />
       </div>
     </>
