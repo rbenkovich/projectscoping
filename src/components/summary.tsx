@@ -84,12 +84,9 @@ export function SummaryView({ project, est: live, compact = false, onGaps }: Pro
           <div><span>Duration</span><strong><Flash v={est.weeks}>{est.weeks} wks</Flash></strong></div>
           <div><span>Rate / day</span><strong><Flash v={Math.round(est.perDay)}>{money(est.perDay, cur)}</Flash></strong></div>
         </div>
-        {onGaps &&
-          (est.ready ? (
-            <button className="btn primary full" onClick={onGaps}>Review and generate documents</button>
-          ) : (
-            <button className="gapbtn" onClick={onGaps}>{est.gaps.length} required answer{est.gaps.length === 1 ? "" : "s"} left - figures are provisional</button>
-          ))}
+        {onGaps && !est.ready && (
+          <button className="gapbtn" onClick={onGaps}>{est.gaps.length} required answer{est.gaps.length === 1 ? "" : "s"} left - figures are provisional</button>
+        )}
         {est.warnings.filter((w) => w.level === "warn").map((w) => (
           <div className="sum-flag" key={w.id}>{w.text}</div>
         ))}
