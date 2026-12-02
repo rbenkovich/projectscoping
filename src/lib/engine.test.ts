@@ -317,7 +317,7 @@ describe("currency by country", () => {
   });
 });
 
-describe("scope summary pdf", () => {
+describe("budgetary quote pdf", () => {
   it("builds a multi-section summary including customer and contacts", async () => {
     const p = newProject();
     p.title = "CustomerX Scoping";

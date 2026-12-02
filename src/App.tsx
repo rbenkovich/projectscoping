@@ -312,7 +312,7 @@ export default function App() {
     setSummaryBusy(true);
     try {
       const pdf = await buildSummaryPdf(project, est, docs.filter((d) => d.status === "done").map((d) => d.name));
-      pdf.save(`${fileSlug(project.title || project.customerName)}-scope-summary.pdf`);
+      pdf.save(`${fileSlug(project.title || project.customerName)}-budgetary-quote.pdf`);
     } finally {
       setSummaryBusy(false);
     }
@@ -398,7 +398,7 @@ export default function App() {
                 title={est.ready ? "Download a PDF summarising the whole scope" : `Answer the ${est.gaps.length} required question(s) on the Start tab first`}
                 onClick={() => void downloadSummary()}
               >
-                {summaryBusy ? "Building PDF..." : "Download scope summary (PDF)"}
+                {summaryBusy ? "Building PDF..." : "Download budgetary quote (PDF)"}
               </button>
               <button
                 className="btn small"
