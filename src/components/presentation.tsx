@@ -39,7 +39,7 @@ export function PresentationStep({ project, est }: { project: Project; est: Esti
   return (
     <Card
       title="PowerPoint presentation"
-      subtitle="Build a customer-ready PowerPoint deck for a sales conversation, using the SailPoint template."
+      subtitle="Customer-ready deck for a sales conversation."
       aside={
         <button className="btn small primary" disabled={!est.ready || busy} onClick={() => void generate()}>
           {busy ? "Building deck..." : "Download PowerPoint (.pptx)"}
@@ -56,7 +56,7 @@ export function PresentationStep({ project, est }: { project: Project; est: Esti
               <input type="checkbox" checked={pricing} onChange={(e) => setPricing(e.target.checked)} />
               <span>
                 <strong>Include pricing</strong>
-                <span className="muted"> Investment slide with fees by role and the total. Contingency detail and internal margins are never shown.</span>
+                <span className="muted"> Investment slide with fees by role and the total.</span>
               </span>
             </label>
             <label className="check">
@@ -67,15 +67,15 @@ export function PresentationStep({ project, est }: { project: Project; est: Esti
               </span>
             </label>
           </div>
-          <h3 className="deck-h">Slides in this deck ({outline.length})</h3>
-          <ol className="deck-outline">
-            {outline.map((t, i) => (
-              <li key={`${t}-${i}`}>{t}</li>
-            ))}
-          </ol>
-          <p className="muted">
-            The deck opens in PowerPoint with the SailPoint theme, fonts and layouts. Review it before sharing: the timeline is an indicative plan, and the figures are budgetary.
-          </p>
+          <details className="deck-slides">
+            <summary>Slides in this deck ({outline.length})</summary>
+            <ol className="deck-outline">
+              {outline.map((t, i) => (
+                <li key={`${t}-${i}`}>{t}</li>
+              ))}
+            </ol>
+          </details>
+          <p className="muted">The deck uses the SailPoint theme. The timeline is indicative and the figures are budgetary.</p>
         </div>
       )}
     </Card>

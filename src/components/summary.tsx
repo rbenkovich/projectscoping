@@ -29,6 +29,7 @@ interface Props {
   project: Project;
   est: Estimate;
   compact?: boolean;
+  dense?: boolean;
   part?: "side" | "detail";
   onGaps?: () => void;
 }
@@ -56,7 +57,7 @@ function zeroed(e: Estimate): Estimate {
   };
 }
 
-export function SummaryView({ project, est: live, compact = false, part = "side", onGaps }: Props) {
+export function SummaryView({ project, est: live, compact = false, dense = false, part = "side", onGaps }: Props) {
   const side = part === "side";
   const blank = !project.apps.some((a) => a.qty > 0);
   const est = blank ? zeroed(live) : live;
@@ -74,10 +75,10 @@ export function SummaryView({ project, est: live, compact = false, part = "side"
   const paceLabel = P.pace === "fast" ? "Fast" : P.pace === "medium" ? "Medium" : "Not set";
 
   return (
-    <div className="sumview">
+    <div className={`sumview${dense ? " dense" : ""}`}>
       {side && (
       <div className="sum-head">
-        <div className="sum-title">{est.ready ? "Live estimate" : "Live estimate (provisional)"}</div>
+        {!dense && <div className="sum-title">{est.ready ? "Live estimate" : "Live estimate (provisional)"}</div>}
         <div className="sum-big">
           <Flash v={Math.round(est.totalCost)}>{money(est.totalCost, cur)}</Flash>
           {delta !== 0 && <span className={`delta ${delta > 0 ? "up" : "down"}`}>{delta > 0 ? "+" : "-"}{money(Math.abs(delta), cur)}</span>}
@@ -101,7 +102,7 @@ export function SummaryView({ project, est: live, compact = false, part = "side"
         <table className="tbl mini">
           <thead><tr><th>Role</th><th className="r">#</th><th className="r">Hrs/wk</th><th className="r">Wks</th><th className="r">Hours</th><th className="r">Rate</th><th className="r">Cost</th></tr></thead>
           <tbody>
-            {est.roles.map((r) => (
+            {est.roles.filter((r) => !dense || r.hours > 0 || est.roles.every((x) => x.hours === 0)).map((r) => (
               <tr key={r.key} className={r.hours === 0 ? "zero" : ""}>
                 <td title={r.sku}>{r.name.replace(" (large projects)", "")}</td>
                 <td className="r">{r.count}</td>

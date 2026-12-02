@@ -44,13 +44,10 @@ export function ReviewStep({
         </Card>
       )}
 
-      <Card title={est.ready ? "Estimate summary" : "Estimate summary (provisional)"}>
-        <SummaryView project={project} est={est} />
-      </Card>
-
+      <div className="review-top">
       <Card
         title="Budgetary Quote"
-        subtitle="The quote for the customer, with an executive summary, scope, timeline and fees. Choose a format."
+        subtitle="Customer quote with executive summary, scope, timeline and fees."
       >
         <div className="row wrap">
           <button className="btn primary" disabled={!est.ready || !!busy} onClick={() => onDownload("pdf")}>
@@ -63,7 +60,13 @@ export function ReviewStep({
         {!est.ready && <p className="needs">Answer the {est.gaps.length} required question(s) above to unlock the quote.</p>}
       </Card>
 
-      <PresentationStep project={project} est={est} />
+        <PresentationStep project={project} est={est} />
+      </div>
+
+      <Card title={est.ready ? "Estimate summary" : "Estimate summary (provisional)"}>
+        <SummaryView project={project} est={est} dense />
+      </Card>
+
     </>
   );
 }
