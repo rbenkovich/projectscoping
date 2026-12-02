@@ -140,15 +140,16 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
     );
   };
 
-  const group = (title: string, hint: string, list: AppLine[], addLabel: string, onAdd: () => void) => (
+  const group = (title: string, hint: string, list: AppLine[], addLabel: string, onAdd: () => void, required = false) => (
     <div className="app-group">
       <header className="group-head">
         <div>
-          <h3>{title} <span className="count">{list.length}</span></h3>
+          <h3>{title} <span className="count">{list.length}</span>{required && <span className="req-tag">Required</span>}</h3>
           <span className="hint">{hint}</span>
         </div>
         <button className={`btn ${list.length === 0 ? "primary" : ""}`} onClick={onAdd}>{addLabel}</button>
       </header>
+      {required && !list.some((a) => a.qty > 0) && <p className="needs" role="alert">At least one authoritative source is required. Add one with a quantity of 1 or more.</p>}
       {list.length === 0 ? <div className="empty small">None yet.</div> : <div className="apps"><div className={`app-head ${compact ? "compact" : ""}`}><span /><span>Qty</span><span>Name</span><span>Connector</span><span>Write type</span><span>Options</span><span /></div>{list.map((a, i) => renderApp(a, i + 1))}</div>}
     </div>
   );
@@ -184,7 +185,7 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
           })}
         </div>
       </div>
-      {group("Authoritative sources", "Where identity data originates, such as HR systems or directories.", sources, "+ Authoritative source", () => add({ auth: true }))}
+      {group("Authoritative sources", "Where identity data originates, such as HR systems or directories.", sources, "+ Authoritative source", () => add({ auth: true }), true)}
       {group("Applications", "Target applications and systems that identities are provisioned to or governed in.", targets, "+ Application", () => add())}
       {project.apps.length > MAX_APP_LINES && <p className="needs">The worksheet supports up to {MAX_APP_LINES} lines. Enter repeated apps of the same type as a quantity instead.</p>}
       {!compact && (

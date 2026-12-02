@@ -116,3 +116,19 @@ describe("third tenant", () => {
     expect(calculate(p).totalHours).toBe(base.totalHours);
   });
 });
+
+describe("authoritative source", () => {
+  it("is required before the scope is ready", () => {
+    const p = scoped();
+    expect(calculate(p).gaps.some((g) => g.id === "apps-auth")).toBe(false);
+    p.apps.forEach((a) => (a.auth = false));
+    const e = calculate(p);
+    expect(e.gaps.some((g) => g.id === "apps-auth" && g.step === "apps")).toBe(true);
+    expect(e.ready).toBe(false);
+    p.apps[0].auth = true;
+    p.apps[0].qty = 0;
+    expect(calculate(p).gaps.some((g) => g.id === "apps-auth")).toBe(true);
+    p.apps[0].qty = 1;
+    expect(calculate(p).gaps.some((g) => g.id === "apps-auth")).toBe(false);
+  });
+});
