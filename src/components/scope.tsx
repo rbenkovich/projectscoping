@@ -36,7 +36,7 @@ export function ScopeStep({ project, est, set }: Props) {
     if (!groups.includes(l.group) && l.group !== "Contingency, Management") groups.push(l.group);
   });
   const gapRows = new Set(est.gaps.filter((g) => g.id.startsWith("row-")).map((g) => Number(g.id.slice(4))));
-  const [showAuto, setShowAuto] = useState(false);
+  const [onlyHours, setOnlyHours] = useState(false);
   const hiddenRequired = [...gapRows].filter((r) => (est.lines[r]?.i ?? 0) <= 0).length;
 
   return (
@@ -45,18 +45,19 @@ export function ScopeStep({ project, est, set }: Props) {
         title="Scoping details"
         aside={
           <label className="check">
-            <input type="checkbox" checked={showAuto} onChange={(e) => setShowAuto(e.target.checked)} />
-            Show calculated lines
+            <input type="checkbox" checked={onlyHours} onChange={(e) => setOnlyHours(e.target.checked)} />
+            Only show lines with hours
           </label>
         }
       >
-        {showAuto && hiddenRequired > 0 && (
+        {onlyHours && hiddenRequired > 0 && (
           <p className="hint">Only lines with hours above 0 are shown. {hiddenRequired} line{hiddenRequired === 1 ? "" : "s"} still needing an answer {hiddenRequired === 1 ? "is" : "are"} hidden; turn this option off to answer {hiddenRequired === 1 ? "it" : "them"}.</p>
         )}
       </Card>
       {groups.map((g) => {
-        const defs = LINES.filter((l) => l.group === g && !l.header && !HIDDEN.has(l.row));
-        const shown = defs.filter((l) => (showAuto ? (est.lines[l.row]?.i ?? 0) > 0 : !l.auto || project.overrides[l.row] !== undefined));
+        const members = LINES.filter((l) => l.group === g && !HIDDEN.has(l.row));
+        const defs = members.filter((l) => !l.header);
+        const shown = defs.filter((l) => !onlyHours || (est.lines[l.row]?.i ?? 0) > 0);
         if (shown.length === 0) return null;
         const hours = defs.reduce((s, l) => s + (est.lines[l.row]?.i ?? 0), 0);
         const open = hours > 0 || defs.some((l) => gapRows.has(l.row));
@@ -69,9 +70,13 @@ export function ScopeStep({ project, est, set }: Props) {
               {defs.some((l) => gapRows.has(l.row)) && <span className="badge">Answer needed</span>}
             </summary>
             <div className="lines">
-              {shown.map((l) => (
-                <LineRow key={l.row} def={l} project={project} est={est} set={set} required={gapRows.has(l.row)} />
-              ))}
+              {members.map((l, idx) => {
+                if (l.header) {
+                  if (idx === 0 || !shown.some((x) => x.row > l.row && !members.some((m) => m.header && m.row > l.row && m.row <= x.row))) return null;
+                  return <h3 key={l.row} className="line-sub">{l.label}</h3>;
+                }
+                return shown.includes(l) ? <LineRow key={l.row} def={l} project={project} est={est} set={set} required={gapRows.has(l.row)} /> : null;
+              })}
             </div>
           </details>
         );
