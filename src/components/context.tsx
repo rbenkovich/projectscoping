@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { extractText } from "../lib/extract";
 import { applyFindings, detect, mergeFindings, type Finding } from "../lib/quickstart";
 import type { Project } from "../lib/model";
-import { Card } from "./controls";
+import { Card, NumInput } from "./controls";
 
 export interface ContextDoc {
   id: string;
@@ -87,8 +87,12 @@ export function ContextStep({ project, docs, setDocs, applied, setApplied, setPr
   const findings = useMemo(() => mergeFindings(docs.filter((d) => d.status === "done" && d.text).map((d) => detect(d.text, d.name))), [docs]);
   const open = findings.filter((f) => !applied.has(f.id) && !skipped.has(f.id));
   const [picked, setPicked] = useState<Set<string> | null>(null);
+  const [qtys, setQtys] = useState<Record<string, number>>({});
+  const qtyOf = (f: Finding) => qtys[f.id] ?? Number(f.payload.qty ?? 1);
   const selected = picked ?? new Set(open.map((f) => f.id));
-  const chosen = open.filter((f) => selected.has(f.id));
+  const chosen = open
+    .filter((f) => selected.has(f.id))
+    .map((f) => (f.kind === "app" ? { ...f, payload: { ...f.payload, qty: qtyOf(f) } } : f));
 
   const toggle = (id: string) => {
     const next = new Set(selected);
@@ -200,10 +204,16 @@ export function ContextStep({ project, docs, setDocs, applied, setApplied, setPr
                     <label className="check">
                       <input type="checkbox" checked={selected.has(f.id)} onChange={() => toggle(f.id)} />
                       <span>
-                        <strong>{f.label}</strong>
+                        <strong>{f.kind === "app" ? String(f.payload.label) : f.label}</strong>
                         {f.detail && <span className="hint block">{f.detail}</span>}
                       </span>
                     </label>
+                    {f.kind === "app" && (
+                      <label className="find-qty">
+                        <span className="field-label">How many to onboard</span>
+                        <NumInput value={qtyOf(f)} min={1} max={500} width={84} onChange={(v) => setQtys((q) => ({ ...q, [f.id]: v && v > 0 ? v : 1 }))} />
+                      </label>
+                    )}
                     <blockquote>{f.snippet}<cite>{f.sources.join(", ")}</cite></blockquote>
                     <button className="btn small ghost" onClick={() => setSkipped((s) => new Set([...s, f.id]))}>Dismiss</button>
                   </div>
