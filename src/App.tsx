@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ContextDoc } from "./components/context";
 import { LibraryView } from "./components/library";
+import { SettingsView } from "./components/settings";
+import { newScopeProject } from "./lib/settings";
+import { fetchFx, isConverted } from "./lib/currency";
 import { ScopeSummaryStep } from "./components/scopesummary";
 import { TimelineStep } from "./components/timeline";
 import { ParamsPanel } from "./components/params";
@@ -86,16 +89,17 @@ function loadStore(): Store {
       return { list, current: list.some((s) => s.id === cur) ? cur! : list[0].id };
     }
     const legacy = localStorage.getItem(LEGACY_DRAFT_KEY);
-    return fresh(legacy ? hydrate(JSON.parse(legacy)) : newProject());
+    return fresh(legacy ? hydrate(JSON.parse(legacy)) : newScopeProject());
   } catch {
-    return fresh(newProject());
+    return fresh(newScopeProject());
   }
 }
 
 export default function App() {
   const [store, setStore] = useState<Store>(loadStore);
   const [step, setStep] = useState("start");
-  const [library, setLibrary] = useState(false);
+  const [panel, setPanel] = useState<"" | "library" | "settings">("");
+  const [gearOpen, setGearOpen] = useState(false);
   const [dialog, setDialog] = useState<null | "edit">(null);
   const [sfdc, setSfdc] = useState(false);
   const [sharing, setSharing] = useState(false);
@@ -138,7 +142,7 @@ export default function App() {
 
   const flowIdx = FLOW.findIndex((s) => s.id === step);
   const go = (id: string) => {
-    setLibrary(false);
+    setPanel("");
     setStep(id);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -250,17 +254,23 @@ export default function App() {
   const createScope = (m: ScopeMeta) => {
     const id = uid();
     const p: Project = {
-      ...newProject(),
+      ...newScopeProject(),
       title: m.title,
       logo: m.logo,
       brandColor: m.brandColor,
       customerName: customerFromTitle(m.title),
     };
     setStore((s) => ({ current: id, list: [{ id, project: p, updated: Date.now() }, ...s.list] }));
+    if (isConverted(p.params)) {
+      const code = p.params.currency;
+      void fetchFx(code).then((r) => {
+        if (r) patchScope(id, (x) => (x.params.currency === code ? { ...x, params: { ...x.params, fxRate: Math.round(r.rate * 10000) / 10000, fxDate: r.date } } : x), false);
+      });
+    }
     clearSession();
     setDialog(null);
     setStep("start");
-    setLibrary(false);
+    setPanel("");
   };
 
   const editScope = (m: ScopeMeta) => {
@@ -280,7 +290,7 @@ export default function App() {
     setStore((s) => ({ ...s, current: id }));
     clearSession();
     setStep("start");
-    setLibrary(false);
+    setPanel("");
   };
 
   const deleteScope = () => {
@@ -289,7 +299,7 @@ export default function App() {
       const rest = s.list.filter((x) => x.id !== s.current);
       if (rest.length) return { list: rest, current: rest[0].id };
       const id = uid();
-      return { list: [{ id, project: newProject(), updated: Date.now() }], current: id };
+      return { list: [{ id, project: newScopeProject(), updated: Date.now() }], current: id };
     });
     clearSession();
     setStep("start");
@@ -361,12 +371,40 @@ export default function App() {
           </label>
           <button className="btn primary" onClick={() => createScope({ title: "", logo: null, brandColor: null })}>New scoping project</button>
           <button className="btn ghost danger" onClick={deleteScope}>Delete scope</button>
-          <button className={`btn ${library ? "primary" : ""}`} onClick={() => setLibrary((l) => !l)}>Connector library</button>
+          <div className="menu-wrap" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setGearOpen(false); }}>
+            <button
+              className={`btn icon ${panel ? "primary" : ""}`}
+              aria-label="Settings"
+              title="Settings"
+              aria-haspopup="menu"
+              aria-expanded={gearOpen}
+              onClick={() => setGearOpen((o) => !o)}
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+              </svg>
+            </button>
+            {gearOpen && (
+              <div className="menu right" role="menu">
+                <button role="menuitem" className="menu-item" autoFocus onClick={() => { setPanel("library"); setGearOpen(false); }}>
+                  <strong>Connector library</strong>
+                  <span>View, edit and add connectors</span>
+                </button>
+                <button role="menuitem" className="menu-item" onClick={() => { setPanel("settings"); setGearOpen(false); }}>
+                  <strong>General settings</strong>
+                  <span>Defaults for new scopes</span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
-      {library ? (
-        <main className="content solo"><LibraryView onClose={() => setLibrary(false)} /></main>
+      {panel === "library" ? (
+        <main className="content solo"><LibraryView onClose={() => setPanel("")} /></main>
+      ) : panel === "settings" ? (
+        <main className="content solo"><SettingsView onClose={() => setPanel("")} /></main>
       ) : (
         <div className="page">
           {notice && (
