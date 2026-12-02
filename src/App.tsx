@@ -37,7 +37,7 @@ const STEPS = [
   { id: "detail", label: "Detailed Breakdown" },
   { id: "timeline", label: "Timeline" },
   { id: "params", label: "Project parameters" },
-  { id: "refine", label: "Refine assumptions (optional)" },
+  { id: "refine", label: "Refine Assumptions" },
   { id: "summary", label: "Scope Summary" },
   { id: "review", label: "Review and documents" },
   { id: "customer", label: "Customer" },

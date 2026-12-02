@@ -52,7 +52,7 @@ export function ScopeStep({ project, est, set }: Props) {
       </Card>
       {groups.map((g) => {
         const defs = LINES.filter((l) => l.group === g && !l.header && !HIDDEN.has(l.row));
-        const shown = defs.filter((l) => !l.auto || showAuto || project.overrides[l.row] !== undefined);
+        const shown = defs.filter((l) => !l.auto || (showAuto ? (est.lines[l.row]?.i ?? 0) > 0 : project.overrides[l.row] !== undefined));
         if (shown.length === 0) return null;
         const hours = defs.reduce((s, l) => s + (est.lines[l.row]?.i ?? 0), 0);
         const open = hours > 0 || defs.some((l) => gapRows.has(l.row));
