@@ -355,3 +355,7 @@ em.down, .delta.down { color: var(--green); }
 .rate-field { display: flex; align-items: center; gap: 8px; }
 .rate-field .cur-sym { color: var(--muted); font-weight: 600; }
 .rate-field .cur-code { font-weight: 700; }
+.country-rate { display: flex; align-items: flex-start; gap: 12px; flex-wrap: nowrap; justify-content: flex-end; }
+.q > div:first-child { flex: none; }
+.country-rate .rate-field { min-height: 38px; }
+.country-rate .region select { min-width: 200px; width: 200px; }

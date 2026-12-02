@@ -73,26 +73,26 @@ export function StartStep(props: Props) {
           <Q label="Customer provides a project manager?">
             <YesNo value={project.clientPm} onChange={(v) => set((p) => ({ ...p, clientPm: v }))} />
           </Q>
-          <Q label="Country">
+          <Q label="Country and hourly rate">
             <div className="region-wrap">
-              <RegionPicker project={project} set={set} />
+              <div className="country-rate">
+                <RegionPicker project={project} set={set} />
+                <div className="rate-field">
+                  <span className="cur-sym">{currencySymbol(est.currency)}</span>
+                  <NumInput
+                    value={P.hourlyRate}
+                    width={110}
+                    placeholder={String(est.roles.find((r) => r.key === "imp")?.rate ?? "")}
+                    onChange={(v) => set((p) => ({ ...p, params: { ...p.params, hourlyRate: v && v > 0 ? v : null } }))}
+                  />
+                  <span className="cur-code">{est.currency}</span>
+                </div>
+              </div>
               {suggested && suggested !== project.region && (
                 <button className="chip suggest-chip" onClick={() => applyRegion(set, suggested)}>
                   Company looks to be in {COUNTRY_BY_CODE[suggested]?.name ?? suggested}: use it
                 </button>
               )}
-            </div>
-          </Q>
-          <Q label="Hourly rate">
-            <div className="rate-field">
-              <span className="cur-sym">{currencySymbol(est.currency)}</span>
-              <NumInput
-                value={P.hourlyRate}
-                width={110}
-                placeholder={String(est.roles.find((r) => r.key === "imp")?.rate ?? "")}
-                onChange={(v) => set((p) => ({ ...p, params: { ...p.params, hourlyRate: v && v > 0 ? v : null } }))}
-              />
-              <span className="cur-code">{est.currency}</span>
             </div>
           </Q>
           <Q label="Pace">
