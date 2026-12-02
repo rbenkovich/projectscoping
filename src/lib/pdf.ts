@@ -403,7 +403,8 @@ export function buildClientPdf(p: Project, e: Estimate): jsPDF {
   const items: string[] = [];
   if (p.legacySystem.trim()) items.push(`The goal is to match the legacy functionality of ${p.legacySystem.trim()} where it is supported by Identity Security Cloud.`);
   if (live(p).some((a) => a.write === "Ticketing")) items.push("A ticketing system (such as ServiceNow) will be the mechanism for provisioning to disconnected applications.");
-  items.push(`${e.lines[88]?.e ?? 1} go-live release(s) are assumed.`);
+  items.push(`${(e.lines[88]?.e ?? 1) - (p.thirdTenant ? 1 : 0)} go-live release(s) are assumed.`);
+  if (p.thirdTenant) items.push("A third tenant is included, with one extra go-live release to promote and check the configuration in it.");
   items.push(...e.assumptions.filter((a) => a.id.startsWith("row-") && a.id !== "row-88").map((a) => a.text));
   if (p.extraAssumptions.trim()) items.push(...p.extraAssumptions.split("\n").filter((l) => l.trim()));
   d.bullets(items);

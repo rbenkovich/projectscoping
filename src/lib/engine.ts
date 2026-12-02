@@ -149,7 +149,7 @@ export function calculate(project: Project): Estimate {
         e = project.overrides[def.row];
         overridden = true;
       }
-    } else e = project.inputs[def.row] ?? assumedQty(def.row);
+    } else e = (project.inputs[def.row] ?? assumedQty(def.row)) + (def.row === 88 && project.thirdTenant ? 1 : 0);
     const h = migration ? def.g : def.f;
     const i = e * h;
     lines[def.row] = { row: def.row, e, h, i, auto: AUTO_ROWS.has(def.row), overridden };
@@ -423,6 +423,11 @@ function review(
     id: "team",
     text: `Team and rates: ${P.saCount} Solution Architect, ${P.impCount} implementer, Project Lead ${ctx.pmPerWeek} hrs/week${ctx.clientPm ? " (customer provides a PM)" : ""}, ${Math.round((p.contingency ?? DEFAULT_CONTINGENCY) * 100)}% contingency, ${P.testingPct}% internal testing, ${P.overheadPct}% overhead, ${P.rateLocation ? `${(p.region && COUNTRY_BY_CODE[p.region]?.name) || P.rateLocation} rate card` : `${ctx.currency} ${ctx.rate}/hr blended rate`}.`,
   });
+  if (p.thirdTenant)
+    assumptions.push({
+      id: "third-tenant",
+      text: "A third tenant (for example development, test and production) is included. Promoting and checking the configuration in it is estimated as one extra go-live release.",
+    });
   if (isConverted(P) && P.fxRate)
     assumptions.push({
       id: "fx",

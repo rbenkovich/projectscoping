@@ -142,6 +142,7 @@ export interface Project {
   extraAssumptions: string;
   migration: boolean | null;
   clientPm: boolean | null;
+  thirdTenant?: boolean | null;
   apps: AppLine[];
   inputs: Record<number, number | null>;
   overrides: Record<number, number>;

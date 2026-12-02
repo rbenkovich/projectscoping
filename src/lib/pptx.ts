@@ -236,7 +236,9 @@ function customerAssumptions(p: Project, e: Estimate): string[] {
   const items: string[] = [];
   if (p.legacySystem.trim()) items.push(`The goal is to match the legacy functionality of ${p.legacySystem.trim()} where Identity Security Cloud supports it.`);
   if (p.apps.some((a) => a.qty > 0 && a.write === "Ticketing")) items.push("A ticketing system, such as ServiceNow, will be used to provision to disconnected applications.");
-  items.push(`${plural(e.lines[88]?.e ?? 1, "go-live release")} ${(e.lines[88]?.e ?? 1) === 1 ? "is" : "are"} assumed.`);
+  const releases = (e.lines[88]?.e ?? 1) - (p.thirdTenant ? 1 : 0);
+  items.push(`${plural(releases, "go-live release")} ${releases === 1 ? "is" : "are"} assumed.`);
+  if (p.thirdTenant) items.push("A third tenant is included, with one extra go-live release to promote and check the configuration in it.");
   items.push(
     ...e.assumptions
       .filter((a) => a.id.startsWith("row-") && a.id !== "row-88")

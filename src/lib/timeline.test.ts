@@ -100,3 +100,19 @@ describe("timeline edits", () => {
     expect(buildTimeline(q, e).weeks).toBe(base.weeks + 4);
   });
 });
+
+describe("third tenant", () => {
+  it("adds one go-live release's hours and an assumption when answered yes", () => {
+    const p = scoped();
+    p.inputs[88] = 1;
+    const base = calculate(p);
+    p.thirdTenant = true;
+    const e = calculate(p);
+    expect(e.lines[88].e).toBe(base.lines[88].e + 1);
+    expect(e.lines[88].i - base.lines[88].i).toBe(16);
+    expect(e.totalHours).toBeGreaterThan(base.totalHours);
+    expect(e.assumptions.some((a) => a.id === "third-tenant")).toBe(true);
+    p.thirdTenant = false;
+    expect(calculate(p).totalHours).toBe(base.totalHours);
+  });
+});

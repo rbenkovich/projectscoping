@@ -103,9 +103,12 @@ export function StartStep(props: Props) {
               value={project.inputs[88] ?? null}
               min={0}
               width={110}
-              placeholder={project.assumeDefaults ? String(est.lines[88]?.e ?? 1) : "Enter"}
+              placeholder={project.assumeDefaults ? String((est.lines[88]?.e ?? 1) - (project.thirdTenant ? 1 : 0)) : "Enter"}
               onChange={(v) => set((p) => ({ ...p, inputs: { ...p.inputs, 88: v } }))}
             />
+          </Q>
+          <Q label="Is there a 3rd tenant?" hint="For example development, test and production. Adds one extra go-live release for the additional tenant.">
+            <YesNo value={project.thirdTenant ?? null} onChange={(v) => set((p) => ({ ...p, thirdTenant: v }))} />
           </Q>
         </div>
       </Card>
