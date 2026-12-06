@@ -125,3 +125,9 @@ export function newProject(): Project {
     params: { ...structuredClone(DEFAULT_PARAMS), rateLocation: rateCardFor(DEFAULT_COUNTRY), currency: COUNTRY_BY_CODE[DEFAULT_COUNTRY].currency },
   };
 }
+
+/** The chosen authentication source as a document line, or null. It adds fixed hours, not connector hours. */
+export function authSourceLine(p: Project): AppLine | null {
+  const name = p.authSourceName?.trim();
+  return name ? newApp({ id: "auth-source", qty: 1, name, type: name, authSource: true, write: "NA" }) : null;
+}

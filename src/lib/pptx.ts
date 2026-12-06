@@ -238,9 +238,9 @@ function customerAssumptions(p: Project, e: Estimate): string[] {
   const items: string[] = [];
   if (p.legacySystem.trim()) items.push(`The goal is to match the legacy functionality of ${p.legacySystem.trim()} where Identity Security Cloud supports it.`);
   if (p.apps.some((a) => a.qty > 0 && a.write === "Ticketing")) items.push("A ticketing system, such as ServiceNow, will be used to provision to disconnected applications.");
-  const releases = (e.lines[88]?.e ?? 1) - (p.thirdTenant ? 1 : 0);
+  const releases = e.lines[88]?.e ?? 1;
   items.push(`${plural(releases, "go-live release")} ${releases === 1 ? "is" : "are"} assumed.`);
-  if (p.thirdTenant) items.push("A third tenant is included, with one extra go-live release to promote and check the configuration in it.");
+  if (p.thirdTenant) items.push("A third tenant is included, with 80 hours to build and check the configuration in it.");
   items.push(
     ...e.assumptions
       .filter((a) => a.id.startsWith("row-") && a.id !== "row-88")
@@ -461,6 +461,7 @@ export function planDeck(project: Project, est: Estimate, opts: DeckOptions): Sl
       ["Role", "Duration", "Hours", "Hourly rate", `Cost (${cur})`],
       ...roles.map((r) => [r.name.replace(" (large projects)", ""), r.weeks > 0 ? `${r.weeks} weeks` : "-", num(r.hours), money(r.rate, cur), money(r.cost, cur)]),
       ...(est.weekendCost > 0 ? [["Weekend go-live", "-", "-", "-", money(est.weekendCost, cur)]] : []),
+      ...(est.otherExpenses > 0 ? [["Expenses", "-", "-", "-", money(est.otherExpenses, cur)]] : []),
       ...est.skuLines.map((l) => [`${l.sku} ${l.name}${l.qty > 1 ? ` x${l.qty}` : ""}`, "Fixed fee", "-", "-", money(l.cost, cur)]),
       ["Total", `${est.weeks} weeks`, num(est.totalHours), "", money(est.totalCost, cur)],
     ];

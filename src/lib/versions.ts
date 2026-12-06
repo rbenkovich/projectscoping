@@ -9,8 +9,46 @@ export interface Version {
   savedAt: number;
   note: string;
   auto?: boolean;
+  author?: string;
+  published?: { at: number; by: string };
+  comments?: VersionComment[];
   project: Project;
 }
+
+export interface VersionComment {
+  id: string;
+  by: string;
+  at: number;
+  text: string;
+}
+
+const AUTHOR_KEY = "scoping-studio:author";
+
+export function getAuthor(): string {
+  try {
+    return (typeof localStorage === "undefined" ? "" : localStorage.getItem(AUTHOR_KEY)) || "";
+  } catch {
+    return "";
+  }
+}
+
+export function setAuthor(name: string) {
+  try {
+    localStorage.setItem(AUTHOR_KEY, name.trim());
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+export const authorOrDefault = () => getAuthor() || "You";
+
+export const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("") || "?";
 
 type Store = Record<string, Version[]>;
 
@@ -44,7 +82,7 @@ export function listVersions(scopeId: string): Version[] {
   return (read()[scopeId] ?? []).slice().sort((a, b) => b.n - a.n);
 }
 
-export function saveVersion(scopeId: string, project: Project, opts: { note?: string; auto?: boolean } = {}): { version: Version; created: boolean; stored: boolean } {
+export function saveVersion(scopeId: string, project: Project, opts: { note?: string; auto?: boolean; author?: string } = {}): { version: Version; created: boolean; stored: boolean } {
   const store = read();
   const list = (store[scopeId] ?? []).slice().sort((a, b) => b.n - a.n);
   if (list[0] && sameSnapshot(list[0].project, project)) return { version: list[0], created: false, stored: true };
@@ -54,6 +92,7 @@ export function saveVersion(scopeId: string, project: Project, opts: { note?: st
     savedAt: Date.now(),
     note: opts.note?.trim() ?? "",
     ...(opts.auto ? { auto: true } : {}),
+    author: opts.author ?? authorOrDefault(),
     project: snapshotOf(project),
   };
   let next = [version, ...list].slice(0, MAX_VERSIONS);
@@ -71,6 +110,33 @@ export function renameVersion(scopeId: string, id: string, note: string) {
   store[scopeId] = store[scopeId].map((v) => (v.id === id ? { ...v, note: note.trim() } : v));
   write(store);
 }
+
+function patchVersion(scopeId: string, id: string, fn: (v: Version) => Version) {
+  const store = read();
+  if (!store[scopeId]) return;
+  store[scopeId] = store[scopeId].map((v) => (v.id === id ? fn(v) : v));
+  write(store);
+}
+
+export function addVersionComment(scopeId: string, id: string, text: string, by = authorOrDefault()) {
+  const t = text.trim();
+  if (!t) return;
+  patchVersion(scopeId, id, (v) => ({ ...v, comments: [...(v.comments ?? []), { id: Math.random().toString(36).slice(2, 10), by, at: Date.now(), text: t }] }));
+}
+
+/** Marks one version as the final one sent to the customer. Only one version is published at a time. */
+export function publishVersion(scopeId: string, id: string, by = authorOrDefault()) {
+  const store = read();
+  if (!store[scopeId]) return;
+  store[scopeId] = store[scopeId].map((v) => {
+    if (v.id === id) return { ...v, published: { at: Date.now(), by } };
+    const { published: _p, ...rest } = v;
+    return rest;
+  });
+  write(store);
+}
+
+export const publishedOf = (versions: Version[]) => versions.find((v) => v.published);
 
 export function deleteVersion(scopeId: string, id: string) {
   const store = read();

@@ -23,6 +23,7 @@ export function buildOpportunity(project: Project, est: Estimate): SfdcOpportuni
     .filter((r) => r.hours > 0)
     .map((r) => ({ sku: r.sku, product: r.name.replace(" (large projects)", ""), hours: r.hours, unitPrice: r.rate, total: r.cost }));
   if (est.weekendCost > 0) lines.push({ sku: "", product: "Weekend go-live", hours: 0, unitPrice: est.weekendCost, total: est.weekendCost });
+  if (est.otherExpenses > 0) lines.push({ sku: "", product: "Expenses", hours: 0, unitPrice: est.otherExpenses, total: est.otherExpenses });
   return {
     name: `${account} - ISC Professional Services`,
     account,

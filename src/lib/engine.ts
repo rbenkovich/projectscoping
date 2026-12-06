@@ -22,6 +22,11 @@ import {
   type Warning,
 } from "./model";
 
+/** Configuring the system people sign in with is a fixed block of hours, kept off the worksheet rows. */
+export const AUTH_CONFIG_ROW = 97;
+export const AUTH_CONFIG_HOURS = 8;
+export const THIRD_TENANT_HOURS = 80;
+
 export { CONNECTOR_MAP };
 export const FFP_UPLIFT = 30;
 export const MAX_APP_LINES = 52;
@@ -151,13 +156,17 @@ export function calculate(project: Project): Estimate {
         e = project.overrides[def.row];
         overridden = true;
       }
-    } else e = (project.inputs[def.row] ?? assumedQty(def.row)) + (def.row === 88 && project.thirdTenant ? 1 : 0);
+    } else e = project.inputs[def.row] ?? assumedQty(def.row);
     const baseH = migration ? def.g : def.f;
     const edited = project.hourOverrides?.[def.row];
     const h = edited !== undefined ? edited : baseH;
     const i = Math.round(e * h * 100) / 100;
     lines[def.row] = { row: def.row, e, h, i, auto: AUTO_ROWS.has(def.row), overridden, baseH, hEdited: edited !== undefined && edited !== baseH };
     impl += i;
+  }
+  if (project.authSourceName) {
+    lines[AUTH_CONFIG_ROW] = { row: AUTH_CONFIG_ROW, e: 1, h: AUTH_CONFIG_HOURS, i: AUTH_CONFIG_HOURS, auto: false, overridden: false };
+    impl += AUTH_CONFIG_HOURS;
   }
   const contingencyPct = project.contingency ?? DEFAULT_CONTINGENCY;
   const contingencyHours = roundUp(impl * contingencyPct);
@@ -188,7 +197,7 @@ export function calculate(project: Project): Estimate {
   const locRate = P.rateLocation ? LOCATION_RATES.find((l) => l.location === P.rateLocation) : undefined;
   const defaultRate = (k: RoleKey): number => {
     if (locRate) {
-      const usd = { lead: locRate.leadership, pl: locRate.projectLead, sa: locRate.architect, asa: locRate.architect, imp: locRate.implementer, impo: locRate.implementer }[k];
+      const usd = { lead: locRate.leadership, pl: locRate.projectLead, sa: locRate.architect, asa: locRate.architect, imp: locRate.implementer, impo: locRate.implementer, ten: locRate.implementer }[k];
       return isConverted(P) ? roundTo5(usd * fxFor(P)) : usd;
     }
     return localBlended(P, migration);
@@ -217,6 +226,7 @@ export function calculate(project: Project): Estimate {
     mk("asa", addArchHours === 0 ? 0 : 1, 0, 0, addArchHours, addArchHours),
     mk("imp", P.impCount - offshore, impPerWeek, weeks, impOnHours, impOnHours, offshore > 0 ? "Implementer (onshore)" : undefined),
     ...(offshore > 0 ? [mk("impo", offshore, impPerWeek, weeks, impOffHours, impOffHours)] : []),
+    ...(project.thirdTenant ? [mk("ten", "-", 0, 0, THIRD_TENANT_HOURS, THIRD_TENANT_HOURS)] : []),
   ];
   const weekendCost = P.weekend ? localFixed(P, 7500) : 0;
   const skuLines = Object.entries(project.skus ?? {})
@@ -228,8 +238,9 @@ export function calculate(project: Project): Estimate {
     });
   const skuCost = skuLines.reduce((s, l) => s + l.cost, 0);
   const totalHours = roles.reduce((s, r) => s + r.hours, 0);
-  const totalCost = roles.reduce((s, r) => s + r.cost, 0) + weekendCost + skuCost;
-  const perDay = totalCost > 0 && totalHours > 0 ? ((totalCost - weekendCost - skuCost) / totalHours) * 8 : 0;
+  const otherExpenses = Math.max(0, P.expensesAmount ?? 0);
+  const totalCost = roles.reduce((s, r) => s + r.cost, 0) + weekendCost + skuCost + otherExpenses;
+  const perDay = totalCost > 0 && totalHours > 0 ? ((totalCost - weekendCost - skuCost - otherExpenses) / totalHours) * 8 : 0;
   const projectWeeks = Math.max(...roles.map((r) => r.weeks));
 
   const perWk = hoursPerWeek || 1;
@@ -239,7 +250,7 @@ export function calculate(project: Project): Estimate {
     { label: "Configure - Functional", hours: sumI(24, 85), weeks: null },
     { label: "UAT Testing", hours: testingHours, weeks: null },
     { label: "Deployments", hours: sumI(87, 89), weeks: null },
-    { label: "Other", hours: sumI(91, 96), weeks: null },
+    { label: "Other", hours: sumI(91, 97), weeks: null },
     { label: "Contingency", hours: lines[98].i, weeks: null },
     ...(designSaHours > 0 ? [{ label: `Design weeks (${designWeeks} wk architect time)`, hours: designSaHours, weeks: -1 }] : []),
     { label: "Additional Governance Oversight", hours: addArchHours, weeks: -1 },
@@ -289,7 +300,7 @@ export function calculate(project: Project): Estimate {
   const expenses = P.onsiteKickoff ? localFixed(P, 1800) * kickoffPeople : 0;
 
   const ffpHours = totalHours;
-  const tmCost = totalCost - skuCost;
+  const tmCost = totalCost - skuCost - otherExpenses;
   const ffpBase = totalHours > 0 ? tmCost / totalHours : 0;
   const ffpRate = ffpBase * (1 + FFP_UPLIFT / 100);
   const ffp = {
@@ -300,7 +311,7 @@ export function calculate(project: Project): Estimate {
     baseRate: ffpBase,
     upliftRate: ffpRate,
     dailyRate: ffpRate * 8,
-    cost: tmCost * (1 + FFP_UPLIFT / 100) + skuCost,
+    cost: tmCost * (1 + FFP_UPLIFT / 100) + skuCost + otherExpenses,
   };
 
   let score = 0;
@@ -352,6 +363,7 @@ export function calculate(project: Project): Estimate {
     features,
     sourcesSummary,
     expenses,
+    otherExpenses,
     ffp,
     phase0,
     licensed,
@@ -462,7 +474,7 @@ function review(
       : { id: "rate", text: `${ctx.currency} ${ctx.rate}/hr blended rate.`, value: ctx.rate, min: 0, step: 5, unit: ctx.currency },
     {
       id: "third-tenant",
-      text: p.thirdTenant ? "A third tenant is included, estimated as one extra go-live release." : "No third tenant is included.",
+      text: p.thirdTenant ? `A third tenant is included, estimated as ${THIRD_TENANT_HOURS} hours.` : "No third tenant is included.",
       value: p.thirdTenant ? 1 : 0,
       min: 0,
       max: 1,
@@ -485,7 +497,7 @@ function review(
   if (p.thirdTenant)
     assumptions.push({
       id: "third-tenant",
-      text: "A third tenant (for example development, test and production) is included. Promoting and checking the configuration in it is estimated as one extra go-live release.",
+      text: `A third tenant (for example development, test and production) is included. Building and checking the configuration in it is estimated as ${THIRD_TENANT_HOURS} hours, spread across the team and shown as its own line.`,
     });
   if (isConverted(P) && P.fxRate)
     assumptions.push({

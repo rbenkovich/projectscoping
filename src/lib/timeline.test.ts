@@ -1,3 +1,4 @@
+import { partnerSummary } from "./partner";
 import { describe, expect, it } from "vitest";
 import { calculate } from "./engine";
 import { newApp, newProject } from "./defaults";
@@ -102,18 +103,56 @@ describe("timeline edits", () => {
 });
 
 describe("third tenant", () => {
-  it("adds one go-live release's hours and an assumption when answered yes", () => {
+  it("adds 80 hours as its own line and an assumption when answered yes", () => {
     const p = scoped();
     p.inputs[88] = 1;
     const base = calculate(p);
     p.thirdTenant = true;
     const e = calculate(p);
-    expect(e.lines[88].e).toBe(base.lines[88].e + 1);
-    expect(e.lines[88].i - base.lines[88].i).toBe(16);
-    expect(e.totalHours).toBeGreaterThan(base.totalHours);
+    expect(e.lines[88].e).toBe(base.lines[88].e);
+    const ten = e.roles.find((r) => r.key === "ten");
+    expect(ten?.hours).toBe(80);
+    expect(e.totalHours).toBe(base.totalHours + 80);
+    expect(e.totalCost).toBeCloseTo(base.totalCost + 80 * (ten?.rate ?? 0));
     expect(e.assumptions.some((a) => a.id === "third-tenant")).toBe(true);
     p.thirdTenant = false;
     expect(calculate(p).totalHours).toBe(base.totalHours);
+  });
+});
+
+describe("authentication source, expenses and partner", () => {
+  it("adds 8 configuration hours when an authentication source is chosen", () => {
+    const p = scoped();
+    const base = calculate(p);
+    p.authSourceName = "Okta";
+    const e = calculate(p);
+    expect(e.lines[97].i).toBe(8);
+    expect(e.implHours).toBeGreaterThan(base.implHours);
+    p.authSourceName = null;
+    expect(calculate(p).implHours).toBe(base.implHours);
+  });
+
+  it("adds an expenses amount to the total without marking it up in the fixed price", () => {
+    const p = scoped();
+    const base = calculate(p);
+    p.params.expensesAmount = 2000;
+    const e = calculate(p);
+    expect(e.otherExpenses).toBe(2000);
+    expect(e.totalCost).toBe(base.totalCost + 2000);
+    expect(e.ffp.cost).toBeCloseTo(base.ffp.cost + 2000);
+  });
+
+  it("splits partner work into cost and a SailPoint margin", () => {
+    const p = scoped();
+    p.partner = { on: true, roles: ["pm", "arch"], margin: 30 };
+    const e = calculate(p);
+    const s = partnerSummary(p, e)!;
+    const pl = e.roles.find((r) => r.key === "pl")!.cost;
+    const sa = e.roles.filter((r) => r.key === "sa" || r.key === "asa").reduce((n, r) => n + r.cost, 0);
+    expect(s.atCustomerRates).toBe(pl + sa);
+    expect(s.margin + s.partnerCost).toBe(s.atCustomerRates);
+    expect(s.margin).toBe(Math.round((pl + sa) * 0.3));
+    expect(partnerSummary({ ...p, partner: { on: false, roles: ["pm"], margin: 30 } }, e)).toBeNull();
   });
 });
 

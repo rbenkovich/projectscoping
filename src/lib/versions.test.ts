@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { newApp, newProject } from "./defaults";
-import { deleteVersion, listVersions, MAX_VERSIONS, removeScopeVersions, renameVersion, restoreProject, sameSnapshot, saveVersion } from "./versions";
+import { addVersionComment, publishedOf, publishVersion, deleteVersion, listVersions, MAX_VERSIONS, removeScopeVersions, renameVersion, restoreProject, sameSnapshot, saveVersion } from "./versions";
 
 const mem = new Map<string, string>();
 (globalThis as unknown as { localStorage: Storage }).localStorage = {
@@ -60,5 +60,23 @@ describe("versions", () => {
     expect(listVersions("s1").length).toBe(MAX_VERSIONS - 1);
     removeScopeVersions("s1");
     expect(listVersions("s1")).toEqual([]);
+  });
+
+  it("publishes one version at a time and keeps notes with their author", () => {
+    const p = newProject();
+    p.title = "Water Corp";
+    const a = saveVersion("s1", p, { author: "Sam" });
+    p.title = "Water Corp 2";
+    const b = saveVersion("s1", p, { author: "Sam" });
+    publishVersion("s1", a.version.id, "Sam");
+    publishVersion("s1", b.version.id, "Alex");
+    const list = listVersions("s1");
+    expect(list.filter((v) => v.published)).toHaveLength(1);
+    expect(publishedOf(list)?.n).toBe(2);
+    expect(publishedOf(list)?.published?.by).toBe("Alex");
+    addVersionComment("s1", b.version.id, "Quote Q-100 sent", "Alex");
+    addVersionComment("s1", b.version.id, "  ", "Alex");
+    expect(listVersions("s1")[0].comments).toHaveLength(1);
+    expect(listVersions("s1")[0].author).toBe("Sam");
   });
 });

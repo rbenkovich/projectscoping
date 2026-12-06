@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { regionName } from "../data/regions";
 import { DISCLAIMER, money, num } from "../lib/format";
 import type { Estimate, Project } from "../lib/model";
+import { partnerSummary } from "../lib/partner";
 
 function Flash({ v, children }: { v: string | number; children: ReactNode }) {
   return (
@@ -66,6 +67,7 @@ export function SummaryView({ project, est: live, compact = false, dense = false
     : project.params;
   const cur = est.currency;
   const open = !compact;
+  const partner = blank ? null : partnerSummary(project, est);
   const delta = useDelta(est.totalCost);
   const hoursDelta = useDelta(est.totalHours);
   const pl = est.roles.find((r) => r.key === "pl")!;
@@ -97,6 +99,18 @@ export function SummaryView({ project, est: live, compact = false, dense = false
       </div>
       )}
 
+      {side && partner && (
+      <Section title="Partner sub-contracting (internal)" open meta={money(partner.margin, cur)}>
+        <table className="tbl mini">
+          <tbody>
+            <tr><td>Partner work at customer rates ({partner.rows.map((r) => r.label).join(", ")})</td><td className="r">{money(partner.atCustomerRates, cur)}</td></tr>
+            <tr><td>Cost of the partner</td><td className="r">{money(partner.partnerCost, cur)}</td></tr>
+            <tr className="tot"><td>SailPoint margin ({partner.marginPct}%)</td><td className="r">{money(partner.margin, cur)}</td></tr>
+          </tbody>
+        </table>
+      </Section>
+      )}
+
       {side && (
       <Section title="Resourcing and fees" open meta={`${num(est.totalHours)} hrs`}>
         <table className="tbl mini">
@@ -113,6 +127,7 @@ export function SummaryView({ project, est: live, compact = false, dense = false
                 <td className="r"><Flash v={Math.round(r.cost)}>{money(r.cost, cur)}</Flash></td>
               </tr>
             ))}
+            {est.otherExpenses > 0 && <tr><td colSpan={6}>Expenses</td><td className="r">{money(est.otherExpenses, cur)}</td></tr>}
             {est.weekendCost > 0 && <tr><td colSpan={6}>Weekend go-live</td><td className="r">{money(est.weekendCost, cur)}</td></tr>}
             {est.skuLines.map((l) => (
               <tr key={l.sku}><td colSpan={6} title={l.name}>{l.sku}{l.qty > 1 ? ` x${l.qty}` : ""}</td><td className="r"><Flash v={Math.round(l.cost)}>{money(l.cost, cur)}</Flash></td></tr>

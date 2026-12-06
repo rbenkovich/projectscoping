@@ -62,6 +62,9 @@ export function DeliveryStep({ project, est, set }: Props) {
       <Card title="Other options">
         <div className="qlist">
           <Q label="Weekend go-live" hint={`Adds ${money(localFixed(P, 7500), est.currency)}. Discuss early in sales.`}><YesNo value={P.weekend} onChange={(v) => setP({ weekend: v })} /></Q>
+          <Q label="Expenses required?" hint={`Travel and other expenses in ${est.currency}. Starts at 0 and moves in steps of 1,000. Added to the total as its own line.`}>
+            <NumInput value={P.expensesAmount ?? 0} min={0} step={1000} width={110} suffix={est.currency} onChange={(v) => setP({ expensesAmount: v && v > 0 ? v : null })} />
+          </Q>
           <Q label="Onsite kickoff expenses" hint="USD 1,800 per person (3 days) for Project Lead and Architect(s)."><YesNo value={P.onsiteKickoff} onChange={(v) => setP({ onsiteKickoff: v })} /></Q>
           <Q label="Fixed-price option" hint="Always 30% above the time and materials total."><span className="muted">{money(est.ffp.cost, est.currency)}</span></Q>
         </div>

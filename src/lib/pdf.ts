@@ -9,6 +9,7 @@ import { drawGantt, ganttHeight } from "./ganttdraw";
 import { costParagraph, fixedPriceLabel, includedItems, monthsText, plural } from "./narrative";
 import { TRACK_LABEL, buildTimeline, shortDate, weekDate, type Timeline, type Track } from "./timeline";
 import type { AppLine, Estimate, Project } from "./model";
+import { authSourceLine } from "./defaults";
 
 const BLUE: [number, number, number] = [31, 79, 216];
 const INK: [number, number, number] = [26, 32, 44];
@@ -225,7 +226,7 @@ export function caps(a: AppLine) {
 }
 
 export function groups(p: Project) {
-  const apps = live(p);
+  const apps = [...live(p), ...(authSourceLine(p) ? [authSourceLine(p)!] : [])];
   const authoritative = apps.filter((a) => a.auth || a.type === "NELM");
   const authentication = apps.filter((a) => !authoritative.includes(a) && a.authSource);
   const data = apps.filter((a) => !authoritative.includes(a) && !authentication.includes(a));
@@ -294,6 +295,7 @@ export function feesTable(d: QuoteWriter, e: Estimate, discountedHeader: boolean
     .filter((r) => r.hours > 0)
     .map((r) => [r.name, r.weeks > 0 ? `${r.weeks} weeks` : "-", num(r.hours), money(r.rate, cur), money(r.cost, cur)]);
   if (e.weekendCost > 0) rows.push(["Weekend go-live", "-", "-", "-", money(e.weekendCost, cur)]);
+  if (e.otherExpenses > 0) rows.push(["Expenses", "-", "-", "-", money(e.otherExpenses, cur)]);
   e.skuLines.forEach((l) => rows.push([`${l.sku} - ${l.name}${l.qty > 1 ? ` x${l.qty}` : ""}`, "Fixed fee", "-", "-", money(l.cost, cur)]));
   d.table(["Resource Role", "Estimated Duration", "Hours", discountedHeader ? "Discounted Hourly Rate" : "Hourly Rate", `Cost (${cur})`], rows, {
     right: [2, 3, 4],
@@ -404,8 +406,8 @@ export function buildClientPdf(p: Project, e: Estimate): jsPDF {
   const items: string[] = [];
   if (p.legacySystem.trim()) items.push(`The goal is to match the legacy functionality of ${p.legacySystem.trim()} where it is supported by Identity Security Cloud.`);
   if (live(p).some((a) => a.write === "Ticketing")) items.push("A ticketing system (such as ServiceNow) will be the mechanism for provisioning to disconnected applications.");
-  items.push(`${(e.lines[88]?.e ?? 1) - (p.thirdTenant ? 1 : 0)} go-live release(s) are assumed.`);
-  if (p.thirdTenant) items.push("A third tenant is included, with one extra go-live release to promote and check the configuration in it.");
+  items.push(`${e.lines[88]?.e ?? 1} go-live release(s) are assumed.`);
+  if (p.thirdTenant) items.push("A third tenant is included, with 80 hours to build and check the configuration in it.");
   items.push(...e.assumptions.filter((a) => a.id.startsWith("row-") && a.id !== "row-88").map((a) => a.text));
   if (p.extraAssumptions.trim()) items.push(...p.extraAssumptions.split("\n").filter((l) => l.trim()));
   d.bullets(items);

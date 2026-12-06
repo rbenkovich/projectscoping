@@ -4,6 +4,7 @@ import { CONNECTORS } from "../data/connectors";
 import { LINES } from "../data/lines";
 import { addUpdateFields, esc, paraLike, paraText, rowsOf, setExpected, setRow, simpleTable, splitBody, textOf, withRows } from "./docxkit";
 import type { AppLine, Estimate, Project } from "./model";
+import { authSourceLine } from "./defaults";
 import { names, plural } from "./narrative";
 import { buildTimeline, shortDate, weekDate } from "./timeline";
 
@@ -22,7 +23,7 @@ const rowLabel = (r: number) => LINES.find((l) => l.row === r)?.label ?? `Row ${
 export const customerOf = (p: Project) => p.customer.officialName || p.customerName.trim() || p.title.trim() || "Customer";
 
 function sourceGroups(p: Project) {
-  const apps = live(p);
+  const apps = [...live(p), ...(authSourceLine(p) ? [authSourceLine(p)!] : [])];
   const authoritative = apps.filter((a) => a.auth || a.type === "NELM");
   const authentication = apps.filter((a) => !authoritative.includes(a) && a.authSource);
   const data = apps.filter((a) => !authoritative.includes(a) && !authentication.includes(a));
@@ -229,6 +230,7 @@ export async function buildSowBytes(p: Project, e: Estimate, template: ArrayBuff
   const feeRows: string[][] = [["Product Code", "Product", "Hours", "Price per hour", "Total Cost Due"]];
   for (const r of e.roles.filter((x) => x.hours > 0)) feeRows.push([r.sku, r.name, String(Math.round(r.hours)), currency(r.rate, cur, r.rate % 1 ? 2 : 0), currency(r.cost, cur)]);
   if (e.weekendCost > 0) feeRows.push(["PS-TM HR", "Weekend go-live support", "-", "-", currency(e.weekendCost, cur)]);
+  if (e.otherExpenses > 0) feeRows.push(["Expenses", "Travel and other expenses", "-", "-", currency(e.otherExpenses, cur)]);
   for (const l of e.skuLines) feeRows.push([l.sku, `${l.name}${l.qty > 1 ? ` x${l.qty}` : ""}`, "Fixed fee", "-", currency(l.cost, cur)]);
   feeRows.push([`TOTAL (${cur})`, "", "", "", currency(e.totalCost, cur)]);
   R.set(190, [simpleTable(feeTable, [1700, 2700, 900, 2300, 1641], feeRows, { totalRow: true })]);

@@ -3,6 +3,8 @@ import { useConnectors } from "../lib/connectorstore";
 import { newApp } from "../lib/defaults";
 import { MAX_APP_LINES, appComplexity } from "../lib/engine";
 import { WRITE_TYPES, type AppLine, type Project } from "../lib/model";
+import { AUTH_SOURCE_GROUPS, AUTH_SOURCE_OTHER, isKnownAuthSource } from "../data/authsources";
+import { AUTH_CONFIG_HOURS } from "../lib/engine";
 import { Card, Field, NumInput } from "./controls";
 
 const FLAGS: { key: keyof AppLine; label: string; title: string }[] = [
@@ -83,6 +85,20 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
 
   const sources = project.apps.filter((a) => a.auth);
   const targets = project.apps.filter((a) => !a.auth);
+
+  const authName = project.authSourceName ?? "";
+  const authOther = authName !== "" && !isKnownAuthSource(authName);
+  const [otherOpen, setOtherOpen] = useState(false);
+  const authSelect = authOther || otherOpen ? AUTH_SOURCE_OTHER : authName;
+  const chooseAuth = (v: string) => {
+    if (v === AUTH_SOURCE_OTHER) {
+      setOtherOpen(true);
+      set((p) => ({ ...p, authSourceName: isKnownAuthSource(p.authSourceName ?? "") || !p.authSourceName ? "Other authentication source" : p.authSourceName }));
+      return;
+    }
+    setOtherOpen(false);
+    set((p) => ({ ...p, authSourceName: v || null }));
+  };
 
   const toggleFlag = (a: AppLine, key: keyof AppLine) => {
     const next = !a[key];
@@ -211,6 +227,32 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
         </div>
       </div>
       {group("Authoritative sources", "Where identity data originates, such as HR systems or directories.", sources, "+ Authoritative source", () => add({ auth: true }), true)}
+      <div className="app-group auth-source">
+        <header className="group-head">
+          <div>
+            <h3>Authentication source</h3>
+            <span className="hint">Where users sign in. Choose one. Adds {AUTH_CONFIG_HOURS} hours of configuration.</span>
+          </div>
+          <select value={authSelect} aria-label="Authentication source" onChange={(e) => chooseAuth(e.target.value)}>
+            <option value="">None selected</option>
+            {AUTH_SOURCE_GROUPS.map((g) => (
+              <optgroup key={g.label} label={g.label}>
+                {g.options.map((o) => <option key={o} value={o}>{o}</option>)}
+              </optgroup>
+            ))}
+            <option value={AUTH_SOURCE_OTHER}>Other...</option>
+          </select>
+        </header>
+        {authSelect === AUTH_SOURCE_OTHER && (
+          <input
+            className="auth-other"
+            aria-label="Authentication source name"
+            placeholder="Name of the system people sign in with"
+            value={authName === "Other authentication source" ? "" : authName}
+            onChange={(e) => set((p) => ({ ...p, authSourceName: e.target.value.trim() ? e.target.value : "Other authentication source" }))}
+          />
+        )}
+      </div>
       {group("Applications", "Target applications and systems that identities are provisioned to or governed in.", targets, "+ Application", () => add())}
       {project.apps.length > MAX_APP_LINES && <p className="needs">The worksheet supports up to {MAX_APP_LINES} lines. Enter repeated apps of the same type as a quantity instead.</p>}
       {!compact && (

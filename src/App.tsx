@@ -11,8 +11,8 @@ import { ParamsPanel } from "./components/params";
 import { RefineStep } from "./components/refine";
 import { ReviewStep } from "./components/review";
 import { Landing } from "./components/landing";
-import { VersionsDialog } from "./components/versions";
-import { deleteVersion, listVersions, removeScopeVersions, restoreProject, saveVersion, sameSnapshot, type Version } from "./lib/versions";
+import { PublishDialog, VersionsDialog } from "./components/versions";
+import { addVersionComment, deleteVersion, listVersions, publishedOf, publishVersion, removeScopeVersions, restoreProject, saveVersion, sameSnapshot, type Version } from "./lib/versions";
 import { ScopeDialog, type ScopeMeta } from "./components/scopedialog";
 import { countryForLegacyRegion } from "./data/countries";
 import { ShareDialog } from "./components/share";
@@ -114,6 +114,9 @@ export default function App() {
   const [sharing, setSharing] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [showVersions, setShowVersions] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [publishNote, setPublishNote] = useState("");
+  const [moreMenu, setMoreMenu] = useState(false);
   const [versions, setVersions] = useState<Version[]>(() => listVersions(store.current));
   const [notice, setNotice] = useState("");
   const [naming, setNaming] = useState(false);
@@ -140,12 +143,30 @@ export default function App() {
   const refreshVersions = () => setVersions(listVersions(store.current));
   const unsaved = versions[0] ? !sameSnapshot(versions[0].project, project) : project.title.trim() !== "" || project.apps.length > 0;
 
+  const publishedVersion = publishedOf(versions);
+  const publishedMatches = !!publishedVersion && sameSnapshot(publishedVersion.project, project);
+
   const saveNow = (note = "") => {
     const r = saveVersion(store.current, project, { note });
     refreshVersions();
     if (!r.stored) setNotice("The version could not be stored because browser storage is full. Delete older versions and try again.");
   };
 
+
+  const publishNow = () => {
+    const r = saveVersion(store.current, project, { note: "" });
+    if (!r.stored) {
+      setNotice("The version could not be stored because browser storage is full. Delete older versions and try again.");
+      setPublishing(false);
+      return;
+    }
+    publishVersion(store.current, r.version.id);
+    if (publishNote.trim()) addVersionComment(store.current, r.version.id, publishNote);
+    refreshVersions();
+    setNotice(`Version ${r.version.n} is now the published version.`);
+    setPublishing(false);
+    setPublishNote("");
+  };
 
   const restoreVersion = (v: Version) => {
     if (unsaved) saveVersion(store.current, project, { note: `Before restoring version ${v.n}`, auto: true });
@@ -576,15 +597,6 @@ export default function App() {
                 )}
               </div>
               <button
-                className="btn small"
-                disabled={!est.ready}
-                title={est.ready ? "Create a Salesforce opportunity with quote lines" : `Answer the ${est.gaps.length} required question(s) first`}
-                onClick={() => setSfdc(true)}
-              >
-                Create Salesforce Opportunity
-              </button>
-              <button className="btn small" onClick={() => setSharing(true)}>Share</button>
-              <button
                 className={`btn small save-btn ${unsaved ? "unsaved" : "saved"}`}
                 onClick={() => saveNow()}
                 title={unsaved ? "You have changes that are not saved as a version" : versions[0] ? `Saved ${new Date(versions[0].savedAt).toLocaleString()}` : "Nothing to save yet"}
@@ -592,7 +604,36 @@ export default function App() {
                 {unsaved ? "Save" : "Saved"}
               </button>
               <button className="btn small" onClick={() => setShowVersions(true)} aria-haspopup="dialog">Versions{versions.length ? ` (${versions.length})` : ""}</button>
-              <button className="btn small ghost danger" onClick={() => setConfirmClear(true)}>Clear scope</button>
+              {publishedVersion && (
+                <button className={`btn small published-pill${publishedMatches ? "" : " changed"}`} onClick={() => setShowVersions(true)} title={publishedMatches ? "The scope matches the published version" : "The scope has changed since it was published"}>
+                  Published (v{publishedVersion.n}){publishedMatches ? "" : " - edited"}
+                </button>
+              )}
+              <button className="btn small publish-btn" onClick={() => setPublishing(true)} title="Mark the current scope as the final version sent to the customer">Publish</button>
+              <div className="menu-wrap" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setMoreMenu(false); }}>
+                <button className="btn small" aria-haspopup="menu" aria-expanded={moreMenu} onClick={() => setMoreMenu((v) => !v)}>More</button>
+                {moreMenu && (
+                  <div className="menu right" role="menu">
+                    <button role="menuitem" className="menu-item" autoFocus onClick={() => { setMoreMenu(false); setSharing(true); }}>
+                      <strong>Share</strong>
+                      <span>Send this scope to a colleague</span>
+                    </button>
+                    <button
+                      role="menuitem"
+                      className="menu-item"
+                      disabled={!est.ready}
+                      onClick={() => { setMoreMenu(false); setSfdc(true); }}
+                    >
+                      <strong>Create Salesforce Opportunity</strong>
+                      <span>{est.ready ? "Create an opportunity with quote lines" : "Answer the required questions first"}</span>
+                    </button>
+                    <button role="menuitem" className="menu-item danger" onClick={() => { setMoreMenu(false); setConfirmClear(true); }}>
+                      <strong>Clear scope</strong>
+                      <span>Start this scope again from blank</span>
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
             <nav className="tabs" aria-label="Scoping steps">
               {STEPS.map((s) => {
@@ -665,6 +706,17 @@ export default function App() {
           onDelete={(v) => { deleteVersion(store.current, v.id); refreshVersions(); }}
           onRenamed={refreshVersions}
           onClose={() => setShowVersions(false)}
+        />
+      )}
+
+      {publishing && (
+        <PublishDialog
+          title={project.title.trim() || project.customerName.trim() || "this scope"}
+          open={est.gaps.length}
+          note={publishNote}
+          setNote={setPublishNote}
+          onCancel={() => { setPublishing(false); setPublishNote(""); }}
+          onPublish={publishNow}
         />
       )}
 

@@ -28,7 +28,7 @@ export interface AppLine {
   parkedQty?: number;
 }
 
-export type RoleKey = "lead" | "pl" | "sa" | "asa" | "imp" | "impo";
+export type RoleKey = "lead" | "pl" | "sa" | "asa" | "imp" | "impo" | "ten";
 export const ROLE_KEYS: RoleKey[] = ["lead", "pl", "sa", "asa", "imp"];
 export const ROLE_NAMES: Record<RoleKey, string> = {
   lead: "Leadership Oversight",
@@ -37,6 +37,7 @@ export const ROLE_NAMES: Record<RoleKey, string> = {
   asa: "Additional Architect Hours (large projects)",
   imp: "Implementer",
   impo: "Implementer (offshore)",
+  ten: "Third tenant",
 };
 export const ROLE_SKU: Record<RoleKey, string> = {
   lead: "PS-PROJ LD HR",
@@ -45,6 +46,7 @@ export const ROLE_SKU: Record<RoleKey, string> = {
   asa: "PS-SOL ARCH HR",
   imp: "PS-IMP ENG HR",
   impo: "PS-IMP ENG HR",
+  ten: "PS-IMP ENG HR",
 };
 
 export interface Params {
@@ -78,6 +80,7 @@ export interface Params {
   designWeeks: number;
   designSaHoursPerWeek: number;
   hourlyRate: number | null;
+  expensesAmount?: number | null;
 }
 
 export interface Contact {
@@ -139,6 +142,14 @@ export interface WhatIfBaseline {
   roleRates: Partial<Record<RoleKey, number>>;
 }
 
+export type PartnerRole = "pm" | "arch" | "imp" | "other";
+
+export interface Partner {
+  on: boolean;
+  roles: PartnerRole[];
+  margin: number;
+}
+
 export interface Project {
   phase2Skus?: string[];
   parkedSkus?: Record<string, number>;
@@ -162,6 +173,8 @@ export interface Project {
   migration: boolean | null;
   clientPm: boolean | null;
   thirdTenant?: boolean | null;
+  authSourceName?: string | null;
+  partner?: Partner | null;
   apps: AppLine[];
   inputs: Record<number, number | null>;
   overrides: Record<number, number>;
@@ -256,6 +269,7 @@ export interface Estimate {
   features: { label: string; requirements: number; solution: number; config: number; unitTest: number; hours: number; weeks: number }[];
   sourcesSummary: { label: string; count: number; avgHours: number }[];
   expenses: number;
+  otherExpenses: number;
   ffp: { uplift: number; weeks: number; pmHours: number; hours: number; baseRate: number; upliftRate: number; dailyRate: number; cost: number };
   phase0: { score: number; hours: number | "NA"; advisory: string };
   licensed: string[];
