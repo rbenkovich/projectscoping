@@ -22,7 +22,7 @@ function scoped() {
 }
 
 const template = () => {
-  const b = readFileSync(new URL("../assets/scoping-template.pptx", import.meta.url));
+  const b = readFileSync(new URL("../assets/proposal-template.pptx", import.meta.url));
   return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
 };
 
@@ -35,6 +35,18 @@ describe("powerpoint deck", () => {
     expect(withPrice).toContain("Resourcing and fees");
     expect(without).not.toContain("Resourcing and fees");
     expect(without).not.toContain("Effort by area");
+  });
+
+  it("follows the proposal storyline on the SailPoint template", () => {
+    const p = scoped();
+    const e = calculate(p);
+    const titles = planDeck(p, e, { pricing: true, hours: false }).map((s) => s.title);
+    expect(titles[0]).toBe("Title");
+    expect(titles[1]).toBe("Table of Contents");
+    for (const s of ["Executive Summary", "Implementation Approach", "Delivery Model", "Investment", "Key Risks & Assumptions"]) expect(titles).toContain(s);
+    expect(titles[titles.length - 1]).toBe("Thank you");
+    const noPrice = planDeck(p, e, { pricing: false, hours: false }).map((s) => s.title);
+    expect(noPrice).not.toContain("Investment");
   });
 
   it("builds a valid package from the template", async () => {

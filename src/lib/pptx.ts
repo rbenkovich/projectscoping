@@ -1,5 +1,6 @@
 import JSZip from "jszip";
-import templateUrl from "../assets/scoping-template.pptx?url";
+import templateUrl from "../assets/proposal-template.pptx?url";
+import { CONNECTORS } from "../data/connectors";
 import { STANDARD_ASSUMPTIONS, money, num } from "./format";
 import { includedItems, monthsText, plural } from "./narrative";
 import type { Estimate, Project } from "./model";
@@ -54,21 +55,22 @@ function paraXml(p: Para) {
 class SlideBuilder {
   private shapes: string[] = [];
   private id = 1;
-  constructor(
-    private layout: number,
-    private footerIdx: number,
-  ) {}
+  private footer: number;
+  constructor(private layout: number) {
+    this.footer = footerIdx(layout);
+  }
   next() {
     return ++this.id;
   }
-  ph(name: string, attrs: string, paras: Para[]) {
+  ph(name: string, attrs: string, paras: Para[], at?: { x: number; y: number; w: number; h: number }) {
     const id = this.next();
+    const spPr = at ? `<p:spPr><a:xfrm><a:off x="${at.x}" y="${at.y}"/><a:ext cx="${at.w}" cy="${at.h}"/></a:xfrm></p:spPr>` : "<p:spPr/>";
     this.shapes.push(
-      `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${esc(name)}"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph ${attrs}/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr><a:normAutofit/></a:bodyPr><a:lstStyle/>${(paras.length ? paras : [P(" ")]).map(paraXml).join("")}</p:txBody></p:sp>`,
+      `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${esc(name)}"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph ${attrs}/></p:nvPr></p:nvSpPr>${spPr}<p:txBody><a:bodyPr><a:normAutofit/></a:bodyPr><a:lstStyle/>${(paras.length ? paras : [P(" ")]).map(paraXml).join("")}</p:txBody></p:sp>`,
     );
   }
-  title(text: string, type = "title") {
-    this.ph("Title", `type="${type}"`, [P(text)]);
+  title(text: string, o: { sz?: number; color?: string; at?: { x: number; y: number; w: number; h: number } } = {}) {
+    this.ph("Title", 'type="title"', [P(text, { sz: o.sz, color: o.color })], o.at);
   }
   raw(xml: string) {
     this.shapes.push(xml);
@@ -112,14 +114,14 @@ class SlideBuilder {
     const num = this.next();
     const foot = this.next();
     const tail = withFooter
-      ? `<p:sp><p:nvSpPr><p:cNvPr id="${num}" name="Slide number"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="sldNum" idx="12"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr><a:normAutofit/></a:bodyPr><a:lstStyle/><a:p><a:fld id="{A1B2C3D4-E5F6-47A8-91B2-0000000000${String(n).padStart(2, "0")}}" type="slidenum"><a:rPr lang="en-US"/><a:t>${n}</a:t></a:fld></a:p></p:txBody></p:sp><p:sp><p:nvSpPr><p:cNvPr id="${foot}" name="Footer"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="ftr" idx="${this.footerIdx}"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr><a:normAutofit/></a:bodyPr><a:lstStyle/><a:p><a:r><a:rPr lang="en-US"/><a:t xml:space="preserve">\u00a9 ${year} SailPoint Technologies, Inc. All rights reserved.</a:t></a:r></a:p></p:txBody></p:sp>`
+      ? `<p:sp><p:nvSpPr><p:cNvPr id="${num}" name="Slide number"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="sldNum" idx="12"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr><a:normAutofit/></a:bodyPr><a:lstStyle/><a:p><a:fld id="{A1B2C3D4-E5F6-47A8-91B2-0000000000${String(n).padStart(2, "0")}}" type="slidenum"><a:rPr lang="en-US"/><a:t>${n}</a:t></a:fld></a:p></p:txBody></p:sp><p:sp><p:nvSpPr><p:cNvPr id="${foot}" name="Footer"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="ftr" idx="${this.footer}"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr><a:normAutofit/></a:bodyPr><a:lstStyle/><a:p><a:r><a:rPr lang="en-US"/><a:t xml:space="preserve">\u00a9 ${year} SailPoint Technologies, Inc. All rights reserved.</a:t></a:r></a:p></p:txBody></p:sp>`
       : "";
     return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sld ${NS}><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>${this.shapes.join("")}${tail}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`;
   }
 }
 
-const L = { title: 6, agenda: 8, content: 9, titleOnly: 10, threeCols: 14, twoContent: 17, tiles: 19, section: 23 };
-const FOOT: Record<number, number> = { [L.content]: 3, [L.twoContent]: 3 };
+const L = { title: 1, agenda: 4, content: 5, threeCols: 7, twoContent: 8, section: 12, thanks: 14, titleOnly: 15 };
+const FOOT: Record<number, number> = { [L.agenda]: 3, [L.content]: 3, [L.twoContent]: 3, [L.thanks]: 3 };
 const footerIdx = (layout: number) => FOOT[layout] ?? 13;
 
 function chunk<T>(items: T[], weight: (t: T) => number, maxWeight: number): T[][] {
@@ -146,7 +148,7 @@ const trim = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trim
 
 const longDate = () => new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
-const TRACK_COLOR: Record<Track, string> = { plan: "415364", build: "0033A1", test: "0071CE", live: "D60EB5", support: "54C0E8" };
+const TRACK_COLOR: Record<Track, string> = { plan: "415364", build: "0033A1", test: "0071CE", live: "CC27B0", support: "54C0E8" };
 
 function contentSlides(title: string, paras: Para[], sz: number, perLine: number, maxLines: number): Slide[] {
   const parts = chunk(paras, (p) => lines(p, perLine) + 0.6, maxLines);
@@ -154,7 +156,7 @@ function contentSlides(title: string, paras: Para[], sz: number, perLine: number
     title: parts.length > 1 ? `${title} (${i + 1} of ${parts.length})` : title,
     layout: L.content,
     build: (n) => {
-      const s = new SlideBuilder(L.content, 3);
+      const s = new SlideBuilder(L.content);
       s.title(parts.length > 1 ? `${title} (${i + 1} of ${parts.length})` : title);
       s.ph("Content", 'idx="1"', part.map((p) => ({ ...p, sz })));
       return s.finish(n, new Date().getFullYear());
@@ -162,15 +164,15 @@ function contentSlides(title: string, paras: Para[], sz: number, perLine: number
   }));
 }
 
-function sectionSlide(title: string, sub: string): Slide {
+function sectionSlide(num: string, title: string): Slide {
   return {
     title,
     layout: L.section,
-    build: () => {
-      const s = new SlideBuilder(L.section, 13);
-      s.title(title);
-      s.ph("Body", 'type="body" idx="1"', [P(sub)]);
-      return s.finish(0, 0, false);
+    build: (n) => {
+      const sb = new SlideBuilder(L.section);
+      sb.title(title, { sz: 4400, at: { x: 1299031, y: 1828800, w: 5148239, h: 1600200 } });
+      sb.box("Section number", 145960, 2074902, 1150000, 1108000, [P(num, { sz: 6600, bold: true, color: "FFFFFF" })]);
+      return sb.finish(n, new Date().getFullYear());
     },
   };
 }
@@ -178,9 +180,9 @@ function sectionSlide(title: string, sub: string): Slide {
 function ganttSlide(tl: Timeline, startIso: string | undefined): Slide {
   return {
     title: "High-level timeline",
-    layout: L.content,
+    layout: L.titleOnly,
     build: (n) => {
-      const s = new SlideBuilder(L.content, 3);
+      const s = new SlideBuilder(L.titleOnly);
       s.title("High-level timeline");
       const labelW = 3050000;
       const gx = LEFT + labelW;
@@ -254,6 +256,42 @@ function customerAssumptions(p: Project, e: Estimate): string[] {
   return items;
 }
 
+const ROLE_DUTIES: Record<string, string> = {
+  lead: "Project oversight and guidance from SailPoint's leadership team.",
+  pl: "Facilitation and direction. Main point of escalation, responsible for delivery success, resources, next steps and budget.",
+  sa: "Identity security expert who guides the project: requirements, use cases, technical solution and configuration.",
+  asa: "Extra architecture capacity for larger projects.",
+  imp: "Configures the solution and helps fix defects found during your testing.",
+  impo: "Configures the solution from an offshore delivery centre, under the onshore team's direction.",
+};
+
+function tableSlide(title: string, build: (s: SlideBuilder) => void): Slide {
+  return {
+    title,
+    layout: L.titleOnly,
+    build: (n) => {
+      const s = new SlideBuilder(L.titleOnly);
+      s.title(title);
+      build(s);
+      return s.finish(n, new Date().getFullYear());
+    },
+  };
+}
+
+function risksFor(p: Project, e: Estimate, weeks: number): [string, string][] {
+  const risks: [string, string][] = [
+    ["Data quality and identity correlation", "Inconsistent attributes across sources can slow correlation. We profile the data early and report uncorrelated accounts for review."],
+    ["Availability of source owners and testers", "Named owners and testers are agreed at kickoff and tracked in the project plan, with sign-off within agreed timeframes."],
+  ];
+  if (p.clientPm === false) risks.push(["No customer project manager", "SailPoint project management is included in the estimate to keep the plan, risks and decisions on track."]);
+  else risks.push(["Customer project manager capacity", "The customer project manager coordinates owners, testers and decisions. We agree the time this needs at kickoff."]);
+  const ws = p.apps.some((a) => a.qty > 0 && [...CONNECTORS, ...(p.customConnectors ?? [])].find((c) => c.name === a.type)?.s === 3);
+  if (ws || e.vaMaybe.length) risks.push(["Integration complexity", "Web services and virtual appliance connections are confirmed in the requirements workshop. Differences go through change control."]);
+  if (p.migration) risks.push(["Migration from the legacy system", `We map ${p.legacySystem.trim() || "IdentityIQ"} functionality early and run the old and new in parallel until sign-off.`]);
+  if (weeks > 20) risks.push(["Scope change over a longer plan", "Incremental go-lives deliver value early, and any change is handled through the agreed change process."]);
+  return risks.slice(0, 5);
+}
+
 export function planDeck(project: Project, est: Estimate, opts: DeckOptions): Slide[] {
   const tl = buildTimeline(project, est);
   const cur = est.currency;
@@ -265,43 +303,49 @@ export function planDeck(project: Project, est: Estimate, opts: DeckOptions): Sl
   const start = project.startDate;
   const slides: Slide[] = [];
 
-  const agenda = ["Engagement overview", "What is included", "Scope", ...(tl.weeks > 0 ? ["Timeline"] : []), ...(opts.pricing ? ["Investment"] : []), "Assumptions and exclusions", "Next steps"];
+  const sections = ["Executive Summary", "Implementation Approach", "Delivery Model", ...(opts.pricing ? ["Investment"] : []), "Key Risks & Assumptions"];
+  const section = (name: string) => slides.push(sectionSlide(String(sections.indexOf(name) + 1).padStart(2, "0"), name));
 
   slides.push({
     title: "Title",
     layout: L.title,
     build: () => {
-      const s = new SlideBuilder(L.title, 13);
-      s.ph("Title", 'type="ctrTitle"', [P(customer)]);
-      s.ph("Subtitle", 'type="subTitle" idx="1"', [P(project.projectName.trim() || "Identity Security Cloud professional services")]);
-      s.ph("Date", 'type="body" idx="10"', [P(`Budgetary proposal  |  ${longDate()}`), ...(project.preparedBy.trim() ? [P(`Prepared by ${project.preparedBy.trim()}`)] : [])]);
+      const s = new SlideBuilder(L.title);
+      s.ph("Title", 'type="ctrTitle"', [P("Identity Security Cloud", { sz: 4100, color: "415364" }), P("Phase 1 Delivery Proposal", { sz: 4100 })]);
+      s.ph("Subtitle", 'type="subTitle" idx="1"', [P(customer, { sz: 2800, bold: true, color: "0033A1" }), P(project.projectName.trim() || "Professional services engagement", { sz: 1600, color: "415364" })]);
+      s.ph("Presenter", 'type="body" idx="10"', [...(project.preparedBy.trim() ? [lead("Presented by", project.preparedBy.trim(), 1400)] : []), lead("Date", longDate(), 1400)]);
       return s.finish(1, year, false);
     },
   });
 
   slides.push({
-    title: "Agenda",
+    title: "Table of Contents",
     layout: L.agenda,
     build: (n) => {
-      const s = new SlideBuilder(L.agenda, 13);
-      s.title("Agenda");
-      const numIdx = [37, 38, 39, 40, 49, 50, 51, 52];
-      const txtIdx = [45, 46, 47, 48, 53, 54, 55, 56];
-      numIdx.forEach((idx, i) => s.ph(`Number ${i + 1}`, `type="body" idx="${idx}"`, [P(agenda[i] ? String(i + 1) : " ")]));
-      txtIdx.forEach((idx, i) => s.ph(`Agenda ${i + 1}`, `type="body" idx="${idx}"`, [P(agenda[i] ?? " ")]));
+      const s = new SlideBuilder(L.agenda);
+      s.title("Table of Contents", { sz: 4800, color: "FFFFFF" });
+      const gap = 516153;
+      const y0 = 3391000 - (sections.length * gap) / 2;
+      sections.forEach((name, i) => {
+        s.box(`Number ${i + 1}`, 4628565, y0 + i * gap, 700000, gap, [P(String(i + 1).padStart(2, "0"), { sz: 2800, bold: true, color: "415364" })]);
+        s.box(`Section ${i + 1}`, 5402917, y0 + i * gap, 5700000, gap, [P(name, { sz: 2400, color: "415364" })]);
+      });
       return s.finish(n, year);
     },
   });
 
-  slides.push({
-    title: "Engagement overview",
-    layout: L.tiles,
-    build: (n) => {
-      const s = new SlideBuilder(L.tiles, 13);
-      s.title("Engagement overview");
-      s.ph("Intro", 'type="body" idx="2"', [
-        P(`${customer} plans to ${goal} SailPoint Identity Security Cloud. This proposal covers ${plural(sys, "connected system")} and the access processes around them.`),
-      ]);
+  section("Executive Summary");
+  slides.push(
+    tableSlide("Executive summary", (s) => {
+      s.box(
+        "Summary",
+        LEFT,
+        1450000,
+        WIDTH,
+        1300000,
+        [P(`${customer} plans to ${goal} SailPoint Identity Security Cloud. This proposal covers ${plural(sys, "connected system")} and the access processes around them, delivered by SailPoint Professional Services over ${est.weeks} weeks (${monthsText(est.weeks)}).`, { sz: 2000, color: "1A202C" })],
+        { anchor: "t" },
+      );
       const goLive = tl.milestones.find((m) => m.label === "Go-live");
       const tiles: [string, string][] = [
         ["Duration", `${est.weeks} weeks`],
@@ -309,17 +353,16 @@ export function planDeck(project: Project, est: Estimate, opts: DeckOptions): Sl
         opts.pricing ? ["Pricing", "Time and materials"] : ["Approach", "Phased delivery"],
         opts.pricing ? ["Investment", money(est.totalCost, cur)] : ["Go-live", goLive ? `Week ${goLive.week}` : "Agreed in planning"],
       ];
-      tiles.forEach(([h, t], i) => {
-        s.ph(`Tile ${i + 1} heading`, `type="body" idx="${14 + i * 2}"`, [P(h, { sz: 1600, bold: true })]);
-        s.ph(`Tile ${i + 1}`, `type="body" idx="${15 + i * 2}"`, [P(t, { sz: 2800, bold: true, color: "0033A1" })]);
-      });
-      return s.finish(n, year);
-    },
-  });
-
+      const gap = 250000;
+      const w = (WIDTH - 3 * gap) / 4;
+      tiles.forEach(([h, t], i) =>
+        s.box(`Tile ${i + 1}`, LEFT + i * (w + gap), 3050000, w, 2250000, [P(h, { sz: 1600, bold: true, color: "415364", algn: "ctr" }), P(" ", { sz: 800 }), P(t, { sz: 2600, bold: true, color: "0033A1", algn: "ctr" })], { fill: "F4F7FB", geom: "roundRect", ins: 150000 }),
+      );
+    }),
+  );
   slides.push(...contentSlides("What is included", includedItems(project, est).map(([h, t]) => lead(h, t)), 2000, 80, 10));
 
-  slides.push(sectionSlide("Scope", "What this estimate includes"));
+  section("Implementation Approach");
   const rowsFor: string[][] = [];
   const roleName: Record<string, string> = { "Authoritative Sources": "Authoritative source", "Authentication Sources": "Authentication source", "Original Data Sources": "Application" };
   for (const g of groups(project)) {
@@ -328,40 +371,25 @@ export function planDeck(project: Project, est: Estimate, opts: DeckOptions): Sl
   const sysParts = chunk(rowsFor, () => 1, 7);
   sysParts.forEach((part, i) => {
     const title = sysParts.length > 1 ? `Systems in scope (${i + 1} of ${sysParts.length})` : "Systems in scope";
-    slides.push({
-      title,
-      layout: L.content,
-      build: (n) => {
-        const s = new SlideBuilder(L.content, 3);
-        s.title(title);
-        s.table(LEFT, 1600000, [2800000, 2100000, 2700000, 3830000], [["System", "Role", "Type", "What we configure"], ...part], { rowH: 520000, sz: 1400 });
-        return s.finish(n, year);
-      },
-    });
+    slides.push(tableSlide(title, (s) => s.table(LEFT, 1600000, [2800000, 2100000, 2700000, 3830000], [["System", "Role", "Type", "What we configure"], ...part], { rowH: 520000, sz: 1400 })));
   });
 
   if (opts.hours) {
     const feats = est.features.filter((f) => f.hours > 0 || f.label === "Total");
-    slides.push({
-      title: "Effort by area",
-      layout: L.content,
-      build: (n) => {
-        const s = new SlideBuilder(L.content, 3);
-        s.title("Effort by area");
+    slides.push(
+      tableSlide("Effort by area", (s) =>
         s.table(
           LEFT,
           1650000,
           [7430000, 2000000, 2000000],
           [["Area", "Hours", "Weeks"], ...feats.map((f) => [f.label.replace(" (foundation and advanced configuration)", ""), num(f.hours), String(f.weeks)])],
           { right: [1, 2], totalRow: true, rowH: Math.min(450000, 4300000 / (feats.length + 1)), sz: 1600 },
-        );
-        return s.finish(n, year);
-      },
-    });
+        ),
+      ),
+    );
   }
 
   if (tl.weeks > 0) {
-    slides.push(sectionSlide("Timeline", "When the work happens"));
     slides.push(ganttSlide(tl, start));
     const phases = tl.items.filter((i) => i.id !== "pm");
     const when = (a: number, b: number) => {
@@ -377,7 +405,7 @@ export function planDeck(project: Project, est: Estimate, opts: DeckOptions): Sl
         title: `Timeline detail${label}`,
         layout: L.twoContent,
         build: (n) => {
-          const s = new SlideBuilder(L.twoContent, 3);
+          const s = new SlideBuilder(L.twoContent);
           s.title(`Timeline detail${label}`);
           const mk = (list: typeof phases) => list.map((p) => lead(p.label, when(p.start, p.start + p.weeks - 1), 1600));
           s.ph("Left", 'idx="1"', mk(left));
@@ -386,19 +414,48 @@ export function planDeck(project: Project, est: Estimate, opts: DeckOptions): Sl
         },
       });
     }
-    slides.push(
-      ...contentSlides(
-        "Key milestones",
-        tl.milestones.map((m) => lead(m.label, `${when(m.week, m.week)}`)),
-        2400,
-        80,
-        9,
-      ),
-    );
+    slides.push(...contentSlides("Key milestones", tl.milestones.map((m) => lead(m.label, `${when(m.week, m.week)}`)), 2400, 80, 9));
   }
+  slides.push(...contentSlides("How we deliver", STANDARD_ASSUMPTIONS.map((a) => lead(a.title, trim(a.text.split(/(?<=\.)\s/)[0], 190))), 1800, 90, 11));
+
+  section("Delivery Model");
+  const team = est.roles.filter((r) => r.hours > 0);
+  slides.push(
+    tableSlide("Delivery team", (s) => {
+      const rows = [
+        ["Role", "Team", "What they do", opts.hours ? "Hours" : "Duration"],
+        ...team.map((r) => [r.name.replace(" (large projects)", ""), String(r.count), ROLE_DUTIES[r.key] ?? "", opts.hours ? num(r.hours) : r.weeks > 0 ? `${r.weeks} weeks` : "-"]),
+      ];
+      const rowH = Math.min(760000, 4300000 / rows.length);
+      s.table(LEFT, 1600000, [2500000, 1000000, 6430000, 1500000], rows, { rowH, sz: 1300, right: [3] });
+    }),
+  );
+  slides.push({
+    title: "Working together",
+    layout: L.twoContent,
+    build: (n) => {
+      const s = new SlideBuilder(L.twoContent);
+      s.title("Working together");
+      s.ph("Left", 'idx="1"', [
+        P("SailPoint provides", { sz: 1800, bold: true }),
+        ...["The project plan and design workshops", "The technical solution document", "Configuration of everything in scope", "Support through your user acceptance testing", "Go-live support and as-built documentation"].map((t) => P(t, { sz: 1600 })),
+      ]);
+      s.ph("Right", 'idx="13"', [
+        P("You provide", { sz: 1800, bold: true }),
+        ...[
+          project.clientPm === false ? "Decisions and sign-off within agreed timeframes" : "A project manager for your side of the project",
+          "Source owners and technical specialists for interviews and data",
+          "Test environments with production-like data",
+          "Business testers, test cases and sign-off",
+          "Rollout and communications inside your organisation",
+        ].map((t) => P(t, { sz: 1600 })),
+      ]);
+      return s.finish(n, year);
+    },
+  });
 
   if (opts.pricing) {
-    slides.push(sectionSlide("Investment", "What it costs"));
+    section("Investment");
     const roles = est.roles.filter((r) => r.hours > 0);
     const rows = [
       ["Role", "Duration", "Hours", "Hourly rate", `Cost (${cur})`],
@@ -407,41 +464,44 @@ export function planDeck(project: Project, est: Estimate, opts: DeckOptions): Sl
       ...est.skuLines.map((l) => [`${l.sku} ${l.name}${l.qty > 1 ? ` x${l.qty}` : ""}`, "Fixed fee", "-", "-", money(l.cost, cur)]),
       ["Total", `${est.weeks} weeks`, num(est.totalHours), "", money(est.totalCost, cur)],
     ];
-    slides.push({
-      title: "Resourcing and fees",
-      layout: L.content,
-      build: (n) => {
-        const s = new SlideBuilder(L.content, 3);
-        s.title("Resourcing and fees");
-        s.table(LEFT, 1600000, [4330000, 1900000, 1400000, 1800000, 2000000], rows, { right: [2, 3, 4], totalRow: true, rowH: Math.min(480000, 3600000 / rows.length), sz: 1600 });
-        s.box("Fee note", LEFT, 1600000 + Math.min(480000, 3600000 / rows.length) * rows.length + 250000, WIDTH, 700000, [
-          P(`${est.skuCost > 0 ? `Estimated ${num(est.totalHours)} hours for ${money(est.totalCost - est.skuCost, cur)} over ${est.weeks} weeks on a time and materials basis, plus ${money(est.skuCost, cur)} of fixed-fee packages.` : `Estimated ${num(est.totalHours)} hours for ${money(est.totalCost, cur)} over ${est.weeks} weeks, charged on a time and materials basis.`} This is a budgetary figure and will be confirmed in a detailed Statement of Work.`, { sz: 1600, color: "415364" }),
-        ], { anchor: "t" });
-        return s.finish(n, year);
-      },
-    });
+    slides.push(
+      tableSlide("Resourcing and fees", (s) => {
+        const rowH = Math.min(480000, 3600000 / rows.length);
+        s.table(LEFT, 1600000, [4330000, 1900000, 1400000, 1800000, 2000000], rows, { right: [2, 3, 4], totalRow: true, rowH, sz: 1600 });
+        s.box(
+          "Fee note",
+          LEFT,
+          1600000 + rowH * rows.length + 250000,
+          WIDTH,
+          700000,
+          [
+            P(`${est.skuCost > 0 ? `Estimated ${num(est.totalHours)} hours for ${money(est.totalCost - est.skuCost, cur)} over ${est.weeks} weeks on a time and materials basis, plus ${money(est.skuCost, cur)} of fixed-fee packages.` : `Estimated ${num(est.totalHours)} hours for ${money(est.totalCost, cur)} over ${est.weeks} weeks, charged on a time and materials basis.`} This is a budgetary figure and will be confirmed in a detailed Statement of Work.`, { sz: 1600, color: "415364" }),
+          ],
+          { anchor: "t" },
+        );
+      }),
+    );
   }
 
+  section("Key Risks & Assumptions");
+  const risks = risksFor(project, est, est.weeks);
+  slides.push(
+    tableSlide("Project risks and mitigations", (s) => {
+      const rowH = Math.min(820000, 4400000 / (risks.length + 1));
+      s.table(LEFT, 1600000, [3400000, 8030000], [["Risk", "How we manage it"], ...risks.map(([r, m]) => [r, m])], { rowH, sz: 1400 });
+    }),
+  );
   const assumptions = [
     ...customerAssumptions(project, est).map((t) => P(t)),
     lead("Not included", "Travel and expenses, and any systems, connectors or features not listed in this proposal, unless agreed with you."),
   ];
   slides.push(...contentSlides("Assumptions and exclusions", assumptions, 1800, 90, 11));
-  slides.push(
-    ...contentSlides(
-      "How we deliver",
-      STANDARD_ASSUMPTIONS.map((a) => lead(a.title, trim(a.text.split(/(?<=\.)\s/)[0], 190))),
-      1800,
-      90,
-      11,
-    ),
-  );
 
   slides.push({
     title: "Next steps",
     layout: L.threeCols,
     build: (n) => {
-      const s = new SlideBuilder(L.threeCols, 13);
+      const s = new SlideBuilder(L.threeCols);
       s.title("Next steps");
       const cols: [string, string][] = [
         ["Confirm the scope", `Check the ${plural(sys, "system")}, the quantities and what is listed as out of scope.`],
@@ -454,6 +514,17 @@ export function planDeck(project: Project, est: Estimate, opts: DeckOptions): Sl
         s.ph(`Column ${i + 1}`, `idx="${idx[i][1]}"`, [{ ...P(t), sz: 2000 }]);
       });
       return s.finish(n, year);
+    },
+  });
+
+  slides.push({
+    title: "Thank you",
+    layout: L.thanks,
+    build: (n) => {
+      const s = new SlideBuilder(L.thanks);
+      s.title("Thank You!", { color: "FFFFFF" });
+      s.ph("Body", 'type="body" idx="1"', [P(project.preparedBy.trim() || "SailPoint Professional Services", { color: "FFFFFF" })]);
+      return s.finish(n, year, false);
     },
   });
 
@@ -518,12 +589,12 @@ export async function buildDeck(project: Project, est: Estimate, opts: DeckOptio
     if (n === 1 && customerLogo) {
       zip.file("ppt/media/customer-logo.png", customerLogo.data.split(",")[1], { base64: true });
       rels.push(`<Relationship Id="rId2" Type="${REL}/image" Target="../media/customer-logo.png"/>`);
-      const boxW = 2400000;
-      const boxH = 800000;
+      const boxW = 2700000;
+      const boxH = 900000;
       const k = Math.min(boxW / customerLogo.w, boxH / customerLogo.h);
       const w = customerLogo.w * k;
       const h = customerLogo.h * k;
-      const pic = `<p:pic><p:nvPicPr><p:cNvPr id="90" name="Customer logo" descr="Customer logo"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rId2"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="${Math.round((W - w) / 2)}" y="${Math.round(5650000 + (boxH - h) / 2)}"/><a:ext cx="${Math.round(w)}" cy="${Math.round(h)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
+      const pic = `<p:pic><p:nvPicPr><p:cNvPr id="90" name="Customer logo" descr="Customer logo"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rId2"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="${Math.round(8255000 + (boxW - w) / 2)}" y="${Math.round(5300000 + (boxH - h) / 2)}"/><a:ext cx="${Math.round(w)}" cy="${Math.round(h)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
       xml = xml.replace("</p:spTree>", `${pic}</p:spTree>`);
     }
     zip.file(`ppt/slides/slide${n}.xml`, xml);
@@ -535,7 +606,8 @@ export async function buildDeck(project: Project, est: Estimate, opts: DeckOptio
 
   ct = ct.replace("</Types>", `${overrides.join("")}</Types>`);
   relsXml = relsXml.replace("</Relationships>", `${newRels.join("")}</Relationships>`);
-  pres = pres.replace(/<p:sldIdLst>.*?<\/p:sldIdLst>/s, `<p:sldIdLst>${sldIds.join("")}</p:sldIdLst>`);
+  const idList = `<p:sldIdLst>${sldIds.join("")}</p:sldIdLst>`;
+  pres = /<p:sldIdLst>/.test(pres) ? pres.replace(/<p:sldIdLst>.*?<\/p:sldIdLst>/s, idList) : pres.replace("<p:sldSz", `${idList}<p:sldSz`);
   zip.file("[Content_Types].xml", ct);
   zip.file("ppt/_rels/presentation.xml.rels", relsXml);
   zip.file("ppt/presentation.xml", pres);

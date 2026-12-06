@@ -231,7 +231,7 @@ export async function buildSowBytes(p: Project, e: Estimate, template: ArrayBuff
   if (e.weekendCost > 0) feeRows.push(["PS-TM HR", "Weekend go-live support", "-", "-", currency(e.weekendCost, cur)]);
   for (const l of e.skuLines) feeRows.push([l.sku, `${l.name}${l.qty > 1 ? ` x${l.qty}` : ""}`, "Fixed fee", "-", currency(l.cost, cur)]);
   feeRows.push([`TOTAL (${cur})`, "", "", "", currency(e.totalCost, cur)]);
-  R.set(190, [simpleTable(feeTable, [1518, 2565, 1077, 2588, 1493], feeRows, { totalRow: true })]);
+  R.set(190, [simpleTable(feeTable, [1700, 2700, 900, 2300, 1641], feeRows, { totalRow: true })]);
 
   const tl = buildTimeline(p, e);
   if (tl.weeks > 0) {
