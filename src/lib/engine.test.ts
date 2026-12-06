@@ -193,11 +193,13 @@ describe("assumed defaults (minimal inputs)", () => {
     expect(est.totalCost).toBeGreaterThan(0);
   });
 
-  it("only asks the four questions when nothing is entered", () => {
+  it("only asks for applications and the migration answer when nothing is entered", () => {
     const est = calculate(newProject());
-    expect(est.gaps.map((g) => g.id).sort()).toEqual(["apps", "clientpm", "migration", "pace"]);
+    expect(est.gaps.map((g) => g.id).sort()).toEqual(["apps", "migration"]);
     expect(est.gaps.find((g) => g.id === "apps")!.step).toBe("apps");
-    expect(est.gaps.filter((g) => g.id !== "apps").every((g) => g.step === "start")).toBe(true);
+    expect(est.gaps.find((g) => g.id === "migration")!.step).toBe("refine");
+    expect(newProject().clientPm).toBe(true);
+    expect(newProject().params.pace).toBe("medium");
   });
 
   it("an explicit quantity overrides the assumption", () => {

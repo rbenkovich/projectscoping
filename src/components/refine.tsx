@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { runSearch } from "../lib/tabsearch";
 import type { AdjustItem, Estimate, Project } from "../lib/model";
 import { BasicsStep } from "./basics";
-import { Card } from "./controls";
+import { Card, PaceChoice, Q, YesNo } from "./controls";
 import { DeliveryStep } from "./delivery";
 import { ScopeStep } from "./scope";
 
@@ -84,6 +84,19 @@ export function RefineStep({ project, est, set }: { project: Project; est: Estim
           </>
         )}
       </div>
+      <Card title="Delivery assumptions" subtitle="The customer project manager and the pace are assumed. Change them here if they do not fit.">
+        <div className="qlist">
+          <Q label="Migration from IdentityIQ?" required missing={est.gaps.some((g) => g.id === "migration") ? "Required: choose Yes or No." : false} hint="Yes uses the migration multipliers and the migration blended rate.">
+            <YesNo value={project.migration} onChange={(v) => set((p) => ({ ...p, migration: v }))} />
+          </Q>
+          <Q label="Customer provides a project manager?" hint="Assumed yes. Choose No if SailPoint has to cover project management; Project Lead hours go up.">
+            <YesNo value={project.clientPm !== false} onChange={(v) => set((p) => ({ ...p, clientPm: v }))} />
+          </Q>
+          <Q label="Pace" hint="Assumed medium. Fast puts more people on each week for a shorter duration.">
+            <PaceChoice value={project.params.pace ?? "medium"} onChange={(v) => set((p) => ({ ...p, params: { ...p.params, pace: v } }))} />
+          </Q>
+        </div>
+      </Card>
       <Card
         title="Assumptions made for you"
       >

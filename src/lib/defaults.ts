@@ -2,7 +2,7 @@ import { COUNTRY_BY_CODE, DEFAULT_COUNTRY, rateCardFor } from "../data/countries
 import type { AppLine, Params, Project } from "./model";
 
 export const DEFAULT_PARAMS: Params = {
-  pace: null,
+  pace: "medium",
   pmWithClient: 10,
   pmNoClient: 20,
   pmOverride: null,
@@ -112,7 +112,7 @@ export function newProject(): Project {
     legacySystem: "",
     extraAssumptions: "",
     migration: null,
-    clientPm: null,
+    clientPm: true,
     apps: [],
     inputs: {},
     overrides: {},

@@ -59,7 +59,7 @@ export function ScopeSummaryStep({ project, est }: { project: Project; est: Esti
     >
       {note && <div className="notice" role="status">{note}</div>}
       {!est.ready ? (
-        <div className="empty">The summary appears once the scope is ready. Answer the open questions on the Start tab and add at least one application.</div>
+        <div className="empty">The summary appears once the scope is ready. Answer the open questions and add at least one application.</div>
       ) : (
         <article className="narrative" ref={article}>
           <h1>{doc.title}</h1>

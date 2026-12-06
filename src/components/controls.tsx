@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { Pace } from "../lib/model";
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
@@ -15,6 +16,15 @@ export function YesNo({ value, onChange, yes = "Yes", no = "No" }: { value: bool
     <div className="seg" role="group">
       <button type="button" className={value === true ? "on" : ""} onClick={() => onChange(true)}>{yes}</button>
       <button type="button" className={value === false ? "on" : ""} onClick={() => onChange(false)}>{no}</button>
+    </div>
+  );
+}
+
+export function PaceChoice({ value, onChange }: { value: Pace; onChange: (v: Pace) => void }) {
+  return (
+    <div className="seg" role="group">
+      <button type="button" className={value === "fast" ? "on" : ""} onClick={() => onChange("fast")}>Fast</button>
+      <button type="button" className={value === "medium" ? "on" : ""} onClick={() => onChange("medium")}>Medium</button>
     </div>
   );
 }

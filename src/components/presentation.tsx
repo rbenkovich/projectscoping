@@ -48,7 +48,7 @@ export function PresentationStep({ project, est }: { project: Project; est: Esti
     >
       {error && <div className="notice" role="alert">{error}</div>}
       {!est.ready ? (
-        <div className="empty">The presentation is available once the scope is ready. Answer the open questions on the Start tab and add at least one application.</div>
+        <div className="empty">The presentation is available once the scope is ready. Answer the open questions and add at least one application.</div>
       ) : (
         <div className="deck">
           <div className="deck-opts">

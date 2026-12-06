@@ -36,9 +36,9 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
           </select>
         </Field>
 
-        <Field label="Default delivery pace" hint="Fast uses more people each week, medium fewer. Leave unset to be asked on the Start tab.">
+        <Field label="Default delivery pace" hint="Fast uses more people each week, medium fewer. New scopes assume this pace and you can change it in Refine Assumptions.">
           <div className="row">
-            {([["fast", "Fast"], ["medium", "Medium"], [null, "Ask me"]] as const).map(([v, label]) => (
+            {([["fast", "Fast"], ["medium", "Medium"]] as const).map(([v, label]) => (
               <button key={label} type="button" className={`flag ${s.pace === v ? "on" : ""}`} onClick={() => saveSettings({ pace: v })}>{label}</button>
             ))}
           </div>

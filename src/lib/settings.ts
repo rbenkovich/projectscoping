@@ -15,7 +15,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   preparedBy: "",
   country: DEFAULT_COUNTRY,
-  pace: null,
+  pace: "medium",
   contingencyPct: Math.round(DEFAULT_CONTINGENCY * 100),
 };
 
@@ -27,7 +27,7 @@ function load(): Settings {
     return {
       preparedBy: typeof v.preparedBy === "string" ? v.preparedBy : "",
       country: v.country && COUNTRY_BY_CODE[v.country] ? v.country : DEFAULT_COUNTRY,
-      pace: v.pace === "fast" || v.pace === "medium" ? v.pace : null,
+      pace: v.pace === "fast" ? "fast" : "medium",
       contingencyPct: typeof v.contingencyPct === "number" && v.contingencyPct >= 0 ? v.contingencyPct : DEFAULT_SETTINGS.contingencyPct,
     };
   } catch {
@@ -68,6 +68,6 @@ export function newScopeProject(s: Settings = current): Project {
     preparedBy: s.preparedBy,
     region: country,
     contingency: s.contingencyPct / 100,
-    params: { ...p.params, ...countryParams(country), rateLocation: rateCardFor(country), pace: s.pace },
+    params: { ...p.params, ...countryParams(country), rateLocation: rateCardFor(country), pace: s.pace ?? "medium" },
   };
 }

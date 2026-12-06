@@ -86,7 +86,7 @@ export function TimelineStep({ project, est, set }: { project: Project; est: Est
       >
 
         {tl.weeks === 0 ? (
-          <div className="empty">The timeline appears once the scope is ready. Answer the open questions on the Start tab and add at least one application.</div>
+          <div className="empty">The timeline appears once the scope is ready. Answer the open questions and add at least one application.</div>
         ) : (
           <>
             <div className="tl-meta">

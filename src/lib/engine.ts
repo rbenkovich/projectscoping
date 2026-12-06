@@ -372,11 +372,9 @@ function review(
   const gap = (id: string, step: Gap["step"], text: string) => gaps.push({ id, step, text });
   const warn = (id: string, level: Warning["level"], text: string) => warnings.push({ id, level, text });
 
-  if (p.migration === null) gap("migration", "start", "Is this an IIQ to IDN SaaS upgrade / migration project?");
-  if (p.clientPm === null) gap("clientpm", "start", "Will the customer provide a project manager?");
+  if (p.migration === null) gap("migration", "refine", "Is this an IIQ to IDN SaaS upgrade / migration project?");
   if (p.assumeDefaults && !p.region && !p.params.rateLocation) gap("region", "start", "Which country or region is this for? It sets the currency for the quote.");
   if (isConverted(p.params) && !(p.params.fxRate && p.params.fxRate > 0)) gap("fx", "start", `Enter the exchange rate from USD to ${p.params.currency}.`);
-  if (p.params.pace === null) gap("pace", "start", "What project pace should be assumed (Fast or Medium)?");
   if (p.apps.filter((a) => a.qty > 0).length === 0) gap("apps", "apps", "Add at least one application or system with a quantity above 0.");
   else if (!p.apps.some((a) => a.qty > 0 && a.auth)) gap("apps-auth", "apps", "Add at least one authoritative source (such as an HR system or directory) with a quantity above 0. Mark it with the Authoritative option.");
   if (p.apps.length > MAX_APP_LINES) gap("apps-max", "apps", `The worksheet supports up to ${MAX_APP_LINES} application lines. Combine patterned apps into quantities.`);

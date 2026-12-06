@@ -542,7 +542,7 @@ export default function App() {
                   disabled={!est.ready || !!summaryBusy}
                   aria-haspopup="menu"
                   aria-expanded={quoteMenu}
-                  title={est.ready ? "Download the budgetary quote as a PDF or a Word document" : `Answer the ${est.gaps.length} required question(s) on the Start tab first`}
+                  title={est.ready ? "Download the budgetary quote as a PDF or a Word document" : `Answer the ${est.gaps.length} required question(s) first`}
                   onClick={() => setQuoteMenu((v) => !v)}
                 >
                   {summaryBusy ? `Building ${summaryBusy === "pdf" ? "PDF" : "Word document"}...` : "Download Budgetary Quote"}
@@ -563,7 +563,7 @@ export default function App() {
               <button
                 className="btn small"
                 disabled={!est.ready}
-                title={est.ready ? "Create a Salesforce opportunity with quote lines" : `Answer the ${est.gaps.length} required question(s) on the Start tab first`}
+                title={est.ready ? "Create a Salesforce opportunity with quote lines" : `Answer the ${est.gaps.length} required question(s) first`}
                 onClick={() => setSfdc(true)}
               >
                 Create Salesforce Opportunity
@@ -581,7 +581,7 @@ export default function App() {
             </div>
             <nav className="tabs" aria-label="Scoping steps">
               {STEPS.map((s) => {
-                const gaps = s.id === "start" || s.id === "apps" || s.id === "pricebook" ? gapsFor(s.id) : 0;
+                const gaps = s.id === "start" || s.id === "apps" || s.id === "refine" || s.id === "pricebook" ? gapsFor(s.id) : 0;
                 return (
                   <button key={s.id} data-id={s.id} className={`tab ${step === s.id ? "active" : ""}`} onClick={() => go(s.id)}>
                     {s.label}
@@ -631,7 +631,7 @@ export default function App() {
 
             {step !== "review" && (
               <aside className="summary">
-                <SummaryView project={project} est={est} compact onGaps={() => go(est.ready ? "review" : "start")} />
+                <SummaryView project={project} est={est} compact onGaps={() => go(est.ready ? "review" : est.gaps[0]?.step ?? "start")} />
               </aside>
             )}
           </div>

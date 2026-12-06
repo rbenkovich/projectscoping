@@ -1,8 +1,7 @@
-import type { Estimate, Pace, Project } from "../lib/model";
+import { useState } from "react";
+import type { Estimate, Project } from "../lib/model";
 import { Card, NumInput, Q, YesNo } from "./controls";
 import { ContextStep, type ContextDoc } from "./context";
-import { COUNTRY_BY_CODE } from "../data/countries";
-import { suggestRegion } from "../lib/company";
 import type { Step3Check } from "../lib/sheetcheck";
 import { SheetCheck } from "./sheetcheck";
 import { applyRegion, RegionPicker } from "./region";
@@ -34,11 +33,23 @@ interface Props {
   go: (step: string) => void;
 }
 
-function PaceChoice({ value, onChange }: { value: Pace | null; onChange: (v: Pace) => void }) {
+function RateInput({ value, onChange }: { value: number | null; onChange: (v: number | null) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
   return (
-    <div className="seg" role="group">
-      <button type="button" className={value === "fast" ? "on" : ""} onClick={() => onChange("fast")}>Fast</button>
-      <button type="button" className={value === "medium" ? "on" : ""} onClick={() => onChange("medium")}>Medium</button>
+    <div className="numwrap" style={{ width: 110 }}>
+      <input
+        type="number"
+        inputMode="decimal"
+        aria-label="Hourly rate"
+        min={0}
+        value={draft ?? (value === null ? "" : String(value))}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          const n = Number(e.target.value);
+          onChange(e.target.value !== "" && Number.isFinite(n) && n > 0 ? n : null);
+        }}
+        onBlur={() => setDraft(null)}
+      />
     </div>
   );
 }
@@ -46,7 +57,6 @@ function PaceChoice({ value, onChange }: { value: Pace | null; onChange: (v: Pac
 export function StartStep(props: Props) {
   const { project, est, set, go } = props;
   const P = project.params;
-  const suggested = suggestRegion(project.customer);
   const gap = (...ids: string[]) => est.gaps.find((g) => ids.includes(g.id));
   const regionGap = gap("region", "fx");
 
@@ -75,30 +85,14 @@ export function StartStep(props: Props) {
                 <RegionPicker project={project} set={set} />
                 <div className="rate-field">
                   <span className="cur-sym">{currencySymbol(est.currency)}</span>
-                  <NumInput
-                    value={P.hourlyRate}
-                    width={110}
-                    placeholder={String(est.roles.find((r) => r.key === "imp")?.rate ?? "")}
-                    onChange={(v) => set((p) => ({ ...p, params: { ...p.params, hourlyRate: v && v > 0 ? v : null } }))}
+                  <RateInput
+                    value={P.hourlyRate ?? est.roles.find((r) => r.key === "imp")?.rate ?? null}
+                    onChange={(v) => set((p) => ({ ...p, params: { ...p.params, hourlyRate: v } }))}
                   />
                   <span className="cur-code">{est.currency}</span>
                 </div>
               </div>
-              {suggested && suggested !== project.region && (
-                <button className="chip suggest-chip" onClick={() => applyRegion(set, suggested)}>
-                  Company looks to be in {COUNTRY_BY_CODE[suggested]?.name ?? suggested}: use it
-                </button>
-              )}
             </div>
-          </Q>
-          <Q label="Migration from IdentityIQ?" required missing={gap("migration") ? "Required: choose Yes or No." : false}>
-            <YesNo value={project.migration} onChange={(v) => set((p) => ({ ...p, migration: v }))} />
-          </Q>
-          <Q label="Customer provides a project manager?" required missing={gap("clientpm") ? "Required: choose Yes or No." : false}>
-            <YesNo value={project.clientPm} onChange={(v) => set((p) => ({ ...p, clientPm: v }))} />
-          </Q>
-          <Q label="Pace" required missing={gap("pace") ? "Required: choose Fast or Medium." : false}>
-            <PaceChoice value={P.pace} onChange={(v) => set((p) => ({ ...p, params: { ...p.params, pace: v } }))} />
           </Q>
           <Q label="How many Go-Lives?" optional hint="Planned go-live releases to production. One is usual.">
             <NumInput
