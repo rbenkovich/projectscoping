@@ -24,6 +24,8 @@ export interface AppLine {
   prevWS: boolean;
   authSource: boolean;
   blankLookup?: boolean;
+  phase2?: boolean;
+  parkedQty?: number;
 }
 
 export type RoleKey = "lead" | "pl" | "sa" | "asa" | "imp" | "impo";
@@ -127,7 +129,20 @@ export interface TimelineEdits {
   custom: CustomBar[];
 }
 
+export interface WhatIfBaseline {
+  price: number;
+  apps: { id: string; qty: number; phase2: boolean; parkedQty: number | null }[];
+  skus: Record<string, number>;
+  parkedSkus: Record<string, number>;
+  phase2Skus: string[];
+  offshoreImp: number | null;
+  roleRates: Partial<Record<RoleKey, number>>;
+}
+
 export interface Project {
+  phase2Skus?: string[];
+  parkedSkus?: Record<string, number>;
+  whatIfBaseline?: WhatIfBaseline | null;
   skus?: Record<string, number>;
   customSkus?: import("../data/pricebook").Sku[];
   customConnectors?: import("../data/connectors").Connector[];

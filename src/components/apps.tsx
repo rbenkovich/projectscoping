@@ -14,6 +14,14 @@ const FLAGS: { key: keyof AppLine; label: string; title: string }[] = [
   { key: "sod", label: "SOD", title: "Separation of duties" },
 ];
 
+const MATRIX: { key: keyof AppLine; label: string; title: string }[] = [
+  { key: "certs", label: "Cert", title: "Access certifications" },
+  { key: "pwd", label: "Pwd", title: "Password management" },
+  { key: "lcm", label: "LCM", title: "Automated lifecycle management / provisioning" },
+  { key: "ar", label: "Req", title: "Access request" },
+  { key: "sod", label: "SOD", title: "Separation of duties" },
+];
+
 const EXTRA_FLAGS: { key: keyof AppLine; label: string; title: string }[] = [
   { key: "authSource", label: "Authentication src", title: "Authentication source (shown in documents only, no hours)" },
   { key: "preImpl", label: "Pre-implemented", title: "Already implemented: adds features to an existing source without foundation hours" },
@@ -76,13 +84,18 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
   const sources = project.apps.filter((a) => a.auth);
   const targets = project.apps.filter((a) => !a.auth);
 
-  const flagList = globals;
+  const toggleFlag = (a: AppLine, key: keyof AppLine) => {
+    const next = !a[key];
+    const provisions = next && (key === "pwd" || key === "lcm" || key === "ar") && a.write === "NA";
+    update(a.id, { [key]: next, ...(compact && provisions ? { write: "Auto" } : {}) } as Partial<AppLine>);
+  };
+  const noteFlags = EXTRA_FLAGS;
 
   const renderApp = (a: AppLine, n: number) => {
     const cx = appComplexity(a);
     const unknown = a.qty > 0 && (!a.type || !cx);
     const isOpen = open.has(a.id);
-    const on = flagList.filter((f) => a[f.key]);
+    const notes = compact ? [] : noteFlags.filter((f) => a[f.key]);
     return (
       <div className={`app ${a.qty === 0 ? "dim" : ""}`} key={a.id}>
         <div className={`app-row ${compact ? "compact" : ""}`}>
@@ -93,9 +106,22 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
           <select value={a.write} onChange={(e) => update(a.id, { write: e.target.value as AppLine["write"] })} title={WRITE_TYPES.find((w) => w.value === a.write)?.help}>
             {WRITE_TYPES.map((w) => <option key={w.value} value={w.value} title={w.help}>{w.label}</option>)}
           </select>
-          <div className="row-chips">
-            {on.length === 0 && <span className="hint">No options</span>}
-            {on.map((f) => <span key={f.key} className="chip-on" title={f.title}>{f.label}</span>)}
+          <div className="flag-grid" role="group" aria-label="Options for this application">
+            {MATRIX.map((f) => (
+              <button
+                key={f.key}
+                type="button"
+                role="checkbox"
+                aria-checked={!!a[f.key]}
+                aria-label={f.title}
+                title={f.title}
+                className={`dcell ${a[f.key] ? "on" : ""}`}
+                onClick={() => toggleFlag(a, f.key)}
+              >
+                <span className="dot">{a[f.key] ? "\u2713" : ""}</span>
+                <span className="dlabel">{f.label}</span>
+              </button>
+            ))}
           </div>
           <div className="app-actions">
             <button type="button" className="link-btn" onClick={() => toggleOpen(a.id)}>{isOpen ? "Done" : "Edit"}</button>
@@ -103,15 +129,14 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
             <button className="icon-btn" title="Remove" onClick={() => remove(a.id)}>x</button>
           </div>
         </div>
+        {notes.length > 0 && !isOpen && (
+          <div className="row-notes">{notes.map((f) => <span key={f.key} className="chip-on subtle" title={f.title}>{f.label}</span>)}</div>
+        )}
         {isOpen && (
           <div className="app-bottom">
             <div className="flags">
               {FLAGS.map((f) => (
-                <button key={f.key} type="button" title={f.title} className={`flag ${a[f.key] ? "on" : ""}`} onClick={() => {
-                  const next = !a[f.key];
-                  const provisions = next && (f.key === "pwd" || f.key === "lcm" || f.key === "ar") && a.write === "NA";
-                  update(a.id, { [f.key]: next, ...(compact && provisions ? { write: "Auto" } : {}) } as Partial<AppLine>);
-                }}>
+                <button key={f.key} type="button" title={f.title} className={`flag ${a[f.key] ? "on" : ""}`} onClick={() => toggleFlag(a, f.key)}>
                   {f.label}
                 </button>
               ))}

@@ -38,7 +38,9 @@ export function NumInput({
   placeholder = "Enter",
   suffix,
   width,
+  label,
 }: {
+  label?: string;
   value: number | null;
   onChange: (v: number | null) => void;
   min?: number;
@@ -53,6 +55,7 @@ export function NumInput({
       <input
         type="number"
         inputMode="decimal"
+        aria-label={label}
         min={min}
         max={max}
         step={step}

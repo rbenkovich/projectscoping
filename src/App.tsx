@@ -20,6 +20,7 @@ import { SfdcDialog } from "./components/sfdc";
 import { decodeScope, payloadFromHash } from "./lib/share";
 import { mergeSharedSkus, usePricebookVersion } from "./lib/pricebook";
 import { PriceBookStep } from "./components/pricebook";
+import { WhatIfStep } from "./components/whatif";
 import { mergeSharedConnectors, useConnectorVersion } from "./lib/connectorstore";
 import { buildOpportunity } from "./lib/salesforce";
 import { Card } from "./components/controls";
@@ -46,6 +47,7 @@ const STEPS = [
   { id: "detail", label: "Detailed Breakdown" },
   { id: "summary", label: "Scope Summary" },
   { id: "pricebook", label: "Price Book" },
+  { id: "whatif", label: "What-If" },
   { id: "review", label: "Review and Documents" },
 ];
 
@@ -593,7 +595,7 @@ export default function App() {
               })}
             </nav>
           </section>
-          <div className={`layout${step === "review" ? " wide" : ""}`}>
+          <div className={`layout${step === "review" || step === "whatif" ? " wide" : ""}`}>
             <main className="content">
               {step === "start" && (
                 <StartStep
@@ -620,6 +622,7 @@ export default function App() {
               {step === "refine" && <RefineStep project={project} est={est} set={set} />}
               {step === "pricebook" && <PriceBookStep project={project} est={est} set={set} />}
               {step === "summary" && <ScopeSummaryStep project={project} est={est} />}
+              {step === "whatif" && <WhatIfStep project={project} est={est} set={set} />}
               {step === "review" && <ReviewStep project={project} est={est} set={set} goto={go} onDownload={(k) => void downloadSummary(k)} busy={summaryBusy} />}
               {step !== "start" && (
                 <div className="pager">
@@ -629,7 +632,7 @@ export default function App() {
               )}
             </main>
 
-            {step !== "review" && (
+            {step !== "review" && step !== "whatif" && (
               <aside className="summary">
                 <SummaryView project={project} est={est} compact onGaps={() => go(est.ready ? "review" : est.gaps[0]?.step ?? "start")} />
               </aside>
