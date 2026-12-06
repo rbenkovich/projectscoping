@@ -4,6 +4,7 @@ import { customerFromTitle } from "../lib/branding";
 import { logoKey, logoStatus } from "../lib/logoverify";
 import { Card } from "./controls";
 import { PresentationStep } from "./presentation";
+import { SowStep } from "./sow";
 import { SummaryView } from "./summary";
 
 export function Disclaimer() {
@@ -104,6 +105,8 @@ export function ReviewStep({
 
         <PresentationStep project={project} est={est} />
       </div>
+
+      <SowStep project={project} est={est} />
 
       <Card title={est.ready ? "Estimate summary" : "Estimate summary (provisional)"}>
         <SummaryView project={project} est={est} dense />
