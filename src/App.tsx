@@ -30,7 +30,8 @@ import { SummaryView } from "./components/summary";
 import { CustomerStep } from "./components/customer";
 import { lookupCompany } from "./lib/company";
 import { searchCompany } from "./lib/websearch";
-import { cleanDomain, customerFromTitle, extractBrandColor, findLogoByName, THEME_KEYS, themeVars } from "./lib/branding";
+import { cleanDomain, customerFromTitle, extractBrandColor, THEME_KEYS, themeVars } from "./lib/branding";
+import { autoApplicable, findLogoMatches, logoKey, logoStatus, toCheck } from "./lib/logoverify";
 import { newProject, uid } from "./lib/defaults";
 import { calculate } from "./lib/engine";
 import type { Step3Check } from "./lib/sheetcheck";
@@ -213,23 +214,26 @@ export default function App() {
   useEffect(() => {
     const id = store.current;
     const name = customerFromTitle(project.title).trim();
-    if (name.length < 3 || (project.logo && !project.logoAuto) || project.logoAuto === name) return;
+    const key = logoKey(name, project.region);
+    if (name.length < 3 || (project.logo && !project.logoAuto) || project.logoCheck?.status === "confirmed" || (project.logoAuto === name && project.logoCheck?.checkedFor === key)) return;
+    const known = project.customer.domain ? { officialName: project.customer.officialName, domain: project.customer.domain } : null;
     const timer = setTimeout(async () => {
-      const found = await findLogoByName(name);
+      const best = (await findLogoMatches(name, project.region ?? null, known))[0];
+      const found = autoApplicable(best) ? best : null;
       const color = found ? await extractBrandColor(found.logo) : null;
       patchScope(
         id,
         (p) => {
-          if (customerFromTitle(p.title).trim() !== name || (p.logo && !p.logoAuto)) return p;
-          if (!found) return p.logoAuto ? { ...p, logo: null, logoAuto: undefined, brandColor: null } : p;
-          return { ...p, logo: found.logo, logoAuto: name, brandColor: color ?? p.brandColor };
+          if (customerFromTitle(p.title).trim() !== name || (p.logo && !p.logoAuto) || p.logoCheck?.status === "confirmed") return p;
+          if (!found) return p.logoAuto ? { ...p, logo: null, logoAuto: undefined, logoCheck: null, brandColor: null } : p;
+          return { ...p, logo: found.logo, logoAuto: name, logoCheck: toCheck(found, name, p.region, "auto"), brandColor: color ?? p.brandColor };
         },
         false,
       );
     }, 900);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [store.current, project.title]);
+  }, [store.current, project.title, project.region]);
 
   const findCompany = async (id: string, name: string, force: boolean) => {
     patchScope(id, (p) => ({ ...p, customer: { ...p.customer, status: "fetching", lookedUpFor: name } }), false);
@@ -294,6 +298,7 @@ export default function App() {
       ...newScopeProject(),
       title: m.title,
       logo: m.logo,
+      logoCheck: m.logoCheck ?? null,
       brandColor: m.brandColor,
       customerName: customerFromTitle(m.title),
     };
@@ -317,6 +322,7 @@ export default function App() {
       title: m.title,
       logo: m.logo,
       logoAuto: m.logo === p.logo ? p.logoAuto : undefined,
+      logoCheck: m.logo ? (m.logoCheck ?? null) : null,
       brandColor: m.brandColor,
       customerName: p.customerName === customerFromTitle(p.title) ? customerFromTitle(m.title) : p.customerName,
     }));
@@ -359,6 +365,7 @@ export default function App() {
       customerName: project.customerName,
       logo: project.logo,
       logoAuto: project.logoAuto,
+      logoCheck: project.logoCheck,
       brandColor: project.brandColor,
       customer: project.customer,
       contacts: project.contacts,
@@ -392,6 +399,8 @@ export default function App() {
         ...r.project,
         title: p.title || r.project.customerName,
         logo: p.logo,
+        logoAuto: p.logoAuto,
+        logoCheck: p.logoCheck,
         brandColor: p.brandColor,
         customerName: p.title ? r.project.customerName || customerFromTitle(p.title) : r.project.customerName,
       }));
@@ -426,6 +435,7 @@ export default function App() {
 
   const scopes = [...store.list].sort((a, b) => b.updated - a.updated);
   const headline = project.title.trim() || project.customerName.trim() || "New scoping project";
+  const lstatus = logoStatus(project, customerFromTitle(project.title).trim());
 
   return (
     <div className="shell">
@@ -514,6 +524,9 @@ export default function App() {
                   title="Double-click to edit customer details"
                   onDoubleClick={() => setDialog("edit")}
                 />
+              )}
+              {(lstatus === "unconfirmed" || lstatus === "stale") && (
+                <button className="badge-pill warn" title="This logo was picked automatically and has not been confirmed" onClick={() => setDialog("edit")}>Confirm logo</button>
               )}
               {naming || !project.title.trim() ? (
                 <input
@@ -623,7 +636,7 @@ export default function App() {
               {step === "pricebook" && <PriceBookStep project={project} est={est} set={set} />}
               {step === "summary" && <ScopeSummaryStep project={project} est={est} />}
               {step === "whatif" && <WhatIfStep project={project} est={est} set={set} />}
-              {step === "review" && <ReviewStep project={project} est={est} set={set} goto={go} onDownload={(k) => void downloadSummary(k)} busy={summaryBusy} />}
+              {step === "review" && <ReviewStep project={project} est={est} set={set} goto={go} onEditLogo={() => setDialog("edit")} onDownload={(k) => void downloadSummary(k)} busy={summaryBusy} />}
               {step !== "start" && (
                 <div className="pager">
                   <button className="btn" onClick={() => go(FLOW[flowIdx - 1].id)}>Back</button>
@@ -677,7 +690,9 @@ export default function App() {
       {dialog && (
         <ScopeDialog
           mode="edit"
-          initial={{ title: project.title, logo: project.logo, brandColor: project.brandColor }}
+          initial={{ title: project.title, logo: project.logo, brandColor: project.brandColor, logoCheck: project.logoCheck ?? null }}
+          region={project.region ?? null}
+          known={project.customer.domain ? { officialName: project.customer.officialName, domain: project.customer.domain } : null}
           onSave={editScope}
           live={applyMeta}
           extra={<CustomerStep project={project} set={set} onLookup={lookupCompanyDetails} />}

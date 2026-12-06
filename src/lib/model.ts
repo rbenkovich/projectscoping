@@ -151,6 +151,7 @@ export interface Project {
   title: string;
   logo: string | null;
   logoAuto?: string;
+  logoCheck?: import("./logoverify").LogoCheck | null;
   brandColor: string | null;
   customerName: string;
   projectName: string;

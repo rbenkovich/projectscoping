@@ -673,3 +673,28 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .tbl td.r, .tbl th.r { text-align: right; }
 .tbl tr.dim { opacity: 0.55; }
 @media (max-width: 900px) { .wi-target { grid-template-columns: 1fr; } .wi-levers { grid-template-columns: 1fr; } }
+
+.badge-pill { font: inherit; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 99px; border: 1px solid #f1d9a6; background: #fff3d6; color: #8a5a00; cursor: pointer; white-space: nowrap; }
+.badge-pill:hover { background: #ffe9b8; }
+.verify { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 12px 0; display: flex; flex-direction: column; gap: 8px; font-size: 13px; background: #fafbfe; }
+.verify.likely { background: #fff9ea; border-color: #f1d9a6; }
+.verify.unverified { background: #fff2f1; border-color: #f1c4c0; }
+.verify.ok { background: #f1faf4; border-color: #bfe3cb; }
+.verify .hint { margin: 0; }
+.verify-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.verify-chip { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 99px; white-space: nowrap; }
+.verify-chip.ok { background: #dff3e6; color: #1d6b3a; }
+.verify-chip.warn { background: #fdf0d9; color: #8a5a00; }
+.verify-chip.bad { background: #fde3e0; color: #a3261c; }
+.verify-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.verify-list li.ok span { color: #1d8a4a; }
+.verify-list li.bad { color: #a3261c; }
+.verify-note { margin: 10px 0; }
+.alts { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.alt { display: flex; gap: 12px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+.alt-body { flex: 1; display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
+.alt-body .hint { margin: 0; }
+.logo-box.small { width: 48px; height: 48px; flex: none; }
+.logo-box.small img { max-width: 100%; max-height: 100%; }
+.logo-check { display: flex; gap: 16px; align-items: flex-start; }
+.logo-check p { margin: 0 0 10px; font-size: 13px; }

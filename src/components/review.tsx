@@ -1,5 +1,7 @@
 import { DISCLAIMER, money, num } from "../lib/format";
 import type { Estimate, Project } from "../lib/model";
+import { customerFromTitle } from "../lib/branding";
+import { logoKey, logoStatus } from "../lib/logoverify";
 import { Card } from "./controls";
 import { PresentationStep } from "./presentation";
 import { SummaryView } from "./summary";
@@ -15,6 +17,7 @@ export function ReviewStep({
   goto,
   onDownload,
   busy,
+  onEditLogo,
 }: {
   project: Project;
   est: Estimate;
@@ -22,9 +25,33 @@ export function ReviewStep({
   goto: (s: string) => void;
   onDownload: (kind: "pdf" | "docx") => void;
   busy: "" | "pdf" | "docx";
+  onEditLogo: () => void;
 }) {
+  const customer = customerFromTitle(project.title).trim() || project.customerName.trim();
+  const status = logoStatus(project, customer);
+  const check = project.logoCheck;
   return (
     <>
+      {project.logo && (status === "unconfirmed" || status === "stale") && check && (
+        <Card title="Check the customer logo">
+          <div className="logo-check">
+            <div className="logo-box"><img src={project.logo} alt="" /></div>
+            <div>
+              <p>
+                {status === "stale"
+                  ? `The customer name or region changed after this logo was picked. Check it still belongs to ${customer}.`
+                  : `This logo was picked automatically and has not been confirmed. It will appear on the documents you generate. Check it belongs to ${customer}`}
+                {status === "unconfirmed" && <> (matched to {check.domain}), as businesses with similar names are easy to mix up.</>}
+              </p>
+              <div className="row">
+                <button className="btn small primary" onClick={() => set((p) => (p.logoCheck ? { ...p, logoCheck: { ...p.logoCheck, status: "confirmed", checkedFor: logoKey(customer, p.region) } } : p))}>Yes, this is the right logo</button>
+                <button className="btn small" onClick={onEditLogo}>Review matches or replace</button>
+              </div>
+            </div>
+          </div>
+        </Card>
+      )}
+
       {!est.ready && (
         <Card title={`Required answers left (${est.gaps.length})`}>
           <ul className="gaps">
