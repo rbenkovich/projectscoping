@@ -259,3 +259,52 @@ describe("changed assumptions", () => {
     expect(calculate(p).adjustable.find((a) => a.id === row.id)?.changed).toBe(true);
   });
 });
+
+describe("go-live releases", () => {
+  const withReleases = (n: number) => {
+    const p = scoped();
+    p.assumeDefaults = true;
+    p.inputs[88] = n;
+    const est = calculate(p);
+    return { est, tl: buildTimeline(p, est) };
+  };
+
+  it("shows one go-live by default", () => {
+    const { tl } = withReleases(1);
+    expect(tl.goLives).toBe(1);
+    const g = tl.items.find((i) => i.id === "golive")!;
+    expect(g.label).toBe("Go-live");
+    expect(g.weeks).toBe(1);
+    expect(tl.milestones.some((m) => m.label === "Final go-live")).toBe(false);
+  });
+
+  it("shows the number of selected go-lives on the bar, the milestones and the count", () => {
+    const { tl } = withReleases(3);
+    expect(tl.goLives).toBe(3);
+    const g = tl.items.find((i) => i.id === "golive")!;
+    expect(g.label).toBe("Go-live (3 releases)");
+    expect(g.weeks).toBe(3);
+    const first = tl.milestones.find((m) => m.label === "Go-live")!;
+    const last = tl.milestones.find((m) => m.label === "Final go-live")!;
+    expect(first.week).toBe(g.start);
+    expect(last.week).toBe(g.start + 2);
+  });
+
+  it("support starts after the last go-live and the plan still fits the weeks", () => {
+    const { tl } = withReleases(4);
+    const g = tl.items.find((i) => i.id === "golive")!;
+    const soft = tl.items.find((i) => i.id === "soft");
+    if (soft) expect(soft.start).toBe(g.start + g.weeks);
+    expect(tl.weeks).toBeGreaterThanOrEqual(g.start + g.weeks - 1);
+  });
+
+  it("reports no go-lives when none are selected and there is no support", () => {
+    const p = scoped();
+    p.assumeDefaults = false;
+    p.inputs[87] = 0;
+    p.inputs[88] = 0;
+    p.inputs[89] = 0;
+    const tl = buildTimeline(p, calculate(p));
+    expect(tl.goLives).toBe(0);
+  });
+});

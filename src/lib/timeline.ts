@@ -16,6 +16,8 @@ export interface Timeline {
   weeks: number;
   items: TimelineItem[];
   milestones: { label: string; week: number }[];
+  /** Planned go-live releases (Step 2 line 88). */
+  goLives: number;
 }
 
 export const TRACK_LABEL: Record<Track, string> = {
@@ -27,10 +29,11 @@ export const TRACK_LABEL: Record<Track, string> = {
 };
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
+const MAX_RELEASE_WEEKS = 6;
 
 export function defaultTimeline(project: Project, est: Estimate): Timeline {
   const W = est.weeks;
-  if (!est.ready || W <= 0) return { weeks: 0, items: [], milestones: [] };
+  if (!est.ready || W <= 0) return { weeks: 0, items: [], milestones: [], goLives: 0 };
 
   const L = est.lines;
   const D = Math.max(0, project.params.designWeeks || 0);
@@ -39,7 +42,9 @@ export function defaultTimeline(project: Project, est: Estimate): Timeline {
   const others = features.filter((f) => !found.includes(f));
 
   const uatWeeks = est.testingHours > 0 ? clamp(Math.round((W - D) * 0.12), 1, 6) : 0;
-  const goLive = est.deployHours > 0 || (L[88]?.e ?? 0) > 0 ? 1 : 0;
+  const releases = Math.max(0, Math.round(L[88]?.e ?? 0));
+  const goLives = releases > 0 ? releases : est.deployHours > 0 ? 1 : 0;
+  const goLive = goLives > 0 ? clamp(goLives, 1, MAX_RELEASE_WEEKS) : 0;
   const soft = (L[87]?.e ?? 0) > 0 ? 1 : 0;
   const hyper = (L[89]?.e ?? 0) > 0 ? 1 : 0;
   const tail = uatWeeks + goLive + soft + hyper;
@@ -95,8 +100,16 @@ export function defaultTimeline(project: Project, est: Estimate): Timeline {
     w += uatWeeks;
   }
   if (goLive) {
-    items.push({ id: "golive", label: "Go-live", note: "Move the solution into production.", track: "live", start: w, weeks: 1, hours: est.deployHours });
-    w += 1;
+    items.push({
+      id: "golive",
+      label: goLives > 1 ? `Go-live (${goLives} releases)` : "Go-live",
+      note: goLives > 1 ? `${goLives} planned releases into production, shown at one week each${goLives > goLive ? ` (the bar is capped at ${goLive} weeks)` : ""}.` : "Move the solution into production.",
+      track: "live",
+      start: w,
+      weeks: goLive,
+      hours: est.deployHours,
+    });
+    w += goLive;
   }
   if (soft) {
     items.push({ id: "soft", label: "Soft go-live support", note: "Close support while your users start using the system.", track: "support", start: w, weeks: 1, hours: L[87]?.i ?? 0 });
@@ -115,8 +128,9 @@ export function defaultTimeline(project: Project, est: Estimate): Timeline {
   milestones.push({ label: "Build complete", week: s0 + buildLen - 1 });
   if (uatWeeks) milestones.push({ label: "Testing complete", week: s0 + buildLen + uatWeeks - 1 });
   if (goLive) milestones.push({ label: "Go-live", week: s0 + buildLen + uatWeeks });
+  if (goLive > 1) milestones.push({ label: "Final go-live", week: s0 + buildLen + uatWeeks + goLive - 1 });
   milestones.push({ label: "Project complete", week: total });
-  return { weeks: total, items, milestones };
+  return { weeks: total, items, milestones, goLives };
 }
 
 export function weekDate(startIso: string | undefined, week: number, end = false): Date | null {
@@ -175,6 +189,9 @@ export function applyTimelineEdits(base: Timeline, ed: TimelineEdits): Timeline 
     } else if (m.label === "Go-live") {
       const g = get("golive");
       if (g) milestones.push({ label: m.label, week: g.start });
+    } else if (m.label === "Final go-live") {
+      const g = get("golive");
+      if (g) milestones.push({ label: m.label, week: end(g) });
     } else if (m.label === "Project complete") {
       milestones.push({ label: m.label, week: total });
     } else {
@@ -182,7 +199,7 @@ export function applyTimelineEdits(base: Timeline, ed: TimelineEdits): Timeline 
     }
   });
   milestones.sort((a, b) => a.week - b.week);
-  return { weeks: total, items, milestones };
+  return { weeks: total, items, milestones, goLives: base.goLives };
 }
 
 export function buildTimeline(project: Project, est: Estimate): Timeline {

@@ -515,8 +515,8 @@ export function writeBudgetaryQuote(d: QuoteWriter, p: Project, e: Estimate, sou
     const parts = [
       `Weeks ${tl.milestones[0].week} to ${bEnd}: kickoff, then building and configuring the solution in stages`,
       uat ? `Weeks ${uat.start} to ${uat.start + uat.weeks - 1}: your team tests it` : "",
-      gl ? `Week ${gl.start}: go-live` : "",
-      tl.weeks > (gl ? gl.start : bEnd) ? `Weeks ${(gl ? gl.start : bEnd) + 1} to ${tl.weeks}: support after go-live` : "",
+      gl ? (gl.weeks > 1 ? `Weeks ${gl.start} to ${gl.start + gl.weeks - 1}: ${tl.goLives} go-live releases` : `Week ${gl.start}: go-live`) : "",
+      tl.weeks > (gl ? gl.start + gl.weeks - 1 : bEnd) ? `Weeks ${(gl ? gl.start + gl.weeks - 1 : bEnd) + 1} to ${tl.weeks}: support after go-live` : "",
     ].filter(Boolean);
     const dsg = by("design");
     d.para(`${dsg ? `The project starts with ${plural(dsg.weeks, "week")} of design and discovery. ` : ""}The plan runs for ${tl.weeks} weeks in total. A full chart follows later in this document.`);

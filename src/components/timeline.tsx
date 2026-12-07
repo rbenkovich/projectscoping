@@ -91,6 +91,7 @@ export function TimelineStep({ project, est, set }: { project: Project; est: Est
           <>
             <div className="tl-meta">
               <span className="tl-chip"><strong>{tl.weeks}</strong> weeks</span>
+              <span className="tl-chip" title="Planned go-live releases (Questionnaire, Deployments)"><strong>{tl.goLives}</strong> {tl.goLives === 1 ? "go-live" : "go-lives"}</span>
               {start && <span className="tl-chip">{shortDate(weekDate(start, 1))} – {shortDate(weekDate(start, tl.weeks, true))}</span>}
               <label className="tl-start">
                 <span className="field-label">Start date</span>
