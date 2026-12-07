@@ -70,10 +70,11 @@ export function ReviewStep({
 
       {est.warnings.length > 0 && <FlagsCard project={project} est={est} set={set} goto={goto} />}
 
-      <Card title={`Assumptions changed (${changedAssumptions(est).length})`} subtitle="Assumptions you moved away from the recommended value, and why. Edit a reason here or on the Refine Assumptions tab.">
-        {changedAssumptions(est).length === 0 ? (
-          <p className="empty small">No assumptions have been changed from the recommended values.</p>
-        ) : (
+      <Card
+        title={`Assumptions changed (${changedAssumptions(est).length})`}
+        subtitle={changedAssumptions(est).length === 0 ? "No assumptions have been changed from the recommended values." : "Assumptions you moved away from the recommended value, and why. Edit a reason here or on the Refine Assumptions tab."}
+      >
+        {changedAssumptions(est).length > 0 && (
           <ul className="changed-list">
             {changedAssumptions(est).map((a) => (
               <li key={a.id}>
@@ -102,7 +103,7 @@ export function ReviewStep({
         <p className="quote-includes"><strong>Includes:</strong> executive summary, scope of work, assumptions, timeline and fees.</p>
         <label className="check quote-ffp">
           <input type="checkbox" checked={!!project.includeFixedPrice} onChange={(e) => set((p) => ({ ...p, includeFixedPrice: e.target.checked }))} />
-          <span>Include a fixed-price option <span className="muted">(30% above time and materials). Only add this if the customer asks for it.</span></span>
+          <span>Include a fixed-price option <span className="muted">(30% above time and materials). Only add if the customer asks.</span></span>
         </label>
         <div className="row wrap">
           <button className="btn primary" disabled={!est.ready || !!busy} onClick={() => onDownload("pdf")}>

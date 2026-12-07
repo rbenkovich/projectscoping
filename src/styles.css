@@ -48,7 +48,7 @@ a { color: var(--blue); }
 
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); }
 .card-head { display: flex; justify-content: space-between; gap: 16px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
-.sub { margin: 4px 0 0; color: var(--muted); max-width: 70ch; }
+.sub { margin: 4px 0 0; color: var(--muted); }
 
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
 .row.wrap { flex-wrap: wrap; }
@@ -90,7 +90,7 @@ textarea { resize: vertical; }
 .qlist { display: flex; flex-direction: column; margin-top: 8px; }
 .q { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 12px 0; border-top: 1px solid var(--line); }
 .q:first-child { border-top: 0; }
-.q > div:first-child { max-width: 58ch; }
+.q > div:first-child { max-width: 90ch; }
 .q select { width: auto; min-width: 220px; }
 .check { display: inline-flex; gap: 8px; align-items: flex-start; cursor: pointer; }
 .check input { width: auto; margin-top: 3px; }
