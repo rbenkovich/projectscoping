@@ -83,6 +83,7 @@ function hydrate(raw: Partial<Project> | undefined): Project {
   return {
     ...base,
     ...raw,
+    migration: raw?.migration ?? false,
     region: countryForLegacyRegion(raw?.region ?? raw?.params?.rateLocation, params.currency),
     params,
     customer: { ...base.customer, ...raw?.customer, ...(status ? { status } : {}) },

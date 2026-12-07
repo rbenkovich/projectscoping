@@ -223,11 +223,11 @@ describe("assumed defaults (minimal inputs)", () => {
     expect(est.totalCost).toBeGreaterThan(0);
   });
 
-  it("only asks for applications and the migration answer when nothing is entered", () => {
+  it("only asks for applications when nothing is entered, and migration defaults to No", () => {
     const est = calculate(newProject());
-    expect(est.gaps.map((g) => g.id).sort()).toEqual(["apps", "migration"]);
+    expect(est.gaps.map((g) => g.id)).toEqual(["apps"]);
     expect(est.gaps.find((g) => g.id === "apps")!.step).toBe("apps");
-    expect(est.gaps.find((g) => g.id === "migration")!.step).toBe("refine");
+    expect(newProject().migration).toBe(false);
     expect(newProject().clientPm).toBe(true);
     expect(newProject().params.pace).toBe("medium");
   });

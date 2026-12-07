@@ -90,7 +90,7 @@ export function RefineStep({ project, est, set }: { project: Project; est: Estim
       </div>
       <Card title="Delivery assumptions" subtitle="The customer project manager and the pace are assumed. Change them here if they do not fit.">
         <div className="qlist">
-          <Q label="Migration from IdentityIQ?" required missing={est.gaps.some((g) => g.id === "migration") ? "Required: choose Yes or No." : false} hint="Yes uses the migration multipliers and the migration blended rate.">
+          <Q label="Migration from IdentityIQ?" hint="Yes uses the migration multipliers and the migration blended rate.">
             <YesNo value={project.migration} onChange={(v) => set((p) => ({ ...p, migration: v }))} />
           </Q>
           <Q label="Customer provides a project manager?" hint="Assumed yes. Choose No if SailPoint has to cover project management; Project Lead hours go up.">

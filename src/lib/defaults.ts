@@ -113,7 +113,7 @@ export function newProject(): Project {
     preparedBy: "",
     legacySystem: "",
     extraAssumptions: "",
-    migration: null,
+    migration: false,
     clientPm: true,
     apps: [],
     inputs: {},
