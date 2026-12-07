@@ -849,3 +849,25 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .profile-count { display: inline-flex; align-items: center; gap: 8px; }
 .profile-count .hint { font-size: 12px; }
 .profile-count .hint { white-space: nowrap; }
+
+.wi-target { grid-template-columns: 220px 1fr; align-items: start; margin-bottom: 8px; }
+.wi-target-input { width: 100%; }
+.wi-target-input input { font-size: 16px; font-weight: 600; }
+.wi-slider { padding-top: 22px; }
+.wi-status { margin: 0 0 14px; padding: 9px 12px; border-radius: 9px; background: var(--tint); font-size: 13px; color: var(--ink); }
+.wi-status.warn { background: #fff7e6; }
+.wi-levers { align-items: stretch; }
+.wi-lever { display: grid; grid-template-rows: auto 1fr auto; gap: 6px; }
+.wi-lever-head { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.wi-lever-head input { width: auto; margin: 0; flex: none; }
+.wi-lever .hint { align-self: start; }
+.wi-inline { min-height: 36px; }
+.wi-inline > span { flex: 1; }
+.wi-inline .numwrap { flex: none; }
+.wi-spacer { visibility: hidden; }
+.wi-plan th:first-child, .wi-plan td:first-child { text-align: left; width: 34%; }
+.wi-plan th.r, .wi-plan td.r { width: 22%; }
+.wi-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+.wi-cands th.wi-check, .wi-cands td.wi-check { width: 56px; text-align: center; }
+.wi-cands td.wi-check input { width: auto; margin: 0; }
+.wi-cands tbody tr { cursor: default; }
