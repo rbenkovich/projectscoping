@@ -273,11 +273,29 @@ export function detect(text: string, source: string): Finding[] {
   feature("certs", "Access certifications", /certification|attestation|access review|recertif/i);
   feature("sod", "Separation of duties", /\bsod\b|separation of duties|segregation of duties/i);
 
-  const snow = find(/service\s?now/i);
+  const snow = find(/service[\s-]?now/i) ?? find(/\bSNOW\b/);
   if (snow) {
-    add({ id: "integration:snow", kind: "integration", label: "ServiceNow service desk integration", detail: "Adds the ServiceNow connector (read only) and one OOTB service desk integration", snippet: snow.snippet, payload: { key: "snow" } });
-    const cat = find(/service\s?now[^.\n]{0,40}catalog|catalog[^.\n]{0,40}service\s?now/i);
-    if (cat) add({ id: "integration:snowcat", kind: "integration", label: "ServiceNow Catalog integration", snippet: cat.snippet, payload: { key: "snowcat" } });
+    add({
+      id: "integration:snow",
+      kind: "integration",
+      label: "ServiceNow governance connector and ticketing integration",
+      detail: "Adds the ServiceNow governance connector (read only) and the service desk ticketing integration. Included whenever ServiceNow or SNOW is mentioned",
+      snippet: snow.snippet,
+      payload: { key: "snow" },
+    });
+    const catalogWord = find(/(?:service[\s-]?now|\bSNOW\b)[^.\n]{0,40}catalog|catalog[^.\n]{0,40}(?:service[\s-]?now|\bSNOW\b)/i);
+    const accessRequest = find(/access[- ]requests?|request(ing)? access|request portal/i);
+    const cat = catalogWord ?? accessRequest;
+    if (cat) {
+      add({
+        id: "integration:snowcat",
+        kind: "integration",
+        label: "ServiceNow Catalog integration",
+        detail: catalogWord ? undefined : "Access requests and ServiceNow are both mentioned, so the catalog integration is included",
+        snippet: cat.snippet,
+        payload: { key: "snowcat" },
+      });
+    }
   }
   const slack = find(/slack (integration|approvals?|notifications?)/i);
   if (slack) add({ id: "integration:slack", kind: "integration", label: "Slack integration (access request approvals)", snippet: slack.snippet, payload: { key: "slack" } });
@@ -405,7 +423,8 @@ export function applyFindings(base: Project, chosen: Finding[]): { project: Proj
     added.push(newApp({ qty: disc.payload.n as number, name: "Disconnected applications", type: "Delimited File/Flat File Generic", write: "Ticketing", lcm: true, certs }));
     notes.push('Disconnected apps were added as "Delimited File/Flat File Generic" with Ticketing write type. Change the connector type if you know it.');
   }
-  p.apps = [...p.apps, ...added];
+  const all = [...p.apps, ...added];
+  p.apps = [...all.filter((a) => a.auth), ...all.filter((a) => !a.auth)];
 
   if (has("integration", "snow")) p.inputs[35] = 1;
   if (has("integration", "snowcat")) p.inputs[69] = 1;

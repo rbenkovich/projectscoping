@@ -38,7 +38,11 @@ const KIND_LABEL: Record<Finding["kind"], string> = {
   migration: "Migration",
   team: "Team",
 };
-const ORDER: Finding["kind"][] = ["app", "feature", "integration", "disconnected", "team", "pace", "migration"];
+const GROUPS: { key: string; kind: Finding["kind"]; label: string; auth?: boolean }[] = [
+  { key: "auth", kind: "app", label: "Authoritative sources", auth: true },
+  { key: "app", kind: "app", label: KIND_LABEL.app, auth: false },
+  ...(["feature", "integration", "disconnected", "team", "pace", "migration"] as const).map((k) => ({ key: k, kind: k, label: KIND_LABEL[k] })),
+];
 
 function Wrap({ landing, children }: { landing: boolean; children: React.ReactNode }) {
   return landing ? <div className="landing-ctx">{children}</div> : <Card title="Drop in anything that gives context">{children}</Card>;
@@ -110,6 +114,50 @@ export function ContextStep({ project, docs, setDocs, applied, setApplied, setPr
 
   return (
     <>
+      {!landing && docs.some((d) => d.status === "done") && (
+        <Card
+          title="Suggested from your documents"
+          subtitle={open.length ? undefined : findings.length ? "All handled." : "Nothing recognised. Add the applications below."}
+          aside={
+            open.length > 0 && (
+              <button className="btn primary" disabled={chosen.length === 0} onClick={apply}>Add {chosen.length} selected to scope</button>
+            )
+          }
+        >
+          {GROUPS.map((g) => {
+            const list = open.filter((f) => f.kind === g.kind && (g.auth === undefined || !!f.payload.auth === g.auth));
+            if (!list.length) return null;
+            const k = g.kind;
+            return (
+              <div className="find-group" key={g.key}>
+                <h3>{g.label}</h3>
+                {list.map((f) => (
+                  <div className="find" key={f.id}>
+                    <label className="check">
+                      <input type="checkbox" checked={selected.has(f.id)} onChange={() => toggle(f.id)} />
+                      <span>
+                        <strong>{f.kind === "app" ? String(f.payload.label) : f.label}</strong>
+                        {f.detail && <span className="hint block">{f.detail}</span>}
+                      </span>
+                    </label>
+                    {f.kind === "app" && (
+                      <label className="find-qty">
+                        <span className="field-label">How many to onboard</span>
+                        <NumInput value={qtyOf(f)} min={1} max={500} width={84} onChange={(v) => setQtys((q) => ({ ...q, [f.id]: v && v > 0 ? v : 1 }))} />
+                      </label>
+                    )}
+                    <blockquote>{f.snippet}<cite>{f.sources.join(", ")}</cite></blockquote>
+                    <button className="btn small ghost" onClick={() => setSkipped((s) => new Set([...s, f.id]))}>Dismiss</button>
+                  </div>
+                ))}
+              </div>
+            );
+          })}
+          
+          {applyNotes.length > 0 && <ul className="notes">{applyNotes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
+        </Card>
+      )}
+
       <Wrap landing={!!landing}>
         <div
           className={`drop ${over ? "over" : ""}`}
@@ -182,49 +230,6 @@ export function ContextStep({ project, docs, setDocs, applied, setApplied, setPr
           </ul>
         )}
       </Wrap>
-
-      {!landing && docs.some((d) => d.status === "done") && (
-        <Card
-          title="Suggested from your documents"
-          subtitle={open.length ? undefined : findings.length ? "All handled." : "Nothing recognised. Add the applications below."}
-          aside={
-            open.length > 0 && (
-              <button className="btn primary" disabled={chosen.length === 0} onClick={apply}>Add {chosen.length} selected to scope</button>
-            )
-          }
-        >
-          {ORDER.map((k) => {
-            const list = open.filter((f) => f.kind === k);
-            if (!list.length) return null;
-            return (
-              <div className="find-group" key={k}>
-                <h3>{KIND_LABEL[k]}</h3>
-                {list.map((f) => (
-                  <div className="find" key={f.id}>
-                    <label className="check">
-                      <input type="checkbox" checked={selected.has(f.id)} onChange={() => toggle(f.id)} />
-                      <span>
-                        <strong>{f.kind === "app" ? String(f.payload.label) : f.label}</strong>
-                        {f.detail && <span className="hint block">{f.detail}</span>}
-                      </span>
-                    </label>
-                    {f.kind === "app" && (
-                      <label className="find-qty">
-                        <span className="field-label">How many to onboard</span>
-                        <NumInput value={qtyOf(f)} min={1} max={500} width={84} onChange={(v) => setQtys((q) => ({ ...q, [f.id]: v && v > 0 ? v : 1 }))} />
-                      </label>
-                    )}
-                    <blockquote>{f.snippet}<cite>{f.sources.join(", ")}</cite></blockquote>
-                    <button className="btn small ghost" onClick={() => setSkipped((s) => new Set([...s, f.id]))}>Dismiss</button>
-                  </div>
-                ))}
-              </div>
-            );
-          })}
-          
-          {applyNotes.length > 0 && <ul className="notes">{applyNotes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
-        </Card>
-      )}
     </>
   );
 }

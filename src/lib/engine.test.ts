@@ -174,6 +174,27 @@ describe("context detection", () => {
   });
 });
 
+describe("ServiceNow context", () => {
+  const ids = (t: string) => detect(t, "n.txt").map((f) => f.id);
+  it("adds the governance connector and ticketing whenever ServiceNow or SNOW is mentioned", () => {
+    for (const t of ["We use ServiceNow today.", "Tickets go to SNOW.", "service-now for incidents"]) {
+      expect(ids(t)).toContain("integration:snow");
+      const r = applyFindings(newProject(), detect(t, "n.txt"));
+      expect(r.project.apps.some((a) => a.type === "ServiceNow")).toBe(true);
+      expect(r.project.inputs[35]).toBe(1);
+    }
+    expect(ids("It will snow in winter.")).not.toContain("integration:snow");
+  });
+  it("selects the catalog integration when access requests and ServiceNow are both mentioned", () => {
+    expect(ids("Staff raise access requests in ServiceNow.")).toContain("integration:snowcat");
+    expect(ids("Access request approvals run through SNOW.")).toContain("integration:snowcat");
+    expect(ids("We use ServiceNow for incidents.")).not.toContain("integration:snowcat");
+    expect(ids("Access requests are needed.")).not.toContain("integration:snowcat");
+    const r = applyFindings(newProject(), detect("Access requests via ServiceNow", "n.txt"));
+    expect(r.project.inputs[69]).toBe(1);
+  });
+});
+
 describe("assumed defaults (minimal inputs)", () => {
   const minimal = () => {
     const p = newProject();
