@@ -77,20 +77,13 @@ export function buildPlan(project: Project, target: number, opts: PlanOptions): 
   const deferred: string[] = [];
   const done = () => e.totalCost <= target + 0.5;
 
-  if (opts.defer && !done()) {
-    const taken = new Set<string>();
-    while (!done()) {
-      const list = candidates(p, e).filter((c) => c.tagged && !c.deferred && c.saving > 0 && !taken.has(`${c.kind}-${c.id}`));
-      if (list.length === 0) break;
-      if (deferred.length > 0 && (opts.offshore || opts.cut) && buildPlan(p, target, { ...opts, defer: false }).reached) break;
-      const gap = e.totalCost - target;
-      const fits = list.filter((c) => c.saving >= gap).sort((x, y) => x.saving - y.saving);
-      const pick = fits[0] ?? [...list].sort((x, y) => y.saving - x.saving)[0];
-      taken.add(`${pick.kind}-${pick.id}`);
-      p = pick.kind === "app" ? deferApp(p, pick.id) : deferSku(p, pick.id);
-      e = calculate(p);
-      deferred.push(pick.label);
+  if (opts.defer) {
+    // Everything tagged as Phase 2 moves out of the plan, whatever the target; the other levers only close any remaining gap.
+    for (const c of candidates(project, start).filter((x) => x.tagged && !x.deferred)) {
+      p = c.kind === "app" ? deferApp(p, c.id) : deferSku(p, c.id);
+      deferred.push(c.label);
     }
+    if (deferred.length > 0) e = calculate(p);
   }
 
   let offshore = Math.max(0, Math.floor(p.params.offshoreImp ?? 0));

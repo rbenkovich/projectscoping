@@ -20,11 +20,50 @@ function scoped(): Project {
 }
 
 describe("what-if plan", () => {
-  it("does nothing when the target is the current price", () => {
+  it("does nothing when nothing is tagged and the target is the current price", () => {
     const p = scoped();
+    p.apps.forEach((a) => (a.phase2 = false));
     const plan = buildPlan(p, calculate(p).totalCost, DEFAULT_PLAN_OPTIONS);
     expect(plan.changed).toBe(false);
     expect(plan.est.totalCost).toBe(calculate(p).totalCost);
+  });
+
+  it("puts every tagged Phase 2 item in the plan, even at the current price", () => {
+    const p = scoped();
+    const base = calculate(p).totalCost;
+    const plan = buildPlan(p, base, DEFAULT_PLAN_OPTIONS);
+    expect(plan.changed).toBe(true);
+    expect(plan.deferred.sort()).toEqual(["Oracle", "SAP"]);
+    expect(plan.project.apps.filter((a) => a.phase2).every((a) => a.qty === 0 && (a.parkedQty ?? 0) > 0)).toBe(true);
+    expect(plan.est.totalCost).toBeLessThan(base);
+    expect(plan.cutPct).toBe(0);
+  });
+
+  it("defers all tagged items together, not just enough to hit the target", () => {
+    const p = scoped();
+    const base = calculate(p).totalCost;
+    const one = buildPlan({ ...p, apps: p.apps.map((a) => (a.name === "Oracle" ? { ...a, phase2: false } : a)) }, base - 1, DEFAULT_PLAN_OPTIONS);
+    const both = buildPlan(p, base - 1, DEFAULT_PLAN_OPTIONS);
+    expect(one.deferred).toEqual(["SAP"]);
+    expect(both.deferred.length).toBe(2);
+    expect(both.est.totalCost).toBeLessThan(one.est.totalCost);
+  });
+
+  it("uses the other levers on top of the deferrals when the target is lower still", () => {
+    const p = scoped();
+    const deferOnly = buildPlan(p, calculate(p).totalCost, DEFAULT_PLAN_OPTIONS);
+    const target = Math.floor(deferOnly.est.totalCost * 0.95);
+    const plan = buildPlan(p, target, DEFAULT_PLAN_OPTIONS);
+    expect(plan.deferred.length).toBe(2);
+    expect(plan.cutPct > 0 || plan.offshore > 0).toBe(true);
+    expect(plan.est.totalCost).toBeLessThanOrEqual(target + 1);
+  });
+
+  it("leaves tagged items in when Defer Phase 2 items is off", () => {
+    const p = scoped();
+    const plan = buildPlan(p, calculate(p).totalCost, { ...DEFAULT_PLAN_OPTIONS, defer: false });
+    expect(plan.deferred).toEqual([]);
+    expect(plan.changed).toBe(false);
   });
 
   it("defers tagged items first and never defers authoritative sources", () => {

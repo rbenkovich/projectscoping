@@ -140,7 +140,9 @@ export function WhatIfStep({ project, est, set }: { project: Project; est: Estim
           {lowest >= current
             ? "Nothing to simulate yet. Tag Phase 2 items below, add a second implementer, or allow a bigger rate cut to give the Studio something to work with."
             : target === null
-              ? "Enter a target price or drag the slider to see a plan."
+              ? plan.deferred.length > 0
+                ? `${plan.deferred.length} tagged Phase 2 item${plan.deferred.length === 1 ? " is" : "s are"} already in the plan, taking it to ${money(plan.est.totalCost, cur)}. Enter a target price or drag the slider to go lower.`
+                : "Enter a target price or drag the slider to see a plan."
               : above
                 ? `${money(target, cur)} is at or above the current price of ${money(current, cur)}, so there is nothing to change.`
                 : below
