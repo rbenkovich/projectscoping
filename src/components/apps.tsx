@@ -130,8 +130,8 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
                 role="checkbox"
                 aria-checked={!!a[f.key]}
                 aria-label={f.title}
-                title={f.title}
-                className={`dcell ${a[f.key] ? "on" : ""}`}
+                title={f.key === "lcm" && !a.lcm && a.ar ? "LCM is off, but Access Req is on, so this application is still priced as lifecycle management" : f.title}
+                className={`dcell ${a[f.key] ? "on" : ""} ${f.key === "lcm" && !a.lcm && a.ar ? "implied" : ""}`}
                 onClick={() => toggleFlag(a, f.key)}
               >
                 <span className="dot">{a[f.key] ? "\u2713" : ""}</span>
@@ -210,6 +210,14 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
       </header>
       {required && !list.some((a) => a.qty > 0) && <p className="needs" role="alert">At least one authoritative source is required. Add one with a quantity of 1 or more.</p>}
       {extra}
+      {(() => {
+        const implied = list.filter((a) => a.qty > 0 && !a.lcm && a.ar);
+        return implied.length > 0 && (
+          <p className="hint-bar" role="note">
+            {implied.length === 1 ? `${implied[0].name || "One application"} has` : `${implied.length} applications have`} LCM off but Access Req on, so {implied.length === 1 ? "it is" : "they are"} still priced as lifecycle management (the worksheet counts an application there when LCM or Access Req is selected). Turn Access Req off as well to remove the lifecycle price.
+          </p>
+        );
+      })()}
       {list.length === 0 ? <div className="empty small">None yet.</div> : <div className="apps"><div className={`app-head ${compact ? "compact" : ""}`}><span /><span>Qty</span><span>Name</span><span>Connector</span><span>Write type</span><span className="opt-head">{MATRIX.map((f) => <span key={f.key} title={f.title}>{f.label}</span>)}</span><span /></div>{list.map((a, i) => renderApp(a, i + 1))}</div>}
     </section>
   );

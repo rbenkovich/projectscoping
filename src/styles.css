@@ -898,3 +898,6 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .vc-status strong.warn { color: #8a5a00; }
 .vc-status span { font-size: 12px; color: var(--muted); }
 .menu-item kbd { font: inherit; font-size: 11px; font-weight: 500; color: var(--muted); background: #f1f3f8; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; margin-left: 6px; }
+
+.hint-bar { margin: 0 0 10px; padding: 8px 12px; background: #fff7e6; border: 1px solid #f1d49a; border-radius: 8px; color: #7a5200; font-size: 12.5px; }
+.dcell.implied .dot { border-style: dashed; border-color: #d99a1f; }
