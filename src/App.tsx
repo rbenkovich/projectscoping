@@ -35,6 +35,7 @@ import { searchCompany } from "./lib/websearch";
 import { cleanDomain, customerFromTitle, extractBrandColor, THEME_KEYS, themeVars } from "./lib/branding";
 import { autoApplicable, findLogoMatches, logoKey, logoStatus, toCheck } from "./lib/logoverify";
 import { newProject, uid } from "./lib/defaults";
+import { money } from "./lib/format";
 import { calculate } from "./lib/engine";
 import type { Step3Check } from "./lib/sheetcheck";
 import { importWorksheet } from "./lib/import";
@@ -574,6 +575,10 @@ export default function App() {
               ) : (
                 <h1 className="editable" title="Double-click to edit customer details" onDoubleClick={() => setDialog("edit")}>{headline}</h1>
               )}
+              <span className={`price-pill${est.ready ? "" : " provisional"}`} title={est.ready ? "Total time and materials" : "Provisional: required answers are still open"}>
+                {!est.ready && <em>Provisional</em>}
+                {money(est.totalCost, est.currency)}
+              </span>
               <span className={`status ${est.ready ? "ready" : "draft"}`}>{est.ready ? "Ready for documents" : `${est.gaps.length} required answer${est.gaps.length === 1 ? "" : "s"} left`}</span>
               <div className="menu-wrap" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setQuoteMenu(false); }}>
                 <button
@@ -663,7 +668,7 @@ export default function App() {
               })}
             </nav>
           </section>
-          <div className={`layout${step === "review" || step === "whatif" ? " wide" : ""}`}>
+          <div className={`layout${step === "review" || step === "whatif" || step === "timeline" ? " wide" : ""}`}>
             <main className="content">
               {step === "start" && (
                 <StartStep
@@ -700,7 +705,7 @@ export default function App() {
               )}
             </main>
 
-            {step !== "review" && step !== "whatif" && (
+            {step !== "review" && step !== "whatif" && step !== "timeline" && (
               <aside className="summary">
                 <SummaryView project={project} est={est} compact onGaps={() => go(est.ready ? "review" : est.gaps[0]?.step ?? "start")} onResolve={go} onAck={(id) => set((p) => setAcknowledged(p, id, true))} />
               </aside>

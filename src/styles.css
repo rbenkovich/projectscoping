@@ -810,3 +810,7 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .sum-flag { display: flex; flex-direction: column; gap: 8px; }
 .sum-flag .flag-actions { margin-left: auto; }
 .global-card .global-bar { border: none; background: transparent; padding: 0; margin: 0; }
+
+.price-pill { display: inline-flex; align-items: baseline; gap: 6px; font-size: 18px; font-weight: 800; color: var(--blue); background: var(--blue-soft); padding: 3px 12px; border-radius: 99px; white-space: nowrap; }
+.price-pill em { font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--amber); }
+.price-pill.provisional { background: var(--amber-soft); color: #6d4200; }
