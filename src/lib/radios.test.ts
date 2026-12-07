@@ -69,33 +69,37 @@ describe("radio buttons without assumed defaults", () => {
   });
 });
 
-describe("an option on one application only adds that application's scope", () => {
-  const make = (n: number, flags: Record<string, boolean>[]) => {
+describe("assumed project-wide quantities appear when a feature is first used", () => {
+  const make = (flags: Record<string, boolean>[]) => {
     const p = newProject();
     p.assumeDefaults = true;
     p.region = "AU";
     p.migration = false;
-    p.apps = Array.from({ length: n }, (_, i) =>
-      newApp({ name: `App ${i}`, type: "Microsoft Entra ID", write: "Auto", auth: i === 0, ...(flags[i] ?? {}) }),
-    );
+    p.apps = flags.map((f, i) => newApp({ name: `App ${i}`, type: "Microsoft Entra ID", write: "Auto", auth: i === 0, ...f }));
     return p;
   };
-  const projectWide = [49, 53, 54, 59, 62, 63, 66];
 
-  it.each(["lcm", "certs", "pwd", "ar", "sod"])("%s adds no project-wide quantities and no hours to other lines", (flag) => {
-    const off = calculate(make(4, []));
-    const on = calculate(make(4, [{}, { [flag]: true }]));
-    for (const row of projectWide) expect(on.lines[row].e).toBe(0);
-    const changed = Object.keys(on.lines).map(Number).filter((r) => r !== 98 && on.lines[r].i !== off.lines[r].i);
-    expect(changed.length).toBeGreaterThan(0);
-    expect(on.lines[8].i).toBe(off.lines[8].i);
+  it("LCM fills in lifecycle events, attribute mapping sets and birthright roles once, not per app", () => {
+    const off = calculate(make([{}, {}, {}]));
+    const one = calculate(make([{}, { lcm: true }, {}]));
+    const two = calculate(make([{}, { lcm: true }, { lcm: true }]));
+    expect(off.lines[53].e).toBe(0);
+    expect([one.lines[53].e, one.lines[54].e, one.lines[59].e]).toEqual([2, 1, 4]);
+    expect([two.lines[53].e, two.lines[54].e, two.lines[59].e]).toEqual([2, 1, 4]);
   });
 
-  it("a worksheet quantity entered in the Questionnaire is what adds lifecycle events", () => {
-    const p = make(4, [{}, { lcm: true }]);
-    p.inputs[53] = 3;
-    const e = calculate(p);
-    expect(e.lines[53].e).toBe(3);
-    expect(e.lines[53].i).toBe(3 * 6);
+  it.each([
+    ["ar", [62, 63], [5, 1]],
+    ["certs", [49], [1]],
+    ["sod", [66], [1]],
+  ] as [string, number[], number[]][])("%s fills in its assumed quantities", (flag, rows, qty) => {
+    const e = calculate(make([{}, { [flag]: true }]));
+    expect(rows.map((r) => e.lines[r].e)).toEqual(qty);
+  });
+
+  it("an entered Questionnaire value replaces the assumption", () => {
+    const p = make([{}, { lcm: true }]);
+    p.inputs[54] = 0;
+    expect(calculate(p).lines[54].e).toBe(0);
   });
 });
