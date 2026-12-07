@@ -103,3 +103,54 @@ describe("assumed project-wide quantities appear when a feature is first used", 
     expect(calculate(p).lines[54].e).toBe(0);
   });
 });
+
+describe("authoritative source with more than one identity profile", () => {
+  const make = (profiles: number | undefined, lcm: boolean, qty = 1) => {
+    const p = newProject();
+    p.assumeDefaults = true;
+    p.region = "AU";
+    p.migration = false;
+    p.apps = [
+      newApp({ name: "HR", type: "Workday", auth: true, qty, profiles }),
+      newApp({ name: "Directory", type: "Microsoft Entra ID", write: "Auto", lcm }),
+    ];
+    return calculate(p);
+  };
+
+  it("adds nothing for one profile, or when the option is off", () => {
+    const base = make(undefined, true);
+    expect(base.lines[99]).toBeUndefined();
+    expect(make(1, true).totalCost).toBe(base.totalCost);
+  });
+
+  it("each extra profile adds profile hours and lifecycle events when lifecycle management is in scope", () => {
+    const base = make(undefined, true);
+    const two = make(2, true);
+    const three = make(3, true);
+    expect([two.lines[99].e, two.lines[99].h, two.lines[99].i]).toEqual([1, 8, 8]);
+    expect(two.lines[53].e).toBe(base.lines[53].e + 2);
+    expect(three.lines[99].e).toBe(2);
+    expect(three.lines[53].e).toBe(base.lines[53].e + 4);
+    expect(three.totalCost).toBeGreaterThan(two.totalCost);
+    expect(two.totalCost).toBeGreaterThan(base.totalCost);
+  });
+
+  it("adds only the profile hours when lifecycle management is not selected", () => {
+    const base = make(undefined, false);
+    const two = make(2, false);
+    expect(two.lines[99].i).toBe(8);
+    expect(two.lines[53].e).toBe(base.lines[53].e);
+  });
+
+  it("counts profiles per source, so two sources of two profiles each add two", () => {
+    expect(make(2, false, 2).lines[99].e).toBe(2);
+  });
+
+  it("foundation component and Source Onboarding include the profile hours, so components still sum to the total", () => {
+    const e = make(3, true);
+    const base = make(undefined, true);
+    expect(e.components[0].hours - base.components[0].hours).toBe(16);
+    expect(e.features.find((f) => f.label.startsWith("Source Onboarding"))!.hours - base.features.find((f) => f.label.startsWith("Source Onboarding"))!.hours).toBe(16);
+    expect(e.assumptions.some((a) => a.id === "profiles")).toBe(true);
+  });
+});

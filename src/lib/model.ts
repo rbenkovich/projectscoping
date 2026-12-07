@@ -23,6 +23,8 @@ export interface AppLine {
   preImpl: boolean;
   prevWS: boolean;
   authSource: boolean;
+  /** Authoritative sources only: identity profiles it masters (1 when unset), e.g. staff and contractors. */
+  profiles?: number;
   blankLookup?: boolean;
   phase2?: boolean;
   parkedQty?: number;

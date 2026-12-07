@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useConnectors } from "../lib/connectorstore";
 import { newApp } from "../lib/defaults";
-import { MAX_APP_LINES, appComplexity } from "../lib/engine";
+import { MAX_APP_LINES, PROFILE_HOURS, PROFILE_LIFECYCLE_EVENTS, appComplexity } from "../lib/engine";
 import { WRITE_TYPES, type AppLine, type Project } from "../lib/model";
 import { AUTH_SOURCE_GROUPS, AUTH_SOURCE_OTHER, isKnownAuthSource } from "../data/authsources";
 import { AUTH_CONFIG_HOURS } from "../lib/engine";
@@ -145,6 +145,24 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
             <button className="icon-btn" title="Remove" onClick={() => remove(a.id)}>x</button>
           </div>
         </div>
+        {a.auth && (
+          <div className="profile-row">
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={(a.profiles ?? 1) > 1}
+                onChange={(e) => update(a.id, { profiles: e.target.checked ? 2 : undefined })}
+              />
+              <span>More than one identity profile (for example staff and contractors)</span>
+            </label>
+            {(a.profiles ?? 1) > 1 && (
+              <span className="profile-count">
+                <NumInput value={a.profiles ?? 2} onChange={(v) => update(a.id, { profiles: Math.max(2, Math.round(v ?? 2)) })} width={56} />
+                <span className="hint">identity profiles. Each extra one adds {PROFILE_HOURS} setup hours and, with lifecycle management, {PROFILE_LIFECYCLE_EVENTS} lifecycle events.</span>
+              </span>
+            )}
+          </div>
+        )}
         {notes.length > 0 && !isOpen && (
           <div className="row-notes">{notes.map((f) => <span key={f.key} className="chip-on subtle" title={f.title}>{f.label}</span>)}</div>
         )}

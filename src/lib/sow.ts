@@ -142,7 +142,8 @@ export async function buildSowBytes(p: Project, e: Estimate, template: ArrayBuff
   const identityNote = "Identity profile for the identities mastered in this source. The identity types it covers are confirmed in the Requirements and Technical Solution Workshop.";
   for (const a of authoritative) {
     profiles.push(paraLike(list0, a.name || a.type));
-    profiles.push(paraLike(list1, a.type === "NELM" ? "Non-employees such as vendors and contractors, created and managed through Non-Employee Lifecycle Management." : identityNote));
+    const count = Math.max(1, Math.floor(a.profiles ?? 1));
+    profiles.push(paraLike(list1, a.type === "NELM" ? "Non-employees such as vendors and contractors, created and managed through Non-Employee Lifecycle Management." : count > 1 ? `${count} identity profiles for the identity types mastered in this source (for example staff and contractors). The identity types it covers are confirmed in the Requirements and Technical Solution Workshop.` : identityNote));
   }
   if (!profiles.length) profiles.push(paraLike(list0, "Identity profiles for the authoritative sources are confirmed in the Requirements and Technical Solution Workshop."));
   R.set(104, profiles);

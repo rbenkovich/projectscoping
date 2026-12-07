@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { LINES, type LineDef } from "../data/lines";
 import { ASSUMED_LINES } from "../lib/defaults";
+import { PROFILE_LIFECYCLE_EVENTS, PROFILE_ROW } from "../lib/engine";
 import type { Estimate, Project } from "../lib/model";
 import { Card, NumInput } from "./controls";
 
@@ -61,6 +62,29 @@ export function ScopeStep({ project, est, set }: Props) {
           <p className="hint">Only lines with hours above 0 are shown. {hiddenRequired} line{hiddenRequired === 1 ? "" : "s"} still needing an answer {hiddenRequired === 1 ? "is" : "are"} hidden; turn this option off to answer {hiddenRequired === 1 ? "it" : "them"}.</p>
         )}
       </Card>
+      {est.lines[PROFILE_ROW] && (
+        <details className="card sect" open>
+          <summary>
+            <h2>Additional identity profiles</h2>
+            <span className="sect-hours">{est.lines[PROFILE_ROW].i} hrs</span>
+          </summary>
+          <div className="lines">
+            <div className="line">
+              <div className="line-main">
+                <div className="line-label">
+                  <span className="line-no">{PROFILE_ROW}</span>
+                  Identity profiles beyond the first on each authoritative source
+                  <span className="tag auto">From Applications</span>
+                </div>
+                <p className="hint">Set on each authoritative source on the Applications tab. Not a separate line in the worksheet. When lifecycle management is in scope, each extra profile also adds lifecycle events to line 53.</p>
+              </div>
+              <div className="line-ctl">
+                <strong className="hrs">{est.lines[PROFILE_ROW].e} x {est.lines[PROFILE_ROW].h} hrs = {est.lines[PROFILE_ROW].i} hrs</strong>
+              </div>
+            </div>
+          </div>
+        </details>
+      )}
       {groups.map((g) => {
         const members = LINES.filter((l) => l.group === g && !HIDDEN.has(l.row));
         const defs = members.filter((l) => !l.header);
@@ -152,6 +176,9 @@ function LineRow({ def, project, est, set, required }: { def: LineDef; project: 
           {overridden && <span className="tag ovr">Overridden</span>}
           {res.hEdited && <span className="tag ovr" title={`Standard value is ${baseH} hrs per unit`}>Hours edited</span>}
           {assumed && <span className="tag auto">Assumed</span>}
+          {def.row === 53 && est.lines[PROFILE_ROW] && (est.lines[52]?.e ?? 0) > 0 && (
+            <span className="tag auto" title="Each extra identity profile on an authoritative source adds lifecycle events">+{est.lines[PROFILE_ROW].e * PROFILE_LIFECYCLE_EVENTS} from identity profiles</span>
+          )}
           {required && value === null && <span className="tag req">Required</span>}
         </div>
         {def.guidance && (

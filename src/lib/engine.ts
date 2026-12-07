@@ -27,6 +27,11 @@ export const AUTH_CONFIG_ROW = 97;
 /** Fixed implementer hours, added after contingency, testing, overhead and the architect split so the total is exactly this. */
 export const AUTH_CONFIG_HOURS = 8;
 export const THIRD_TENANT_HOURS = 80;
+/** Engine-only line for each identity profile beyond the first on an authoritative source. */
+export const PROFILE_ROW = 99;
+export const PROFILE_HOURS = 8;
+/** Simple joiner and leaver, per the worksheet guidance for line 53. */
+export const PROFILE_LIFECYCLE_EVENTS = 2;
 
 export { CONNECTOR_MAP };
 export const FFP_UPLIFT = 30;
@@ -127,6 +132,8 @@ export function calculate(project: Project): Estimate {
   auto[43] = count((r) => A(r).pwd && r.w === 4);
   auto[48] = rows.some((r) => A(r).certs) ? 1 : 0;
   auto[52] = rows.some((r) => A(r).lcm) ? 1 : 0;
+  const extraProfiles = rows.reduce((s, r) => s + (A(r).auth ? r.qty * Math.max(0, Math.floor(A(r).profiles ?? 1) - 1) : 0), 0);
+  const profileEvents = auto[52] > 0 ? extraProfiles * PROFILE_LIFECYCLE_EVENTS : 0;
   const lcmTier = (n: number) => sumQty((r) => A(r).lcm && r.l === n) + sumQty((r) => !A(r).lcm && A(r).ar && r.l === n);
   auto[55] = lcmTier(1);
   auto[56] = lcmTier(2);
@@ -157,12 +164,19 @@ export function calculate(project: Project): Estimate {
         e = project.overrides[def.row];
         overridden = true;
       }
-    } else e = project.inputs[def.row] ?? assumedQty(def.row);
+    } else e = (project.inputs[def.row] ?? assumedQty(def.row)) + (def.row === 53 ? profileEvents : 0);
     const baseH = migration ? def.g : def.f;
     const edited = project.hourOverrides?.[def.row];
     const h = edited !== undefined ? edited : baseH;
     const i = Math.round(e * h * 100) / 100;
     lines[def.row] = { row: def.row, e, h, i, auto: AUTO_ROWS.has(def.row), overridden, baseH, hEdited: edited !== undefined && edited !== baseH };
+    impl += i;
+  }
+  if (extraProfiles > 0) {
+    const edited = project.hourOverrides?.[PROFILE_ROW];
+    const h = edited !== undefined ? edited : PROFILE_HOURS;
+    const i = Math.round(extraProfiles * h * 100) / 100;
+    lines[PROFILE_ROW] = { row: PROFILE_ROW, e: extraProfiles, h, i, auto: true, overridden: false, baseH: PROFILE_HOURS, hEdited: h !== PROFILE_HOURS };
     impl += i;
   }
   if (project.authSourceName) {
@@ -247,7 +261,7 @@ export function calculate(project: Project): Estimate {
   const perWk = hoursPerWeek || 1;
   const wks = (h: number) => roundUp(h / perWk);
   const compRows: { label: string; hours: number; weeks: number | null }[] = [
-    { label: "Connect - Foundation", hours: sumI(8, 22), weeks: null },
+    { label: "Connect - Foundation", hours: sumI(8, 22) + (lines[PROFILE_ROW]?.i ?? 0), weeks: null },
     { label: "Configure - Functional", hours: sumI(24, 85), weeks: null },
     { label: "UAT Testing", hours: testingHours, weeks: null },
     { label: "Deployments", hours: sumI(87, 89), weeks: null },
@@ -273,7 +287,7 @@ export function calculate(project: Project): Estimate {
     ["Extensibility", 78, 85],
   ];
   const features = featRanges.map(([label, a, b]) => {
-    const hours = sumI(a, b);
+    const hours = sumI(a, b) + (a === 10 ? lines[PROFILE_ROW]?.i ?? 0 : 0);
     return { label, hours, requirements: 0.15 * hours, solution: 0.15 * hours, config: 0.5 * hours, unitTest: 0.2 * hours, weeks: roundUp(hours / perWkFeat) };
   });
   const ft = features.reduce((s, f) => s + f.hours, 0);
@@ -512,6 +526,14 @@ function review(
   const adjusted = Object.entries(lines).filter(([, l]) => l.hEdited);
   if (adjusted.length)
     warn("hours-edited", "info", `Hours per unit were adjusted from the worksheet on ${adjusted.length} line${adjusted.length === 1 ? "" : "s"}: ${adjusted.map(([r, l]) => `${LINES.find((d) => d.row === Number(r))?.label.slice(0, 48) ?? `Line ${r}`} (${l.baseH} to ${l.h} hrs)`).join("; ")}.`);
+  const prof = lines[PROFILE_ROW];
+  if (prof && prof.e > 0) {
+    const lcmOn = (lines[52]?.e ?? 0) > 0;
+    assumptions.push({
+      id: "profiles",
+      text: `${prof.e} additional identity profile${prof.e === 1 ? "" : "s"} on the authoritative sources (for example staff and contractors), ${prof.h} hrs each (${prof.i} hrs)${lcmOn ? `, plus ${PROFILE_LIFECYCLE_EVENTS} lifecycle events each on line 53` : ""}. These are not separate lines in the worksheet.`,
+    });
+  }
   if (p.thirdTenant)
     assumptions.push({
       id: "third-tenant",

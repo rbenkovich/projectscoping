@@ -843,3 +843,9 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .opt-head span { text-align: center; }
 .app-row .dlabel { display: none; }
 @media (max-width: 1100px) { .app-row .dlabel { display: block; } .flag-grid { display: flex; gap: 9px; align-items: flex-start; } }
+
+.profile-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 2px 8px 8px 44px; font-size: 13px; }
+.profile-row .check span { white-space: nowrap; }
+.profile-count { display: inline-flex; align-items: center; gap: 8px; }
+.profile-count .hint { font-size: 12px; }
+.profile-count .hint { white-space: nowrap; }
