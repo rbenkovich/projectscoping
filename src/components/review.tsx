@@ -4,6 +4,7 @@ import { customerFromTitle } from "../lib/branding";
 import { logoKey, logoStatus } from "../lib/logoverify";
 import { Card } from "./controls";
 import { FlagsCard } from "./flags";
+import { setAcknowledged } from "../lib/flags";
 import { ReasonField, changedAssumptions, formatAdjust } from "./assumptions";
 import { PresentationStep } from "./presentation";
 import { SowStep } from "./sow";
@@ -73,22 +74,38 @@ export function ReviewStep({
 
       {est.warnings.length > 0 && <FlagsCard project={project} est={est} set={set} goto={goto} />}
 
-      <Card
-        title={`Assumptions changed (${changedAssumptions(est).length})`}
-        subtitle={changedAssumptions(est).length === 0 ? "No assumptions have been changed from the recommended values." : "Assumptions you moved away from the recommended value, and why. Edit a reason here or on the Refine Assumptions tab."}
-      >
-        {changedAssumptions(est).length > 0 && (
-          <ul className="changed-list">
-            {changedAssumptions(est).map((a) => (
-              <li key={a.id}>
-                <span className="changed-text">{a.text}</span>
-                <span className="changed-diff">Recommended {formatAdjust(a, a.base ?? 0)}, now {formatAdjust(a, a.value ?? 0)}.</span>
-                <ReasonField id={a.id} project={project} set={set} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+      {(() => {
+        const changed = changedAssumptions(est);
+        const ackKey = changed.length ? `assumptions-changed:${changed.map((a) => a.id).join("|")}` : "";
+        const acked = ackKey !== "" && (project.ackFlags ?? []).includes(ackKey);
+        if (acked)
+          return (
+            <Card
+              title={`Assumptions changed (${changed.length}) - acknowledged`}
+              subtitle="Collapsed for now. Restore to review the changes and edit their reasons."
+              aside={<button type="button" className="btn small" onClick={() => set((p) => setAcknowledged(p, ackKey, false))}>Restore</button>}
+            />
+          );
+        return (
+          <Card
+            title={`Assumptions changed (${changed.length})`}
+            subtitle={changed.length === 0 ? "No assumptions have been changed from the recommended values." : "Assumptions you moved away from the recommended value, and why. Edit a reason here or on the Refine Assumptions tab."}
+            aside={changed.length > 0 ? <button type="button" className="btn small" onClick={() => set((p) => setAcknowledged(p, ackKey, true))}>Acknowledge</button> : undefined}
+          >
+            {changed.length > 0 && (
+              <ul className="changed-list">
+                {changed.map((a) => (
+                  <li key={a.id}>
+                    <span className="changed-text">{a.text}</span>
+                    <span className="changed-diff">Recommended {formatAdjust(a, a.base ?? 0)}, now {formatAdjust(a, a.value ?? 0)}.</span>
+                    <ReasonField id={a.id} project={project} set={set} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        );
+      })()}
 
       <div className="review-top">
       <Card

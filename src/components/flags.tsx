@@ -20,8 +20,23 @@ export function FlagButtons({ id, onResolve, onAck, short }: { id: string; onRes
 
 export function FlagsCard({ project, est, set, goto }: { project: Project; est: Estimate; set: SetFn; goto: (s: string) => void }) {
   const { open, acknowledged } = splitFlags(project, est);
+  const restoreAll = () => set((p) => acknowledged.reduce((acc, w) => setAcknowledged(acc, w.id, false), p));
+  const ackAll = () => set((p) => open.reduce((acc, w) => setAcknowledged(acc, w.id, true), p));
+
+  if (open.length === 0 && acknowledged.length > 0)
+    return (
+      <Card
+        title={`Review flags (${acknowledged.length}) - acknowledged`}
+        subtitle="Collapsed for now. Restore to see the flags again."
+        aside={<button type="button" className="btn small" onClick={restoreAll}>Restore</button>}
+      />
+    );
+
   return (
-    <Card title={open.length ? `Review flags (${open.length})` : "Review flags"}>
+    <Card
+      title={open.length ? `Review flags (${open.length})` : "Review flags"}
+      aside={open.length > 0 ? <button type="button" className="btn small" onClick={ackAll}>Acknowledge all</button> : undefined}
+    >
       {open.length === 0 ? (
         <p className="empty small">No open flags.</p>
       ) : (
