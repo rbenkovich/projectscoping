@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { fileSlug } from "../lib/pdf";
 import { buildRequests, parseExtra, problems, requestFields, requestsCsv, type RequestDraft } from "../lib/resourcerequest";
-import { cleanLoginUrl, connectSalesforce, existingRequests, recordUrl, searchOpportunities, setSfSession, sfCreate, useSfSession, type SfExistingRequest, type SfOpportunity } from "../lib/sfconnect";
-import { useSettings } from "../lib/settings";
+import { existingRequests, recordUrl, sfCreate, useSfSession, type SfExistingRequest } from "../lib/sfconnect";
+import { OpportunityPicker, SalesforceConnection, type PickedOpp } from "./sfparts";
 import { customerOf } from "../lib/sow";
 import { download } from "../lib/timelineexport";
 import type { Estimate, Project } from "../lib/model";
@@ -18,25 +18,21 @@ interface Props {
 type Outcome = { id?: string; error?: string };
 
 export function ResourceRequestDialog({ project, est, set, onOpenSettings, onClose }: Props) {
-  const settings = useSettings();
   const session = useSfSession();
   const saved = project.resourceRequests ?? { oppId: "", oppName: "", raised: [] };
   const base = useMemo(() => buildRequests(project, est), [project, est]);
   const [edits, setEdits] = useState<Record<string, Partial<RequestDraft>>>({});
   const drafts = useMemo(() => base.map((d) => ({ ...d, ...edits[d.key] })), [base, edits]);
   const [off, setOff] = useState<Set<string>>(() => new Set(saved.raised.map((r) => r.key)));
-  const [term, setTerm] = useState(saved.oppName || saved.oppId || project.handover?.oppId || "");
-  const [found, setFound] = useState<SfOpportunity[]>([]);
-  const [opp, setOpp] = useState<{ id: string; name: string } | null>(saved.oppId ? { id: saved.oppId, name: saved.oppName } : null);
+  const [opp, setOpp] = useState<PickedOpp | null>(saved.oppId ? { id: saved.oppId, name: saved.oppName, accountId: "" } : null);
   const [existing, setExisting] = useState<SfExistingRequest[]>([]);
   const [status, setStatus] = useState("Draft");
   const [extraText, setExtraText] = useState("");
-  const [busy, setBusy] = useState<"" | "connect" | "search" | "raise">("");
+  const [busy, setBusy] = useState<"" | "raise">("");
   const [error, setError] = useState("");
   const [results, setResults] = useState<Record<string, Outcome>>({});
 
   const extra = parseExtra(extraText);
-  const configured = settings.sfClientId.trim().length > 0;
   const chosen = drafts.filter((d) => !off.has(d.key));
   const invalid = chosen.filter((d) => problems(d).length);
   const opts = { status, extra: extra.value };
@@ -53,7 +49,7 @@ export function ResourceRequestDialog({ project, est, set, onOpenSettings, onClo
   const patch = (key: string, p: Partial<RequestDraft>) => setEdits((all) => ({ ...all, [key]: { ...all[key], ...p } }));
   const toggle = (key: string) => setOff((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; });
 
-  const guard = async (kind: "connect" | "search" | "raise", fn: () => Promise<void>) => {
+  const guard = async (kind: "raise", fn: () => Promise<void>) => {
     setBusy(kind);
     setError("");
     try {
@@ -65,18 +61,10 @@ export function ResourceRequestDialog({ project, est, set, onOpenSettings, onClo
     }
   };
 
-  const connect = () => guard("connect", async () => { await connectSalesforce(settings.sfLoginUrl, settings.sfClientId.trim()); });
-  const search = () => guard("search", async () => {
-    if (!session) throw new Error("Connect to Salesforce first.");
-    const r = await searchOpportunities(session, term);
-    setFound(r);
-    if (!r.length) setError("No opportunity matched. Try the customer name or paste the opportunity ID.");
-  });
-  const pick = (o: SfOpportunity) => {
-    setOpp({ id: o.Id, name: o.Name });
-    setFound([]);
-    set((p) => ({ ...p, resourceRequests: { oppId: o.Id, oppName: o.Name, raised: p.resourceRequests?.oppId === o.Id ? p.resourceRequests.raised : [] } }));
-    if (saved.oppId !== o.Id) setOff(new Set());
+  const pick = (o: PickedOpp) => {
+    setOpp(o);
+    set((p) => ({ ...p, resourceRequests: { oppId: o.id, oppName: o.name, raised: p.resourceRequests?.oppId === o.id ? p.resourceRequests.raised : [] } }));
+    if (saved.oppId !== o.id) setOff(new Set());
   };
 
   const raise = () => guard("raise", async () => {
@@ -113,51 +101,12 @@ export function ResourceRequestDialog({ project, est, set, onOpenSettings, onClo
 
         <section className="rr-sec">
           <h3><span className="ho-num">1</span> Salesforce</h3>
-          {session ? (
-            <div className="rr-conn ok">
-              <span><strong>Connected</strong> to {session.instanceUrl.replace(/^https?:\/\//, "")}</span>
-              <button className="btn ghost small" onClick={() => { setSfSession(null); setOpp(null); setFound([]); }}>Disconnect</button>
-            </div>
-          ) : configured ? (
-            <div className="rr-conn">
-              <span>Sign in to {cleanLoginUrl(settings.sfLoginUrl).replace(/^https?:\/\//, "")} with your Salesforce account.</span>
-              <button className="btn primary" disabled={busy === "connect"} onClick={() => void connect()}>{busy === "connect" ? "Waiting for sign-in..." : "Connect to Salesforce"}</button>
-            </div>
-          ) : (
-            <div className="rr-conn warn">
-              <span>Salesforce is not set up yet. Add your Connected App's Consumer Key in General settings, then come back.</span>
-              <button className="btn" onClick={onOpenSettings}>Open settings</button>
-            </div>
-          )}
+          <SalesforceConnection onOpenSettings={onOpenSettings} onError={setError} onDisconnect={() => { setOpp(null); setExisting([]); }} />
         </section>
 
         <section className="rr-sec">
           <h3><span className="ho-num">2</span> Opportunity</h3>
-          {opp ? (
-            <div className="rr-conn ok">
-              <span><strong>{opp.name || opp.id}</strong><em> {opp.id}</em></span>
-              <button className="btn ghost small" onClick={() => { setOpp(null); setExisting([]); }}>Change</button>
-            </div>
-          ) : (
-            <>
-              <div className="qs-add">
-                <input value={term} placeholder="Customer name, opportunity name or opportunity ID" disabled={!session} onChange={(e) => setTerm(e.target.value)} onKeyDown={(e) => e.key === "Enter" && term.trim() && void search()} aria-label="Find opportunity" />
-                <button className="btn" disabled={!session || !term.trim() || busy === "search"} onClick={() => void search()}>{busy === "search" ? "Searching..." : "Find"}</button>
-              </div>
-              {found.length > 0 && (
-                <ul className="rr-opps">
-                  {found.map((o) => (
-                    <li key={o.Id}>
-                      <button className="btn ghost" onClick={() => pick(o)}>
-                        <strong>{o.Name}</strong>
-                        <span>{o.Account?.Name ?? "No account"} · {o.StageName} · closes {o.CloseDate}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </>
-          )}
+          <OpportunityPicker opp={opp} initialTerm={saved.oppName || saved.oppId || project.handover?.oppId || ""} onPick={pick} onClear={() => { setOpp(null); setExisting([]); }} onError={setError} />
           {existing.length > 0 && <p className="hint warn">This opportunity already has {existing.length} resource request{existing.length === 1 ? "" : "s"}{existing.some((r) => r.pse__Resource_Role__c) ? ` (${[...new Set(existing.map((r) => r.pse__Resource_Role__c).filter(Boolean))].join(", ")})` : ""}. Check you are not raising the same roles twice.</p>}
         </section>
 

@@ -157,6 +157,18 @@ export interface RaisedRequest {
   at: string;
 }
 
+/** What has already been created in Certinia for this scope, so a second run carries on instead of duplicating. */
+export interface CertiniaPlan {
+  oppId: string;
+  oppName: string;
+  accountId: string;
+  projectId: string;
+  projectName: string;
+  tasks: Record<string, string>;
+  requests: Record<string, string>;
+  at: string;
+}
+
 export interface ResourceRequests {
   oppId: string;
   oppName: string;
@@ -198,6 +210,7 @@ export interface Project {
   partner?: Partner | null;
   handover?: Handover | null;
   resourceRequests?: ResourceRequests | null;
+  certiniaPlan?: CertiniaPlan | null;
   assumptionReasons?: Record<string, string>;
   ackFlags?: string[];
   apps: AppLine[];

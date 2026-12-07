@@ -20,6 +20,7 @@ import { ShareDialog } from "./components/share";
 import { SfdcDialog } from "./components/sfdc";
 import { HandoverDialog } from "./components/handover";
 import { QuestionsDialog } from "./components/questions";
+import { CertiniaPlanDialog } from "./components/certiniaplan";
 import { ResourceRequestDialog } from "./components/resourcerequest";
 import { decodeScope, payloadFromHash } from "./lib/share";
 import { mergeSharedSkus, usePricebookVersion } from "./lib/pricebook";
@@ -122,6 +123,7 @@ export default function App() {
   const [handover, setHandover] = useState(false);
   const [questions, setQuestions] = useState(false);
   const [resourceReq, setResourceReq] = useState(false);
+  const [certinia, setCertinia] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [showVersions, setShowVersions] = useState(false);
@@ -701,6 +703,15 @@ export default function App() {
                       role="menuitem"
                       className="menu-item"
                       disabled={!est.ready}
+                      onClick={() => { setMoreMenu(false); setCertinia(true); }}
+                    >
+                      <strong>Build project plan in Certinia</strong>
+                      <span>{est.ready ? "Create the project, phase tasks and resource requests from this scope" : "Answer the required questions first"}</span>
+                    </button>
+                    <button
+                      role="menuitem"
+                      className="menu-item"
+                      disabled={!est.ready}
                       onClick={() => { setMoreMenu(false); setHandover(true); }}
                     >
                       <strong>Create kickoff pack</strong>
@@ -816,6 +827,7 @@ export default function App() {
 
       {sharing && <ShareDialog project={project} onClose={() => setSharing(false)} />}
 
+      {certinia && <CertiniaPlanDialog project={project} est={est} set={set} onOpenSettings={() => { setCertinia(false); setPanel("settings"); }} onClose={() => setCertinia(false)} />}
       {resourceReq && <ResourceRequestDialog project={project} est={est} set={set} onOpenSettings={() => { setResourceReq(false); setPanel("settings"); }} onClose={() => setResourceReq(false)} />}
       {questions && <QuestionsDialog project={project} est={est} docs={docs} onClose={() => setQuestions(false)} />}
       {handover && <HandoverDialog project={project} est={est} set={set} onClose={() => setHandover(false)} />}

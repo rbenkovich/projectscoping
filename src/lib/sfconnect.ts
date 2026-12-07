@@ -178,10 +178,11 @@ export interface SfOpportunity {
   Name: string;
   StageName: string;
   CloseDate: string;
+  AccountId: string | null;
   Account: { Name: string } | null;
 }
 
-const OPP_FIELDS = "SELECT Id, Name, StageName, CloseDate, Account.Name FROM Opportunity";
+const OPP_FIELDS = "SELECT Id, Name, StageName, CloseDate, AccountId, Account.Name FROM Opportunity";
 const OPP_ID = /^006[A-Za-z0-9]{12}([A-Za-z0-9]{3})?$/;
 
 export async function searchOpportunities(s: SfSession, term: string): Promise<SfOpportunity[]> {
@@ -202,3 +203,12 @@ export async function existingRequests(s: SfSession, oppId: string): Promise<SfE
 }
 
 export const recordUrl = (s: SfSession, id: string) => `${s.instanceUrl.replace(/\.my\.salesforce\.com$/, ".lightning.force.com")}/${id}`;
+
+export interface SfExistingProject {
+  Id: string;
+  Name: string;
+}
+
+export async function existingProjects(s: SfSession, oppId: string): Promise<SfExistingProject[]> {
+  return sfQuery<SfExistingProject>(s, `SELECT Id, Name FROM pse__Proj__c WHERE pse__Opportunity__c = '${soql(oppId)}' LIMIT 20`);
+}
