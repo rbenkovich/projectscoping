@@ -4,6 +4,7 @@ import { DISCLAIMER, money, num } from "../lib/format";
 import type { Estimate, Project } from "../lib/model";
 import { partnerSummary } from "../lib/partner";
 import { FlagButtons } from "./flags";
+import { WhatIfChip, useWhatIfReport } from "./whatifnote";
 
 function Flash({ v, children }: { v: string | number; children: ReactNode }) {
   return (
@@ -71,6 +72,7 @@ export function SummaryView({ project, est: live, compact = false, dense = false
   const cur = est.currency;
   const open = !compact;
   const partner = blank ? null : partnerSummary(project, est);
+  const wi = useWhatIfReport(project, live);
   const delta = useDelta(est.totalCost);
   const hoursDelta = useDelta(est.totalHours);
   const pl = est.roles.find((r) => r.key === "pl")!;
@@ -88,6 +90,7 @@ export function SummaryView({ project, est: live, compact = false, dense = false
           <Flash v={Math.round(est.totalCost)}>{money(est.totalCost, cur)}</Flash>
           {delta !== 0 && <span className={`delta ${delta > 0 ? "up" : "down"}`}>{delta > 0 ? "+" : "-"}{money(Math.abs(delta), cur)}</span>}
         </div>
+        {wi && side && <WhatIfChip report={wi} cur={cur} onOpen={onResolve ? () => onResolve("whatif") : undefined} />}
         <div className="sum-stats">
           <div><span>Total hours</span><strong><Flash v={est.totalHours}>{num(est.totalHours)}</Flash></strong>{hoursDelta !== 0 && <em className={hoursDelta > 0 ? "up" : "down"}>{hoursDelta > 0 ? "+" : ""}{num(hoursDelta)}</em>}</div>
           <div><span>Duration</span><strong><Flash v={est.weeks}>{est.weeks} wks</Flash></strong></div>

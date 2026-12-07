@@ -5,6 +5,7 @@ import { LINES } from "../data/lines";
 import { addUpdateFields, esc, paraLike, paraText, rowsOf, setExpected, setRow, simpleTable, splitBody, textOf, withRows } from "./docxkit";
 import type { AppLine, Estimate, Project } from "./model";
 import { authSourceLine } from "./defaults";
+import { deferredNames } from "./whatif";
 import { names, plural } from "./narrative";
 import { buildTimeline, shortDate, weekDate } from "./timeline";
 
@@ -59,6 +60,8 @@ export function engagementAssumptions(p: Project, e: Estimate): string[] {
 
 export function outOfScope(p: Project, e: Estimate): string[] {
   const out: string[] = [];
+  const later = deferredNames(p);
+  if (later.length) out.push(`Deferred to a later phase and not included in this estimate: ${later.join(", ")}.`);
   if (Q(e, 48) <= 0) out.push("Access certifications, including campaign set-up and reviewer guidance, are not included.");
   if (Q(e, 39) <= 0) out.push("Password management and password reset are not included.");
   if (Q(e, 65) <= 0) out.push("Separation of duties policies and checks are not included.");

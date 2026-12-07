@@ -35,7 +35,9 @@ export function ParamsPanel({ project, est, set }: Props) {
   const contingencyPct = Math.round((project.contingency ?? DEFAULT_CONTINGENCY) * 100);
   const rateDefault = localBlended(P, !!project.migration);
   const mixedRates = !!P.rateLocation;
-  const rateValue = P.hourlyRate ?? (mixedRates ? null : rateDefault);
+  const cardRoles = P.hourlyRate === null ? est.roles : calculate({ ...project, params: { ...P, hourlyRate: null } }).roles;
+  const impRate = cardRoles.find((r) => r.key === "imp")?.rate || rateDefault;
+  const rateValue = P.hourlyRate ?? impRate;
 
   const tiles: Tile[] = [
     {
@@ -90,12 +92,11 @@ export function ParamsPanel({ project, est, set }: Props) {
     {
       id: "rate",
       label: "Hourly rate",
-      help: mixedRates ? `Using the ${P.rateLocation} rate card (rate varies by role). Enter a rate to override every role.` : `Blended rate for ${project.migration ? "migration" : "standard"} projects.`,
+      help: mixedRates ? `The implementer rate from the ${P.rateLocation} rate card, as chosen on the Start screen. Other roles use their own card rates; enter a rate here to apply one rate to every role.` : `Blended rate for ${project.migration ? "migration" : "standard"} projects, as set on the Start screen.`,
       value: rateValue,
-      def: mixedRates ? null : rateDefault,
-      placeholder: mixedRates ? "by role" : undefined,
+      def: impRate,
       suffix: `/hr`,
-      onChange: (v) => setP({ hourlyRate: v === null || (!mixedRates && v === rateDefault) ? null : v }),
+      onChange: (v) => setP({ hourlyRate: v === null || v === impRate ? null : v }),
       reset: () => setP({ hourlyRate: null }),
       changed: P.hourlyRate !== null,
     },
@@ -137,13 +138,6 @@ export function ParamsPanel({ project, est, set }: Props) {
         <div>
           <h2>Project parameters</h2>
           <p className="sub">Every value here is editable. Click a box and type to change it; the estimate updates straight away. Values marked Default can be overridden at any time.</p>
-        </div>
-        <div className="row">
-          <div className="seg pace" title="Fast: architect 15 + implementer 30 tech hrs/week each. Medium: 10 + 20.">
-            <button type="button" className={P.pace === "fast" ? "on" : ""} onClick={() => setP({ pace: "fast" })}>Fast</button>
-            <button type="button" className={P.pace === "medium" ? "on" : ""} onClick={() => setP({ pace: "medium" })}>Medium</button>
-          </div>
-          {P.pace === null && <span className="needs">Pick a pace</span>}
         </div>
       </header>
 

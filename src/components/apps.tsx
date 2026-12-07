@@ -163,6 +163,9 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
             )}
           </div>
         )}
+        {a.qty === 0 && (a.parkedQty ?? 0) > 0 && (
+          <div className="row-notes"><span className="deferred-tag" title="Moved out of the plan by the What-If simulator. Undo or reset it on the What-If tab.">Deferred to Phase 2 (was {a.parkedQty})</span></div>
+        )}
         {notes.length > 0 && !isOpen && (
           <div className="row-notes">{notes.map((f) => <span key={f.key} className="chip-on subtle" title={f.title}>{f.label}</span>)}</div>
         )}

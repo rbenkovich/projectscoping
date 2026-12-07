@@ -8,6 +8,7 @@ import { ReasonField, changedAssumptions, formatAdjust } from "./assumptions";
 import { PresentationStep } from "./presentation";
 import { SowStep } from "./sow";
 import { SummaryView } from "./summary";
+import { WhatIfReviewCard, useWhatIfReport } from "./whatifnote";
 
 export function Disclaimer() {
   return <p className="disclaimer">{DISCLAIMER}</p>;
@@ -33,8 +34,10 @@ export function ReviewStep({
   const customer = customerFromTitle(project.title).trim() || project.customerName.trim();
   const status = logoStatus(project, customer);
   const check = project.logoCheck;
+  const wi = useWhatIfReport(project, est);
   return (
     <>
+      {wi && <WhatIfReviewCard report={wi} cur={est.currency} onOpen={() => goto("whatif")} />}
       {project.logo && (status === "unconfirmed" || status === "stale") && check && (
         <Card title="Check the customer logo">
           <div className="logo-check">

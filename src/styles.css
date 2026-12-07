@@ -923,3 +923,7 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 @keyframes bar-grow { from { width: 0; } }
 @media (prefers-reduced-motion: reduce) { .bar-list .fill { animation: none; } }
 @media (max-width: 760px) { .bar-list li { grid-template-columns: 1fr 60px 38px; } .bar-list .track { grid-column: 1 / -1; grid-row: 2; } }
+
+.wi-chip { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; margin: 6px 0 8px; padding: 6px 10px; border: 1px solid #f1d9a6; border-radius: 9px; background: #fff7e6; color: #7a5200; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+.wi-chip:hover { background: #ffefcc; }
+.deferred-tag { margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: #fff0cf; color: #7a5200; font-size: 11px; font-weight: 600; white-space: nowrap; }

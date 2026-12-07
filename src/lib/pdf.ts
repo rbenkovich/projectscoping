@@ -10,6 +10,7 @@ import { costParagraph, fixedPriceLabel, includedItems, monthsText, plural } fro
 import { TRACK_LABEL, buildTimeline, releaseSummary, shortDate, weekDate, type Timeline, type Track } from "./timeline";
 import type { AppLine, Estimate, Project } from "./model";
 import { authSourceLine } from "./defaults";
+import { deferredNames } from "./whatif";
 
 const BLUE: [number, number, number] = [31, 79, 216];
 const INK: [number, number, number] = [26, 32, 44];
@@ -408,6 +409,8 @@ export function buildClientPdf(p: Project, e: Estimate): jsPDF {
   if (live(p).some((a) => a.write === "Ticketing")) items.push("A ticketing system (such as ServiceNow) will be the mechanism for provisioning to disconnected applications.");
   items.push(`${e.lines[88]?.e ?? 1} go-live release(s) are assumed.`);
   if (p.thirdTenant) items.push("A third tenant is included, with 80 hours to build and check the configuration in it.");
+  const later = deferredNames(p);
+  if (later.length) items.push(`Planned for a later phase and not included in this estimate: ${later.join(", ")}.`);
   items.push(...e.assumptions.filter((a) => a.id.startsWith("row-") && a.id !== "row-88").map((a) => a.text));
   if (p.extraAssumptions.trim()) items.push(...p.extraAssumptions.split("\n").filter((l) => l.trim()));
   d.bullets(items);

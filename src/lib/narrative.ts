@@ -1,6 +1,7 @@
 import { money, num } from "./format";
 import type { AppLine, Estimate, Project } from "./model";
 import { releaseSummary, type Timeline } from "./timeline";
+import { deferredItems } from "./whatif";
 
 const live = (p: Project) => p.apps.filter((a) => a.qty > 0);
 
@@ -113,6 +114,18 @@ export function buildNarrative(p: Project, e: Estimate, tl: Timeline): Narrative
   if (authoritative.length) systems.push(`Authoritative sources (where people data comes from): ${authoritative.map(withQty).join(", ")}`);
   if (others.length) systems.push(`Applications and systems: ${others.map(withQty).join(", ")}`);
   if (systems.length) sections.push({ title: "Systems in scope", bullets: systems });
+
+  const later = deferredItems(p);
+  if (later.apps.length + later.packages.length > 0) {
+    sections.push({
+      title: "Planned for a later phase",
+      paragraphs: ["These items are not part of the estimate above. They can be added in a later phase."],
+      bullets: [
+        ...(later.apps.length ? [`Applications and systems: ${later.apps.join(", ")}`] : []),
+        ...(later.packages.length ? [`Packages: ${later.packages.join(", ")}`] : []),
+      ],
+    });
+  }
 
   if (tl.weeks > 0) {
     const by = (id: string) => tl.items.find((i) => i.id === id);

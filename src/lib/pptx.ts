@@ -5,6 +5,7 @@ import { STANDARD_ASSUMPTIONS, money, num } from "./format";
 import { includedItems, monthsText, plural } from "./narrative";
 import type { Estimate, Project } from "./model";
 import { caps, groups } from "./pdf";
+import { deferredNames } from "./whatif";
 import { TRACK_LABEL, buildTimeline, shortDate, weekDate, type Timeline, type Track } from "./timeline";
 
 export interface DeckOptions {
@@ -241,6 +242,8 @@ function customerAssumptions(p: Project, e: Estimate): string[] {
   const releases = e.lines[88]?.e ?? 1;
   items.push(`${plural(releases, "go-live release")} ${releases === 1 ? "is" : "are"} assumed.`);
   if (p.thirdTenant) items.push("A third tenant is included, with 80 hours to build and check the configuration in it.");
+  const later = deferredNames(p);
+  if (later.length) items.push(`Planned for a later phase and not included in this estimate: ${later.join(", ")}.`);
   items.push(
     ...e.assumptions
       .filter((a) => a.id.startsWith("row-") && a.id !== "row-88")

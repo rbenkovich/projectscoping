@@ -1,4 +1,5 @@
 import { calculate } from "./engine";
+import { SKU_MAP } from "./pricebook";
 import type { AppLine, Estimate, Project, RoleKey, WhatIfBaseline } from "./model";
 
 export const effectiveRate = (e: Estimate) => (e.perDay > 0 ? e.perDay / 8 : 0);
@@ -202,4 +203,55 @@ export function resetWhatIf(p: Project): Project {
 
 export function hasWhatIfChanges(p: Project): boolean {
   return !!p.whatIfBaseline && whatIfChanged(p, p.whatIfBaseline);
+}
+
+/** Items the simulator moved out of the plan, by name. Works from the scope alone so every document can use it. */
+export function deferredItems(p: Project): { apps: string[]; packages: string[] } {
+  const apps = p.apps.flatMap((a, i) => (a.qty === 0 && (a.parkedQty ?? 0) > 0 ? [`${appLabel(a, i)}${(a.parkedQty ?? 1) > 1 ? ` (x${a.parkedQty})` : ""}`] : []));
+  const packages = Object.entries(p.parkedSkus ?? {}).flatMap(([sku, qty]) => ((p.skus?.[sku] ?? 0) === 0 && qty > 0 ? [SKU_MAP.get(sku)?.name ?? sku] : []));
+  return { apps, packages };
+}
+
+export const deferredNames = (p: Project) => {
+  const d = deferredItems(p);
+  return [...d.apps, ...d.packages];
+};
+
+export interface WhatIfReport {
+  originalPrice: number;
+  price: number;
+  originalHours: number;
+  hours: number;
+  originalWeeks: number;
+  weeks: number;
+  deferred: string[];
+  offshore: number;
+  offshoreRate: number | null;
+  onshoreRate: number | null;
+  rateCutPct: number;
+}
+
+/** What the simulator changed compared with the scope as it was before the first change, or null when nothing changed. */
+export function whatIfReport(p: Project, e: Estimate): WhatIfReport | null {
+  if (!hasWhatIfChanges(p)) return null;
+  const orig = calculate(resetWhatIf(p));
+  const rateOf = (est: Estimate, key: RoleKey) => est.roles.find((r) => r.key === key)?.rate ?? 0;
+  const keys = e.roles.map((r) => r.key).filter((k) => rateOf(orig, k) > 0);
+  const cut = keys.length ? Math.max(...keys.map((k) => 1 - rateOf(e, k) / rateOf(orig, k))) : 0;
+  const offshore = Math.max(0, Math.floor(p.params.offshoreImp ?? 0));
+  const imp = e.roles.find((r) => r.key === "imp");
+  const impo = e.roles.find((r) => r.key === "impo");
+  return {
+    originalPrice: orig.totalCost,
+    price: e.totalCost,
+    originalHours: orig.totalHours,
+    hours: e.totalHours,
+    originalWeeks: orig.weeks,
+    weeks: e.weeks,
+    deferred: deferredNames(p),
+    offshore,
+    offshoreRate: impo?.rate ?? null,
+    onshoreRate: imp?.rate ?? null,
+    rateCutPct: cut > 0.0005 ? Math.round(cut * 1000) / 10 : 0,
+  };
 }
