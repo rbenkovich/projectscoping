@@ -47,7 +47,9 @@ a { color: var(--blue); }
 .badge.ok { background: var(--green-soft); color: var(--green); }
 
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); }
-.card-head.no-title { justify-content: flex-end; }
+.card:has(> .card-head.no-title) { position: relative; }
+.card-head.no-title { position: absolute; top: 16px; right: 18px; margin: 0; z-index: 1; }
+.card:has(> .card-head.no-title) .narrative h1 { margin-top: 0; }
 .card-head { display: flex; justify-content: space-between; gap: 16px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
 .sub { margin: 4px 0 0; color: var(--muted); }
 
@@ -420,7 +422,7 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .tl-aside { display: flex; gap: 18px; align-items: flex-end; flex-wrap: wrap; }
 .tl-export { display: flex; flex-direction: column; gap: 4px; }
 .tl-export .row { margin-top: 0; }
-.narrative { max-width: 760px; font-size: 14.5px; line-height: 1.6; user-select: text; }
+.narrative { max-width: none; font-size: 14.5px; line-height: 1.6; user-select: text; }
 .narrative h1 { font-size: 24px; margin: 4px 0 2px; color: var(--blue); }
 .narrative .n-sub { margin: 0 0 18px; font-size: 16px; }
 .narrative h2 { font-size: 15px; margin: 22px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--line); color: var(--ink); }
