@@ -74,14 +74,16 @@ export function NumInput({
   );
 }
 
-export function Card({ title, subtitle, children, aside }: { title: string; subtitle?: string; children?: ReactNode; aside?: ReactNode }) {
+export function Card({ title, subtitle, children, aside }: { title?: string; subtitle?: string; children?: ReactNode; aside?: ReactNode }) {
   return (
     <section className="card">
-      <header className="card-head">
-        <div>
-          <h2>{title}</h2>
-          {subtitle && <p className="sub">{subtitle}</p>}
-        </div>
+      <header className={`card-head${title ? "" : " no-title"}`}>
+        {title && (
+          <div>
+            <h2>{title}</h2>
+            {subtitle && <p className="sub">{subtitle}</p>}
+          </div>
+        )}
         {aside}
       </header>
       {children}

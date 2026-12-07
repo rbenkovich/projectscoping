@@ -48,8 +48,6 @@ export function ScopeSummaryStep({ project, est }: { project: Project; est: Esti
 
   return (
     <Card
-      title="Scope Summary"
-      subtitle="A short summary in plain language for executives. Copy it into an email, a slide or a proposal."
       aside={
         <div className="row">
           <button className="btn small" disabled={!est.ready} onClick={() => void copyText()}>Copy as text</button>

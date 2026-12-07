@@ -21,7 +21,35 @@ function arc(cx: number, cy: number, r: number, r0: number, a0: number, a1: numb
   return `M${x0} ${y0} A${r} ${r} 0 ${large} 1 ${x1} ${y1} L${x2} ${y2} A${r0} ${r0} 0 ${large} 0 ${x3} ${y3} Z`;
 }
 
-function Donut({ title, subtitle, data, fmt, unit, total }: { title: string; subtitle: string; data: Slice[]; fmt: (n: number) => string; unit: string; total?: string }) {
+const colorOf = (label: string, i: number, palette?: Record<string, string>) => palette?.[label] ?? COLORS[i % COLORS.length];
+
+function Bars({ title, subtitle, data, fmt, unit }: { title: string; subtitle: string; data: Slice[]; fmt: (n: number) => string; unit: string }) {
+  const rows = data.filter((d) => d.value > 0).sort((a, b) => b.value - a.value);
+  const sum = rows.reduce((s, d) => s + d.value, 0);
+  const max = rows[0]?.value ?? 0;
+  return (
+    <section className="chart-card wide">
+      <h3>{title}</h3>
+      <p className="hint">{subtitle}</p>
+      {sum === 0 ? (
+        <div className="empty small">Nothing to show yet.</div>
+      ) : (
+        <ul className="bar-list" role="img" aria-label={`${title}: ${rows.map((r) => `${r.label} ${fmt(r.value)} ${unit}`).join(", ")}`}>
+          {rows.map((d, i) => (
+            <li key={d.label} title={`${d.label}: ${fmt(d.value)} ${unit} (${Math.round((d.value / sum) * 100)}%)`}>
+              <span className="lbl">{d.label}</span>
+              <span className="track"><span className="fill" style={{ width: `${Math.max(2, (d.value / max) * 100)}%`, background: COLORS[i % COLORS.length] }} /></span>
+              <span className="val">{fmt(d.value)}</span>
+              <span className="pct">{Math.round((d.value / sum) * 100)}%</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function Donut({ title, subtitle, data, fmt, unit, total, palette }: { title: string; subtitle: string; data: Slice[]; fmt: (n: number) => string; unit: string; total?: string; palette?: Record<string, string> }) {
   const slices = data.filter((d) => d.value > 0);
   const sum = slices.reduce((s, d) => s + d.value, 0);
   const [hot, setHot] = useState<number | null>(null);
@@ -47,13 +75,13 @@ function Donut({ title, subtitle, data, fmt, unit, total }: { title: string; sub
             {paths.map(({ d, i, path, full }) =>
               full ? (
                 <g key={d.label}>
-                  <circle cx="90" cy="90" r={(R + r0) / 2} fill="none" stroke={COLORS[i % COLORS.length]} strokeWidth={R - r0} />
+                  <circle cx="90" cy="90" r={(R + r0) / 2} fill="none" stroke={colorOf(d.label, i, palette)} strokeWidth={R - r0} />
                 </g>
               ) : (
                 <path
                   key={d.label}
                   d={path}
-                  fill={COLORS[i % COLORS.length]}
+                  fill={colorOf(d.label, i, palette)}
                   stroke="#fff"
                   strokeWidth="1.5"
                   opacity={hot === null || hot === i ? 1 : 0.35}
@@ -70,7 +98,7 @@ function Donut({ title, subtitle, data, fmt, unit, total }: { title: string; sub
           <ul className="chart-legend">
             {slices.map((d, i) => (
               <li key={d.label} onMouseEnter={() => setHot(i)} onMouseLeave={() => setHot(null)} className={hot === i ? "hot" : ""}>
-                <i style={{ background: COLORS[i % COLORS.length] }} />
+                <i style={{ background: colorOf(d.label, i, palette) }} />
                 <span className="lbl">{d.label}</span>
                 <span className="val">{fmt(d.value)}</span>
                 <span className="pct">{Math.round((d.value / sum) * 100)}%</span>
@@ -100,26 +128,30 @@ export function BreakdownCharts({ project, est }: { project: Project; est: Estim
   if (blank || !est.totalHours) {
     return <div className="empty">Charts appear once there is something in scope. Add at least one application on the Applications tab.</div>;
   }
+  const palette: Record<string, string> = {};
+  [...charts.roles, ...charts.roleHours].forEach((r) => {
+    if (!(r.label in palette)) palette[r.label] = COLORS[Object.keys(palette).length % COLORS.length];
+  });
   return (
     <div className="chart-grid">
-      <Donut title="Cost by role" subtitle="How the total fees are shared between the people on the project and any price book packages." data={charts.roles} fmt={(n) => money(n, cur)} unit={cur} total={money(est.totalCost, cur)} />
-      <Donut title="Hours by role" subtitle="The same split in hours of effort rather than money." data={charts.roleHours} fmt={num} unit="hours" total={num(est.totalHours)} />
-      <Donut title="Effort by kind of work" subtitle="Where the hours go: connecting systems, configuring, testing, deploying and management." data={charts.work} fmt={num} unit="hours" />
-      <Donut title="Hours by feature" subtitle="Technical configuration effort by what is being delivered." data={charts.features} fmt={num} unit="hours" />
-      <Donut title="Systems by complexity" subtitle="How many connected systems fall into each level of connection effort." data={charts.sources} fmt={(n) => String(n)} unit="systems" />
+      <Donut title="Cost by role" subtitle="How the total fees are shared between the people on the project and any price book packages." data={charts.roles} fmt={(n) => money(n, cur)} unit={cur} total={money(est.totalCost, cur)} palette={palette} />
+      <Donut title="Hours by role" subtitle="The same split in hours of effort rather than money." data={charts.roleHours} fmt={num} unit="hours" total={num(est.totalHours)} palette={palette} />
+      <Bars title="Effort by kind of work" subtitle="Where the hours go: connecting systems, configuring, testing, deploying and management." data={charts.work} fmt={num} unit="hours" />
+      <Bars title="Hours by feature" subtitle="Technical configuration effort by what is being delivered." data={charts.features} fmt={num} unit="hours" />
+      <Bars title="Systems by complexity" subtitle="How many connected systems fall into each level of connection effort." data={charts.sources} fmt={(n) => String(n)} unit="systems" />
     </div>
   );
 }
 
 export function DetailStep({ project, est }: { project: Project; est: Estimate }) {
-  const [view, setView] = useState<"tables" | "charts">("tables");
+  const [view, setView] = useState<"tables" | "charts">("charts");
   return (
     <Card
       title="Detailed Breakdown"
       aside={
         <div className="seg" role="group" aria-label="View">
-          <button className={view === "tables" ? "on" : ""} onClick={() => setView("tables")}>Tables</button>
           <button className={view === "charts" ? "on" : ""} onClick={() => setView("charts")}>Charts</button>
+          <button className={view === "tables" ? "on" : ""} onClick={() => setView("tables")}>Tables</button>
         </div>
       }
     >
