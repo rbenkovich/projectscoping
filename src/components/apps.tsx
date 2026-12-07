@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useConnectors } from "../lib/connectorstore";
 import { newApp } from "../lib/defaults";
-import { MAX_APP_LINES, PROFILE_HOURS, PROFILE_LIFECYCLE_EVENTS, appComplexity } from "../lib/engine";
+import { MAX_APP_LINES, PROFILE_HOURS, PROFILE_LIFECYCLE_EVENTS, PROFILE_MAPPING_SETS, appComplexity } from "../lib/engine";
 import { WRITE_TYPES, type AppLine, type Project } from "../lib/model";
 import { AUTH_SOURCE_GROUPS, AUTH_SOURCE_OTHER, isKnownAuthSource } from "../data/authsources";
 import { AUTH_CONFIG_HOURS } from "../lib/engine";
@@ -158,7 +158,7 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
             {(a.profiles ?? 1) > 1 && (
               <span className="profile-count">
                 <NumInput value={a.profiles ?? 2} onChange={(v) => update(a.id, { profiles: Math.max(2, Math.round(v ?? 2)) })} width={56} />
-                <span className="hint">identity profiles. Each extra one adds {PROFILE_HOURS} setup hours and, with lifecycle management, {PROFILE_LIFECYCLE_EVENTS} lifecycle events.</span>
+                <span className="hint">identity profiles. Each extra one adds {PROFILE_HOURS} setup hours and, with lifecycle management, {PROFILE_LIFECYCLE_EVENTS} lifecycle events and {PROFILE_MAPPING_SETS} identity attribute mapping set, shown under Refine Assumptions.</span>
               </span>
             )}
           </div>

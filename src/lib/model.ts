@@ -224,6 +224,8 @@ export interface AdjustItem {
   unit?: string;
   /** The recommended value, so a change from it can be flagged and explained. */
   base?: number | null;
+  /** Part of the value that comes from elsewhere (for example extra identity profiles) and is not editable here. */
+  offset?: number;
   changed?: boolean;
 }
 

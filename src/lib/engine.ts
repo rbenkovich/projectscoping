@@ -32,6 +32,8 @@ export const PROFILE_ROW = 99;
 export const PROFILE_HOURS = 8;
 /** Simple joiner and leaver, per the worksheet guidance for line 53. */
 export const PROFILE_LIFECYCLE_EVENTS = 2;
+/** Worksheet guidance for line 54: personas or multiple authoritative sources add 1 each. */
+export const PROFILE_MAPPING_SETS = 1;
 
 export { CONNECTOR_MAP };
 export const FFP_UPLIFT = 30;
@@ -133,7 +135,9 @@ export function calculate(project: Project): Estimate {
   auto[48] = rows.some((r) => A(r).certs) ? 1 : 0;
   auto[52] = rows.some((r) => A(r).lcm) ? 1 : 0;
   const extraProfiles = rows.reduce((s, r) => s + (A(r).auth ? r.qty * Math.max(0, Math.floor(A(r).profiles ?? 1) - 1) : 0), 0);
-  const profileEvents = auto[52] > 0 ? extraProfiles * PROFILE_LIFECYCLE_EVENTS : 0;
+  const lcmOn = (project.overrides[52] ?? auto[52]) > 0;
+  const profileEvents = lcmOn ? extraProfiles * PROFILE_LIFECYCLE_EVENTS : 0;
+  const profileMaps = lcmOn ? extraProfiles * PROFILE_MAPPING_SETS : 0;
   const lcmTier = (n: number) => sumQty((r) => A(r).lcm && r.l === n) + sumQty((r) => !A(r).lcm && A(r).ar && r.l === n);
   auto[55] = lcmTier(1);
   auto[56] = lcmTier(2);
@@ -164,7 +168,7 @@ export function calculate(project: Project): Estimate {
         e = project.overrides[def.row];
         overridden = true;
       }
-    } else e = (project.inputs[def.row] ?? assumedQty(def.row)) + (def.row === 53 ? profileEvents : 0);
+    } else e = (project.inputs[def.row] ?? assumedQty(def.row)) + (def.row === 53 ? profileEvents : 0) + (def.row === 54 ? profileMaps : 0);
     const baseH = migration ? def.g : def.f;
     const edited = project.hourOverrides?.[def.row];
     const h = edited !== undefined ? edited : baseH;
@@ -419,14 +423,20 @@ function review(
     const explicit = p.inputs[row] !== undefined && p.inputs[row] !== null;
     if (p.assumeDefaults && a) {
       if (!p.apps.some((x) => x.qty > 0)) return;
-      const value = explicit ? (p.inputs[row] as number) : a.qty;
-      const changed = explicit && value !== a.qty;
-      if (value > 0) assumptions.push({ id: `row-${row}`, text: changed ? `${a.label}: ${value}.` : `${a.label}: ${value} (${a.basis}).` });
+      const extraProfiles = lines[PROFILE_ROW]?.e ?? 0;
+      const offset = row === 53 ? extraProfiles * PROFILE_LIFECYCLE_EVENTS : row === 54 ? extraProfiles * PROFILE_MAPPING_SETS : 0;
+      const own = explicit ? (p.inputs[row] as number) : a.qty;
+      const value = own + offset;
+      const recommended = a.qty + offset;
+      const changed = explicit && own !== a.qty;
+      const why = offset > 0 ? `${a.basis}, plus ${offset} for ${extraProfiles} extra identity profile${extraProfiles === 1 ? "" : "s"}` : a.basis;
+      if (value > 0) assumptions.push({ id: `row-${row}`, text: changed ? `${a.label}: ${value}${offset > 0 ? ` (includes ${offset} for ${extraProfiles} extra identity profile${extraProfiles === 1 ? "" : "s"})` : ""}.` : `${a.label}: ${value} (${why}).` });
       adjustable.push({
         id: `row-${row}`,
-        text: value > 0 ? `${a.label}: ${value} (${changed ? (a.qty > 0 ? `adjusted from ${a.qty}, the recommended value` : "entered in the Questionnaire") : a.basis}).` : `${a.label}: none (${changed ? "removed" : a.basis}).`,
+        text: value > 0 ? `${a.label}: ${value} (${changed ? (a.qty > 0 ? `adjusted from ${recommended}, the recommended value${offset > 0 ? ` including ${offset} for extra identity profiles` : ""}` : "entered in the Questionnaire") : why}).` : `${a.label}: none (${changed ? "removed" : a.basis}).`,
         value,
-        min: 0,
+        offset,
+        min: offset,
         step: 1,
       });
       return;
@@ -509,7 +519,7 @@ function review(
   for (const a of adjustable) {
     if (a.id.startsWith("row-")) {
       const rec = ASSUMED_LINES[Number(a.id.slice(4))]?.qty;
-      if (rec !== undefined) a.base = rec;
+      if (rec !== undefined) a.base = rec + (a.offset ?? 0);
     } else if (a.id in baseline) a.base = baseline[a.id];
     a.changed = a.value !== null && a.base !== undefined && a.base !== null && a.value !== a.base;
   }
@@ -531,7 +541,7 @@ function review(
     const lcmOn = (lines[52]?.e ?? 0) > 0;
     assumptions.push({
       id: "profiles",
-      text: `${prof.e} additional identity profile${prof.e === 1 ? "" : "s"} on the authoritative sources (for example staff and contractors), ${prof.h} hrs each (${prof.i} hrs)${lcmOn ? `, plus ${PROFILE_LIFECYCLE_EVENTS} lifecycle events each on line 53` : ""}. These are not separate lines in the worksheet.`,
+      text: `${prof.e} additional identity profile${prof.e === 1 ? "" : "s"} on the authoritative sources (for example staff and contractors), ${prof.h} hrs each (${prof.i} hrs)${lcmOn ? `, plus ${PROFILE_LIFECYCLE_EVENTS} lifecycle events and ${PROFILE_MAPPING_SETS} identity attribute mapping set each (lines 53 and 54)` : ""}. These are not separate lines in the worksheet.`,
     });
   }
   if (p.thirdTenant)

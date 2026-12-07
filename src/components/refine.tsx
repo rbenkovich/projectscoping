@@ -106,7 +106,7 @@ export function RefineStep({ project, est, set }: { project: Project; est: Estim
       >
         <ul className="assumed adjustable">
           {est.adjustable.map((a) => (
-            <AssumptionRow key={a.id} item={a} project={project} set={set} onChange={(v) => set((p) => applyAdjust(p, a.id, v))} />
+            <AssumptionRow key={a.id} item={a} project={project} set={set} onChange={(v) => set((p) => applyAdjust(p, a.id, v - (a.offset ?? 0)))} />
           ))}
           {est.assumptions
             .filter((a) => a.id !== "team" && a.id !== "third-tenant" && !est.adjustable.some((x) => x.id === a.id))

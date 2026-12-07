@@ -135,6 +135,37 @@ describe("authoritative source with more than one identity profile", () => {
     expect(two.totalCost).toBeGreaterThan(base.totalCost);
   });
 
+  it("each extra profile adds an identity attribute mapping set", () => {
+    const base = make(undefined, true);
+    expect(make(2, true).lines[54].e).toBe(base.lines[54].e + 1);
+    expect(make(3, true).lines[54].e).toBe(base.lines[54].e + 2);
+    expect(make(3, false).lines[54].e).toBe(base.lines[54].e === 0 ? 0 : make(undefined, false).lines[54].e);
+  });
+
+  it("the assumptions show the lifecycle events and mapping sets including the extra profiles", () => {
+    const e = make(2, true);
+    const row = (id: string) => e.assumptions.find((a) => a.id === id)!.text;
+    expect(row("row-53")).toMatch(/Lifecycle events: 4 .*plus 2 for 1 extra identity profile/);
+    expect(row("row-54")).toMatch(/Identity attribute mapping sets: 2 .*plus 1 for 1 extra identity profile/);
+    const adj = (id: string) => e.adjustable.find((a) => a.id === id)!;
+    expect([adj("row-53").value, adj("row-53").offset, adj("row-53").min, adj("row-53").base]).toEqual([4, 2, 2, 4]);
+    expect([adj("row-54").value, adj("row-54").offset, adj("row-54").base]).toEqual([2, 1, 2]);
+    expect(adj("row-53").changed).toBe(false);
+  });
+
+  it("an edited value in the assumptions still keeps the profile additions on top", () => {
+    const p = newProject();
+    p.assumeDefaults = true;
+    p.region = "AU";
+    p.migration = false;
+    p.apps = [newApp({ name: "HR", type: "Workday", auth: true, profiles: 2 }), newApp({ name: "Directory", type: "Microsoft Entra ID", write: "Auto", lcm: true })];
+    p.inputs[53] = 5;
+    const e = calculate(p);
+    expect(e.lines[53].e).toBe(7);
+    const adj = e.adjustable.find((a) => a.id === "row-53")!;
+    expect([adj.value, adj.changed]).toEqual([7, true]);
+  });
+
   it("adds only the profile hours when lifecycle management is not selected", () => {
     const base = make(undefined, false);
     const two = make(2, false);

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { LINES, type LineDef } from "../data/lines";
 import { ASSUMED_LINES } from "../lib/defaults";
-import { PROFILE_LIFECYCLE_EVENTS, PROFILE_ROW } from "../lib/engine";
+import { PROFILE_LIFECYCLE_EVENTS, PROFILE_MAPPING_SETS, PROFILE_ROW } from "../lib/engine";
 import type { Estimate, Project } from "../lib/model";
 import { Card, NumInput } from "./controls";
 
@@ -76,7 +76,7 @@ export function ScopeStep({ project, est, set }: Props) {
                   Identity profiles beyond the first on each authoritative source
                   <span className="tag auto">From Applications</span>
                 </div>
-                <p className="hint">Set on each authoritative source on the Applications tab. Not a separate line in the worksheet. When lifecycle management is in scope, each extra profile also adds lifecycle events to line 53.</p>
+                <p className="hint">Set on each authoritative source on the Applications tab. Not a separate line in the worksheet. When lifecycle management is in scope, each extra profile also adds lifecycle events to line 53 and an identity attribute mapping set to line 54.</p>
               </div>
               <div className="line-ctl">
                 <strong className="hrs">{est.lines[PROFILE_ROW].e} x {est.lines[PROFILE_ROW].h} hrs = {est.lines[PROFILE_ROW].i} hrs</strong>
@@ -178,6 +178,9 @@ function LineRow({ def, project, est, set, required }: { def: LineDef; project: 
           {assumed && <span className="tag auto">Assumed</span>}
           {def.row === 53 && est.lines[PROFILE_ROW] && (est.lines[52]?.e ?? 0) > 0 && (
             <span className="tag auto" title="Each extra identity profile on an authoritative source adds lifecycle events">+{est.lines[PROFILE_ROW].e * PROFILE_LIFECYCLE_EVENTS} from identity profiles</span>
+          )}
+          {def.row === 54 && est.lines[PROFILE_ROW] && (est.lines[52]?.e ?? 0) > 0 && (
+            <span className="tag auto" title="Each extra identity profile on an authoritative source adds an identity attribute mapping set (worksheet: personas or multiple authoritative sources add 1)">+{est.lines[PROFILE_ROW].e * PROFILE_MAPPING_SETS} from identity profiles</span>
           )}
           {required && value === null && <span className="tag req">Required</span>}
         </div>
