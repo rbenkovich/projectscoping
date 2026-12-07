@@ -3,8 +3,12 @@ import { newProject } from "./defaults";
 import {
   autoApplicable,
   countryOfDomain,
+  extractLogoCandidates,
+  extractManifestUrl,
+  manifestIcons,
   extractSiteIdentity,
   findLogoMatches,
+  isBlockedPage,
   logoKey,
   logoStatus,
   nameRelation,
@@ -12,10 +16,12 @@ import {
   toCheck,
   verifyDomain,
   type Deps,
+  type SearchHit,
   type EvidenceInput,
 } from "./logoverify";
 
-const base: EvidenceInput = { customer: "Apex Group", region: "AU", domain: "apexgroup.com.au", site: null, wikidata: null, directory: null, known: null };
+const base: EvidenceInput = { customer: "Apex Group", region: "AU", domain: "apexgroup.com.au", site: null, search: null, directory: null, known: null };
+const hit = (over: Partial<SearchHit> = {}): SearchHit => ({ host: "apexgroup.com.au", title: "Apex Group", snippet: "Financial services.", rank: 1, votes: 3, exact: true, ...over });
 
 describe("name matching", () => {
   it("keeps group and holdings so look-alike businesses do not match", () => {
@@ -37,19 +43,24 @@ describe("name matching", () => {
 });
 
 describe("verifyDomain", () => {
-  it("is verified with a site match and an independent source", () => {
-    const v = verifyDomain({
-      ...base,
-      site: { names: ["Apex Group"], country: "AU" },
-      wikidata: { label: "Apex Group", description: "Australian financial services company", website: "https://www.apexgroup.com.au/" },
-    });
+  it("is verified with an exact site match and an independent source", () => {
+    const v = verifyDomain({ ...base, site: { names: ["Apex Group"], country: "AU" }, search: hit() });
     expect(v.confidence).toBe("verified");
-    expect(v.evidence.filter((e) => e.ok).map((e) => e.key)).toEqual(["site", "wikidata"]);
-    expect(v.description).toContain("Australian");
+    expect(v.evidence.filter((e) => e.ok).map((e) => e.key)).toEqual(["site", "search", "country"]);
+    expect(v.description).toContain("Financial");
+  });
+
+  it("ignores a place or domain added to the site's name", () => {
+    expect(verifyDomain({ ...base, site: { names: ["Apex Group AU"], country: "AU" }, search: hit() }).confidence).toBe("verified");
+    expect(verifyDomain({ ...base, site: { names: ["Apex Group.com"], country: "AU" }, search: hit() }).confidence).toBe("verified");
   });
 
   it("is only likely when the site matches and nothing independent agrees", () => {
-    const v = verifyDomain({ ...base, site: { names: ["Apex Group"], country: "AU" } });
+    expect(verifyDomain({ ...base, site: { names: ["Apex Group"], country: "AU" } }).confidence).toBe("likely");
+  });
+
+  it("does not let a longer, different business name through as verified", () => {
+    const v = verifyDomain({ ...base, customer: "Qantas", domain: "qfom.com.au", site: { names: ["Qantas Founders Museum"], country: "AU" }, search: hit({ host: "qfom.com.au", exact: false }) });
     expect(v.confidence).toBe("likely");
   });
 
@@ -63,33 +74,20 @@ describe("verifyDomain", () => {
     expect(verifyDomain(base).confidence).toBe("unverified");
   });
 
-  it("caps a country clash at likely", () => {
-    const v = verifyDomain({
-      ...base,
-      region: "US",
-      site: { names: ["Apex Group"], country: "AU" },
-      wikidata: { label: "Apex Group", description: "", website: "apexgroup.com.au" },
-    });
-    expect(v.confidence).toBe("likely");
+  it("rejects a website from another country", () => {
+    const v = verifyDomain({ ...base, region: "US", site: { names: ["Apex Group"], country: "AU" }, search: hit() });
+    expect(v.confidence).toBe("unverified");
     expect(v.evidence.find((e) => e.key === "country")!.text).toMatch(/Australia.*United States/);
   });
 
-  it("treats a different Wikidata website as a conflict", () => {
-    const v = verifyDomain({
-      ...base,
-      site: { names: ["Apex Group"], country: "AU" },
-      wikidata: { label: "Apex Group", description: "", website: "https://apex.example.org" },
-    });
-    expect(v.confidence).not.toBe("verified");
+  it("can be likely when a search ranks the site and the site cannot be read", () => {
+    const v = verifyDomain({ ...base, site: null, search: hit() });
+    expect(v.confidence).toBe("likely");
   });
 
-  it("can be likely from two independent sources when the site cannot be read", () => {
-    const v = verifyDomain({
-      ...base,
-      wikidata: { label: "Apex Group", description: "", website: "apexgroup.com.au" },
-      directory: { name: "Apex Group", domain: "apexgroup.com.au" },
-    });
-    expect(v.confidence).toBe("likely");
+  it("does not count a directory entry for a different name as evidence", () => {
+    const v = verifyDomain({ ...base, site: { names: ["Apex Group"], country: "AU" }, directory: { name: "Apex Group Holdings", domain: "apexgroup.com.au" } });
+    expect(v.evidence.some((e) => e.key === "directory")).toBe(false);
   });
 
   it("uses the head office lookup as evidence", () => {
@@ -115,23 +113,22 @@ describe("findLogoMatches", () => {
       { name: "Apex Group", domain: "apexgroup.com.au" },
       { name: "Apex Plumbing Supplies", domain: "apexplumbing.com" },
     ],
-    wikidata: async () => [{ label: "Apex Group", description: "financial services", website: "https://apexgroup.com.au" }],
+    search: async () => [hit()],
     site: async (d) => (d === "apexgroup.com.au" ? { names: ["Apex Group"], country: "AU" } : { names: ["Apex Plumbing Supplies"], country: "US" }),
     logo: async (d) => `data:image/png;base64,${d}`,
     ...over,
   });
 
-  it("ranks the verified website first and still lists the look-alike", async () => {
+  it("ranks the verified website first and drops look-alikes the site contradicts", async () => {
     const m = await findLogoMatches("Apex Group", "AU", null, deps());
     expect(m[0].domain).toBe("apexgroup.com.au");
     expect(m[0].confidence).toBe("verified");
     expect(autoApplicable(m[0])).toBe(true);
-    const lookalike = m.find((x) => x.domain === "apexplumbing.com");
-    expect(lookalike?.confidence).toBe("unverified");
+    expect(m.some((x) => x.domain === "apexplumbing.com")).toBe(false);
   });
 
   it("does not auto-apply when nothing can be confirmed", async () => {
-    const m = await findLogoMatches("Apex Group", "AU", null, deps({ wikidata: async () => [], directory: async () => [], site: async () => null }));
+    const m = await findLogoMatches("Apex Group", "AU", null, deps({ search: async () => [], directory: async () => [], site: async () => null }));
     expect(m.length).toBeGreaterThan(0);
     expect(autoApplicable(m[0])).toBe(false);
   });
@@ -160,5 +157,111 @@ describe("logoStatus", () => {
     expect(logoStatus({ ...p, logoCheck: auto }, "Apex Plumbing Supplies")).toBe("stale");
     expect(logoStatus({ ...p, region: "US", logoCheck: auto }, "Apex Group")).toBe("stale");
     expect(logoKey("Apex Group ", "AU")).toBe(logoKey("apex group", "AU"));
+  });
+});
+
+describe("country rules", () => {
+  const input = (over: Partial<EvidenceInput>): EvidenceInput => ({ customer: "Westpac", region: "NZ", domain: "westpac.co.nz", site: { names: ["Westpac"], country: "NZ" }, search: hit({ host: "westpac.co.nz", title: "Westpac" }), directory: null, known: null, ...over });
+
+  it("verifies the website in the selected country", () => {
+    expect(verifyDomain(input({})).confidence).toBe("verified");
+  });
+
+  it("rejects the same business name in another country", () => {
+    const v = verifyDomain(input({ domain: "westpac.com.au", site: { names: ["Westpac"], country: "AU" }, search: hit({ host: "westpac.com.au" }) }));
+    expect(v.confidence).toBe("unverified");
+    expect(v.inCountry).toBe(false);
+    expect(v.evidence.find((e) => e.key === "country")!.text).toMatch(/Not in New Zealand/);
+  });
+
+  it("keeps a global website that publishes a version for the selected country", () => {
+    const v = verifyDomain(input({ domain: "westpac.com", site: { names: ["Westpac"], country: "US", regions: ["NZ", "AU"] }, search: hit({ host: "westpac.com" }) }));
+    expect(v.inCountry).toBe(true);
+    expect(v.confidence).toBe("verified");
+  });
+
+  it("does not make a country-less website verified just because a search lists it first", () => {
+    const v = verifyDomain(input({ domain: "westpac.com", site: { names: ["Westpac"], country: "US" }, search: hit({ host: "westpac.com", rank: 1 }) }));
+    expect(v.confidence).toBe("likely");
+    expect(v.evidence.find((e) => e.key === "country")!.text).toMatch(/first web search result/);
+  });
+
+  it("does not auto-apply a website with nothing tying it to the country", () => {
+    const v = verifyDomain(input({ domain: "westpac.com", site: { names: ["Westpac"], country: "US" }, search: null, directory: { name: "Westpac", domain: "westpac.com" } }));
+    expect(v.confidence).toBe("unverified");
+  });
+
+  it("reads the country from the site's structured address", () => {
+    const html = `<script type="application/ld+json">{"@type":"Organization","name":"Westpac","address":{"@type":"PostalAddress","addressCountry":"NZ"}}</script>`;
+    expect(extractSiteIdentity(html, "westpac.com").addressCountries).toEqual(["NZ"]);
+    expect(extractSiteIdentity(`<link rel="alternate" hreflang="en-NZ" href="/nz/">`, "x.com").regions).toEqual(["NZ"]);
+  });
+
+  it("accepts a bot-protected site when its own country domain carries the business name and a directory lists it", () => {
+    const v = verifyDomain(input({ site: null, search: null, listed: true }));
+    expect(v.confidence).toBe("likely");
+    expect(v.evidence.some((e) => e.key === "domain")).toBe(true);
+  });
+
+  it("searches with the country and puts the website in that country first", async () => {
+    const seen: string[] = [];
+    const m = await findLogoMatches("Westpac", "NZ", null, {
+      directory: async () => [{ name: "Westpac", domain: "westpac.com.au" }],
+      search: async (_n, region) => {
+        seen.push(String(region));
+        return [hit({ host: "westpac.com.au", rank: 1 }), hit({ host: "westpac.co.nz", rank: 2 })];
+      },
+      site: async (d) => ({ names: ["Westpac"], country: d.endsWith(".au") ? "AU" : "NZ" }),
+      logo: async (d) => `data:${d}`,
+    });
+    expect(seen).toEqual(["NZ"]);
+    expect(m[0].domain).toBe("westpac.co.nz");
+    expect(m[0].confidence).toBe("verified");
+    expect(m.find((x) => x.domain === "westpac.com.au")?.confidence).toBe("unverified");
+  });
+
+  it("passes the site's own logo images to the logo loader", async () => {
+    let hints: string[] = [];
+    await findLogoMatches("Westpac", "NZ", null, {
+      directory: async () => [],
+      search: async () => [hit({ host: "westpac.co.nz" })],
+      site: async () => ({ names: ["Westpac"], country: "NZ", logos: ["https://westpac.co.nz/logo.svg"] }),
+      logo: async (d, h) => {
+        if (d === "westpac.co.nz") hints = h ?? [];
+        return "data:x";
+      },
+    });
+    expect(hints).toEqual(["https://westpac.co.nz/logo.svg"]);
+  });
+});
+
+describe("logo images on a website", () => {
+  const html = `<html><head>
+    <script type="application/ld+json">{"@type":"Organization","name":"Acme","logo":"/img/acme-logo.svg"}</script>
+    <link rel="icon" sizes="32x32" href="/f32.png"><link rel="apple-touch-icon" sizes="180x180" href="/touch.png">
+    <meta property="og:image" content="/hero.jpg"></head><body>
+    <img class="partner-logo" src="/partners/other.png" alt="Partner logo">
+    <img class="site-logo" src="/img/header-logo.png" alt="Acme">
+    <img src="/img/footer-logo-white.png" alt="Acme logo"></body></html>`;
+
+  it("orders structured data first, then page logos, then icons, and skips partners and reversed logos", () => {
+    const c = extractLogoCandidates(html, "acme.com");
+    expect(c[0]).toBe("https://acme.com/img/acme-logo.svg");
+    expect(c).toContain("https://acme.com/img/header-logo.png");
+    expect(c.indexOf("https://acme.com/touch.png")).toBeGreaterThan(c.indexOf("https://acme.com/img/header-logo.png"));
+    expect(c.some((u) => u.includes("partner") || u.includes("white") || u.includes("hero"))).toBe(false);
+  });
+
+  it("recognises bot checks and error pages", () => {
+    expect(isBlockedPage("<html><title>Just a moment...</title></html>")).toBe(true);
+    expect(isBlockedPage("<html><title>Bunnings Warehouse</title></html>")).toBe(false);
+  });
+});
+
+describe("web app manifest icons", () => {
+  it("finds the manifest and keeps only its large icons, biggest first", () => {
+    expect(extractManifestUrl(`<link rel="manifest" href="/site.webmanifest?v=2">`, "acme.com")).toBe("https://acme.com/site.webmanifest?v=2");
+    const text = `Title: x\n\nMarkdown Content:\n{"icons":[{"src":"/a-192.png","sizes":"192x192"},{"src":"/a-512.png","sizes":"512x512"},{"src":"/a-48.png","sizes":"48x48"}]}`;
+    expect(manifestIcons(text, "https://acme.com/site.webmanifest")).toEqual(["https://acme.com/a-512.png", "https://acme.com/a-192.png"]);
   });
 });

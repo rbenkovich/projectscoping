@@ -31,23 +31,108 @@ function decodes(src: string): Promise<boolean> {
   });
 }
 
-export async function fetchLogo(domainInput: string): Promise<string | null> {
-  const domain = cleanDomain(domainInput);
-  if (!domain || !domain.includes(".")) return null;
+export const LOGO_MAX = 600;
+const MIN_GOOD = 200;
+
+const isVector = (url: string) => /\.svg(\?|#|$)/i.test(url) || /Special:FilePath\/[^?]*\.svg/i.test(url);
+
+const proxyUrl = (target: string, vector: boolean) =>
+  `https://images.weserv.nl/?url=${encodeURIComponent(target)}&output=png&w=${LOGO_MAX}&h=${LOGO_MAX}&fit=inside${vector ? "" : "&we"}`;
+
+/**
+ * Loads an image through CORS-friendly proxies that also rasterise SVG, so any website's logo can be read in the browser.
+ * Sites that refuse the first proxy are tried again through DuckDuckGo's image cache, which they usually allow.
+ */
+async function loadRemote(url: string, ms = 9000): Promise<{ url: string; w: number; h: number } | null> {
+  const vector = isVector(url);
+  const direct = await loadBlob(proxyUrl(url.replace(/^https?:\/\//, ""), vector), ms);
+  if (direct || vector) return direct;
+  return loadBlob(proxyUrl(`https://external-content.duckduckgo.com/iu/?u=${encodeURIComponent(url)}&f=1`, false), ms);
+}
+
+async function loadBlob(src: string, ms: number, fallbackHeader = false): Promise<{ url: string; w: number; h: number } | null> {
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 8000);
+  const timer = setTimeout(() => ctl.abort(), ms);
   try {
-    const res = await fetch(`https://icon.horse/icon/${encodeURIComponent(domain)}`, { signal: ctl.signal });
-    if (!res.ok || res.headers.get("x-icon-fallback") === "true") return null;
+    const res = await fetch(src, { signal: ctl.signal });
+    if (!res.ok || (fallbackHeader && res.headers.get("x-icon-fallback") === "true")) return null;
     const blob = await res.blob();
-    if (blob.size < 200) return null;
+    if (blob.size < 200 || !blob.type.startsWith("image/")) return null;
     const url = await blobToDataUrl(blob);
-    return (await decodes(url)) ? url : null;
+    const dims = await imageSize(url);
+    return dims && dims.w >= 16 ? { url, ...dims } : null;
   } catch {
     return null;
   } finally {
     clearTimeout(timer);
   }
+}
+
+export function imageSize(src: string): Promise<{ w: number; h: number } | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve({ w: img.naturalWidth, h: img.naturalHeight });
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+const usable = (i: { w: number; h: number }) => Math.max(i.w, i.h) >= MIN_GOOD && Math.max(i.w, i.h) / Math.max(1, Math.min(i.w, i.h)) <= 6;
+
+/** A transparent logo drawn in white or pale colours is made for dark backgrounds and disappears on paper. */
+function isPaleOnTransparent(src: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const size = 48;
+        const c = document.createElement("canvas");
+        c.width = c.height = size;
+        const g = c.getContext("2d", { willReadFrequently: true })!;
+        g.drawImage(img, 0, 0, size, size);
+        const d = g.getImageData(0, 0, size, size).data;
+        let clear = 0;
+        let solid = 0;
+        let light = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] < 40) clear++;
+          else if (d[i + 3] > 128) {
+            solid++;
+            if ((0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255 > 0.88) light++;
+          }
+        }
+        resolve(clear / (size * size) > 0.15 && solid >= 10 && light / solid > 0.9);
+      } catch {
+        resolve(false);
+      }
+    };
+    img.onerror = () => resolve(false);
+    img.src = src;
+  });
+}
+
+interface Loaded {
+  url: string;
+  w: number;
+  h: number;
+}
+
+/** The sharpest logo for a website. Images read from the site itself come first, then icon services as a last resort. */
+export async function fetchLogo(domainInput: string, hints: string[] = []): Promise<string | null> {
+  const domain = cleanDomain(domainInput);
+  if (!domain || !domain.includes(".")) return null;
+  const urls = [...new Set(hints)].slice(0, 6);
+  const [fromSite, google, icon] = await Promise.all([
+    Promise.all(urls.map((u) => loadRemote(u))),
+    loadRemote(`https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=256`),
+    loadBlob(`https://icon.horse/icon/${encodeURIComponent(domain)}`, 8000, true),
+  ]);
+  const ranked = [...fromSite, google && Math.max(google.w, google.h) >= 64 ? google : null, icon].filter((x): x is Loaded => !!x);
+  const sharp = ranked.filter(usable);
+  for (const cand of sharp) if (!(await isPaleOnTransparent(cand.url))) return cand.url;
+  if (sharp[0]) return sharp[0].url;
+  const biggest = [...ranked].sort((a, b) => Math.max(b.w, b.h) - Math.max(a.w, a.h))[0];
+  return biggest?.url ?? null;
 }
 
 const norm = (v: string) => v.toLowerCase().replace(STOP_WORDS, "").replace(/[^a-z0-9]+/g, "");

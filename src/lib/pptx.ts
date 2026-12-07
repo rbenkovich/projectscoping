@@ -544,7 +544,9 @@ function logoToPng(src: string | null, max = 700): Promise<{ data: string; w: nu
         const c = document.createElement("canvas");
         c.width = w;
         c.height = h;
-        c.getContext("2d")!.drawImage(img, 0, 0, w, h);
+        const g = c.getContext("2d")!;
+        g.imageSmoothingQuality = "high";
+        g.drawImage(img, 0, 0, w, h);
         resolve({ data: c.toDataURL("image/png"), w, h });
       } catch {
         resolve(null);

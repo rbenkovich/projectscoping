@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseSearch } from "./websearch";
+import { bingResults, parseSearch } from "./websearch";
 
 const files = import.meta.glob("./__fixtures__/search/*.txt", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
 const load = (f: string) => files[`./__fixtures__/search/${f}.txt`];
@@ -39,5 +39,16 @@ describe("web search parsing", () => {
   it("returns nothing for unrelated text", () => {
     const n = parseSearch("No results found.", "Zzzxq");
     expect(n.address + n.phone + n.domain).toBe("");
+  });
+});
+
+describe("search result pages", () => {
+  it("reads the real address, title and snippet from Bing results", () => {
+    const html = `<ol><li class="b_algo" iid="1"><h2><a href="https://www.bing.com/ck/a?!&amp;&amp;p=abc&amp;u=a1aHR0cHM6Ly93d3cuYnVubmluZ3MuY28ubnovaG9tZQ&amp;ntb=1">Bunnings Warehouse &amp; Trade</a></h2><div class="b_caption"><p>Home improvement, New Zealand.</p></div></li>
+      <li class="b_algo" iid="2"><h2><a href="https://example.org/page">Other</a></h2><p>Another result</p></li></ol>`;
+    const r = bingResults(html);
+    expect(r).toHaveLength(2);
+    expect(r[0]).toMatchObject({ host: "www.bunnings.co.nz", title: "Bunnings Warehouse & Trade", snippet: "Home improvement, New Zealand." });
+    expect(r[1].host).toBe("example.org");
   });
 });

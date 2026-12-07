@@ -33,8 +33,9 @@ import { setAcknowledged } from "./lib/flags";
 import { CustomerStep } from "./components/customer";
 import { lookupCompany } from "./lib/company";
 import { searchCompany } from "./lib/websearch";
-import { cleanDomain, customerFromTitle, extractBrandColor, THEME_KEYS, themeVars } from "./lib/branding";
-import { autoApplicable, findLogoMatches, logoKey, logoStatus, toCheck } from "./lib/logoverify";
+import { countryCodeFromName, countryOfDomain } from "./lib/geo";
+import { cleanDomain, customerFromTitle, imageSize, extractBrandColor, THEME_KEYS, themeVars } from "./lib/branding";
+import { autoApplicable, bestLogoFor, findLogoMatches, logoKey, logoStatus, toCheck } from "./lib/logoverify";
 import { newProject, uid } from "./lib/defaults";
 import { money } from "./lib/format";
 import { calculate } from "./lib/engine";
@@ -256,8 +257,11 @@ export default function App() {
     const id = store.current;
     const name = customerFromTitle(project.title).trim();
     const key = logoKey(name, project.region);
-    if (name.length < 3 || (project.logo && !project.logoAuto) || project.logoCheck?.status === "confirmed" || (project.logoAuto === name && project.logoCheck?.checkedFor === key)) return;
-    const known = project.customer.domain ? { officialName: project.customer.officialName, domain: project.customer.domain } : null;
+    const knownDomain = project.customer.domain ? cleanDomain(project.customer.domain) : "";
+    const checked = project.logoCheck;
+    const upToDate = project.logoAuto === name && checked?.checkedFor === key && (checked.confidence === "verified" || !knownDomain || checked.domain === knownDomain || checked.knownDomain === knownDomain);
+    if (name.length < 3 || (project.logo && !project.logoAuto) || checked?.status === "confirmed" || upToDate) return;
+    const known = project.customer.domain ? { officialName: project.customer.officialName, domain: project.customer.domain, country: countryCodeFromName(project.customer.country) } : null;
     const timer = setTimeout(async () => {
       const best = (await findLogoMatches(name, project.region ?? null, known))[0];
       const found = autoApplicable(best) ? best : null;
@@ -267,18 +271,46 @@ export default function App() {
         (p) => {
           if (customerFromTitle(p.title).trim() !== name || (p.logo && !p.logoAuto) || p.logoCheck?.status === "confirmed") return p;
           if (!found) return p.logoAuto ? { ...p, logo: null, logoAuto: undefined, logoCheck: null, brandColor: null } : p;
-          return { ...p, logo: found.logo, logoAuto: name, logoCheck: toCheck(found, name, p.region, "auto"), brandColor: color ?? p.brandColor };
+          return { ...p, logo: found.logo, logoAuto: name, logoCheck: { ...toCheck(found, name, p.region, "auto"), knownDomain }, brandColor: color ?? p.brandColor };
         },
         false,
       );
     }, 900);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [store.current, project.title, project.region]);
+  }, [store.current, project.title, project.region, project.customer.domain]);
+
+  useEffect(() => {
+    const c = project.logoCheck;
+    const current = project.logo;
+    if (!current || !c || c.hires || !c.domain) return;
+    const id = store.current;
+    const domain = c.domain;
+    let alive = true;
+    void (async () => {
+      const better = await bestLogoFor(domain);
+      const [was, now] = await Promise.all([imageSize(current), better ? imageSize(better) : Promise.resolve(null)]);
+      if (!alive) return;
+      const sharper = !!better && !!now && (!was || Math.max(now.w, now.h) > Math.max(was.w, was.h) * 1.25);
+      const color = sharper ? await extractBrandColor(better as string) : null;
+      patchScope(
+        id,
+        (p) => (p.logo !== current || !p.logoCheck ? p : { ...p, logo: sharper ? (better as string) : p.logo, logoCheck: { ...p.logoCheck, hires: true }, brandColor: p.logoAuto && color ? color : p.brandColor }),
+        false,
+      );
+    })();
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [store.current, project.logo, project.logoCheck?.domain, project.logoCheck?.hires]);
 
   const findCompany = async (id: string, name: string, force: boolean) => {
-    patchScope(id, (p) => ({ ...p, customer: { ...p.customer, status: "fetching", lookedUpFor: name } }), false);
-    const found = await searchCompany(name);
+    patchScope(id, (p) => ({ ...p, customer: { ...p.customer, status: "fetching", lookedUpFor: logoKey(name, project.region) } }), false);
+    const region = project.region ?? null;
+    const raw = await searchCompany(name, region);
+    const wrongCountry = !!raw.domain && !!region && !!countryOfDomain(raw.domain) && countryOfDomain(raw.domain) !== region;
+    const found = wrongCountry ? { ...raw, domain: "" } : raw;
     const site = found.domain ? await lookupCompany(found.domain) : null;
     patchScope(
       id,
@@ -325,11 +357,11 @@ export default function App() {
   useEffect(() => {
     const id = store.current;
     const name = customerFromTitle(project.title).trim();
-    if (name.length < 3 || project.customer.lookedUpFor === name) return;
+    if (name.length < 3 || project.customer.lookedUpFor === name || project.customer.lookedUpFor === logoKey(name, project.region)) return;
     const timer = setTimeout(() => void findCompany(id, name, !!project.customer.lookedUpFor), 1200);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [store.current, project.title]);
+  }, [store.current, project.title, project.region]);
 
   const lookupCompanyDetails = () => void findCompany(store.current, customerFromTitle(project.title).trim(), true);
 

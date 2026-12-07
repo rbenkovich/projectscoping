@@ -1,4 +1,5 @@
-import { COUNTRIES } from "../data/countries";
+import { COUNTRIES, COUNTRY_BY_CODE } from "../data/countries";
+import { countryOfDomain } from "./geo";
 
 const READER = "https://r.jina.ai/";
 
@@ -15,7 +16,7 @@ export interface SearchFindings {
 
 const EMPTY: SearchFindings = { officialName: "", address: "", phone: "", country: "", description: "", linkedin: "", domain: "", searched: false };
 
-const AGGREGATORS =
+export const AGGREGATORS =
   /(linkedin|facebook|twitter|instagram|youtube|wikipedia|wikidata|chamberofcommerce|globaldata|craft\.co|mapquest|whitepages|yellowpages|yelp|contactout|prospeo|opengovco|bloomberg|zoominfo|dnb\.com|glassdoor|indeed|crunchbase|rocketreach|cylex|hotfrog|manta|bbb\.org|trustpilot|tripadvisor|google|bing|duckduckgo|apple\.com\/maps|waze|lbbnrd|australianplanet|abn\.business|asic\.gov|companieshouse|opencorporates|buzzfile|dandb|pitchbook|owler|cbinsights|yahoo|reddit|quora|pinterest|tiktok)/i;
 
 const STOP = /\b(scoping|scope|project|phase|inc|ltd|llc|pty|plc|corp|corporation|limited|group|the|co|company|of)\b/gi;
@@ -70,14 +71,14 @@ function pickPhone(text: string): string {
   return best?.shown ?? "";
 }
 
-function pickAddress(text: string, hostBoost: (s: string) => boolean): string {
+function pickAddress(text: string, hostBoost: (s: string) => boolean, inCountry: (addr: string) => boolean = () => false): string {
   const groups = new Map<string, { n: number; best: string; score: number }>();
   for (const m of text.matchAll(ADDR_RE)) {
     const addr = trimAddress(m[0]);
     if (addr.length < 12) continue;
     const key = addr.toLowerCase().replace(/[^a-z0-9 ]/g, "").split(" ").slice(0, 2).join(" ");
     const around = text.slice(Math.max(0, (m.index ?? 0) - 120), m.index ?? 0);
-    const score = (POSTCODE.test(addr.slice(4)) ? 2 : 0) + (/head ?office|headquarter|registered|corporate|located at|principal/i.test(around) ? 2 : 0) + (hostBoost(around) ? 1 : 0);
+    const score = (POSTCODE.test(addr.slice(4)) ? 2 : 0) + (/head ?office|headquarter|registered|corporate|located at|principal/i.test(around) ? 2 : 0) + (hostBoost(around) ? 1 : 0) + (inCountry(addr) ? 3 : 0);
     const cur = groups.get(key) ?? { n: 0, best: addr, score: 0 };
     cur.n++;
     cur.score += score;
@@ -109,13 +110,12 @@ function pickOfficialName(text: string, name: string): string {
   return "";
 }
 
-export function parseSearch(text: string, name: string): SearchFindings {
-  const token = norm(name);
-  const GENERIC = /^(university|college|school|council|group|services|international|technologies|systems|holdings|authority|department|ministry|bank|australia|national|global)$/;
-  const keyWords = name.split(/\s+/).map((w) => norm(w)).filter((w) => w.length >= 4 && !GENERIC.test(w));
+export interface SearchResult { title: string; host: string; url: string; snippet: string }
+
+export function searchResults(text: string): SearchResult[] {
   const lines = text.split("\n");
 
-  const results: { title: string; host: string; url: string; snippet: string }[] = [];
+  const results: SearchResult[] = [];
   const prevText = (i: number) => {
     for (let k = i - 1; k >= 0; k--) if (lines[k].trim()) return lines[k].trim();
     return "";
@@ -132,9 +132,20 @@ export function parseSearch(text: string, name: string): SearchFindings {
   });
   for (const m of text.matchAll(/https?:\/\/((?:[a-z0-9-]+\.)+[a-z]{2,})(\/[^\s›]*)?/gi))
     if (!results.some((r) => r.host === m[1].toLowerCase())) results.push({ title: "", host: m[1].toLowerCase(), url: m[1] + (m[2] ?? ""), snippet: "" });
+  return results;
+}
 
+export function parseSearch(text: string, name: string, region: string | null = null): SearchFindings {
+  const token = norm(name);
+  const GENERIC = /^(university|college|school|council|group|services|international|technologies|systems|holdings|authority|department|ministry|bank|australia|national|global)$/;
+  const keyWords = name.split(/\s+/).map((w) => norm(w)).filter((w) => w.length >= 4 && !GENERIC.test(w));
+  const results = searchResults(text);
   const ownHost = (host: string) => !AGGREGATORS.test(host) && (host.replace(/[^a-z0-9]/g, "").includes(token) || keyWords.some((w) => host.replace(/[^a-z0-9]/g, "").includes(w)));
-  const own = results.find((r) => ownHost(r.host));
+  const owns = results.filter((r) => ownHost(r.host));
+  const regionOf = (host: string) => countryOfDomain(host);
+  const own = region
+    ? (owns.find((r) => regionOf(r.host) === region) ?? owns.find((r) => regionOf(r.host) === null) ?? owns[0])
+    : owns[0];
   const domain = own ? own.host.replace(/^www\./, "") : "";
   const hostBoost = (s: string) => !!own && s.includes(own.host);
 
@@ -145,7 +156,8 @@ export function parseSearch(text: string, name: string): SearchFindings {
     return [...COUNTRIES].sort((a, b) => b.name.length - a.name.length).find((c) => lower.includes(c.name.toLowerCase()))?.name ?? "";
   };
 
-  const address = pickAddress(text, hostBoost);
+  const regionName = region ? COUNTRY_BY_CODE[region]?.name.toLowerCase() : "";
+  const address = pickAddress(text, hostBoost, (a) => !!regionName && (a.toLowerCase().includes(regionName) || (region === "US" && /\b(usa|u\.s\.a\.)\b|\b[A-Z]{2}\s\d{5}\b/.test(a)) || (region === "GB" && /\buk\b/i.test(a))));
   const li = /linkedin\.com\/company\/[\w%.-]+/i.exec(text);
   const descSource = results.find((r) => r.host === own?.host && r.snippet.length > 60 && !/phone|tel\b|fax|\d{3}[\s-]\d{3,4}/i.test(r.snippet));
   return {
@@ -160,11 +172,11 @@ export function parseSearch(text: string, name: string): SearchFindings {
   };
 }
 
-async function readerText(url: string): Promise<string> {
+export async function readerText(url: string, format: "text" | "html" = "text"): Promise<string> {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 25000);
   try {
-    const res = await fetch(READER + url, { headers: { "X-Return-Format": "text" }, signal: ctl.signal });
+    const res = await fetch(READER + url, { headers: { "X-Return-Format": format }, signal: ctl.signal });
     return res.ok ? await res.text() : "";
   } catch {
     return "";
@@ -175,10 +187,66 @@ async function readerText(url: string): Promise<string> {
 
 export const googleUrl = (name: string) => `https://www.google.com/search?q=${encodeURIComponent(`${name} head office address phone`)}`;
 
-export async function searchCompany(name: string): Promise<SearchFindings> {
-  const q = encodeURIComponent(`${name} head office address phone`);
-  let text = await readerText(`https://html.duckduckgo.com/html/?q=${q}`);
-  if (!text || /bots use DuckDuckGo too|complete the following challenge/i.test(text)) text = await readerText(`https://www.bing.com/search?q=${q}`);
+const stripTags = (h: string) =>
+  h
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&#0?39;|&apos;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&nbsp;|&#160;/g, " ")
+    .replace(/&#(\d+);/g, (_, n: string) => String.fromCharCode(Number(n)))
+    .replace(/\s+/g, " ")
+    .trim();
+
+/** Bing wraps result links in a redirect that carries the real address as base64 in the u parameter. */
+function bingTarget(href: string): string {
+  const raw = href.replace(/&amp;/g, "&");
+  const u = /[?&]u=a1([A-Za-z0-9_-]+)/.exec(raw)?.[1];
+  if (u) {
+    try {
+      const b64 = u.replace(/-/g, "+").replace(/_/g, "/");
+      return decodeURIComponent(escape(atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4))));
+    } catch {
+      return "";
+    }
+  }
+  return /^https?:\/\//.test(raw) && !/bing\.com\/ck\//.test(raw) ? raw : "";
+}
+
+export function bingResults(html: string): SearchResult[] {
+  const out: SearchResult[] = [];
+  for (const block of html.split(/<li class="b_algo"/i).slice(1)) {
+    const h2 = /<h2[^>]*>([\s\S]*?)<\/h2>/i.exec(block)?.[1] ?? "";
+    const href = /<a[^>]+href="([^"]+)"/i.exec(h2)?.[1] ?? /<a[^>]+href="([^"]+)"/i.exec(block)?.[1] ?? "";
+    const url = bingTarget(href);
+    const host = /^https?:\/\/([^/?#]+)/i.exec(url)?.[1]?.toLowerCase() ?? "";
+    if (!host.includes(".")) continue;
+    const snippet = stripTags(/<p[^>]*>([\s\S]*?)<\/p>/i.exec(block)?.[1] ?? /class="b_caption"[\s\S]*?<\/div>/i.exec(block)?.[0] ?? "");
+    out.push({ title: stripTags(h2), host, url: url.replace(/^https?:\/\//, ""), snippet });
+  }
+  return out;
+}
+
+/** Web search results for a query, tied to a country, read through a public page reader. */
+export async function searchWeb(query: string, _region: string | null = null): Promise<SearchResult[]> {
+  const q = encodeURIComponent(query);
+  const page = `https://www.bing.com/search?q=${q}`;
+  let bing = bingResults(await readerText(page, "html"));
+  if (bing.length === 0) bing = bingResults(await readerText(page, "html"));
+  if (bing.length > 0) return bing;
+  const text = await readerText(`https://html.duckduckgo.com/html/?q=${q}`);
+  return /bots use DuckDuckGo too|complete the following challenge|anonymized error code/i.test(text) ? [] : searchResults(text);
+}
+
+/** The same results as the plain text a search page gives, so one parser reads them all. */
+export async function searchPage(query: string, region: string | null = null): Promise<string> {
+  const results = await searchWeb(query, region);
+  return results.map((r) => `${r.title}\n   ${r.url}  ${r.snippet}\n`).join("\n");
+}
+
+export async function searchCompany(name: string, region: string | null = null): Promise<SearchFindings> {
+  const where = region ? ` ${COUNTRY_BY_CODE[region]?.name ?? ""}` : "";
+  const text = await searchPage(`${name}${where} head office address phone`, region);
   if (!text) return EMPTY;
-  return parseSearch(text, name);
+  return parseSearch(text, name, region);
 }

@@ -72,8 +72,9 @@ function write(store: Store): boolean {
 
 /** The part of a scope a version keeps. The logo is large and tied to the customer, so it is left out and the current one is kept on restore. */
 export function snapshotOf(p: Project): Project {
-  const { logo: _logo, logoAuto: _auto, ...rest } = p;
-  return structuredClone({ ...rest, logo: null, customer: { ...p.customer, status: p.customer.status === "fetching" ? "idle" : p.customer.status } }) as Project;
+  const { logo: _logo, logoAuto: _auto, logoCheck: _check, ...rest } = p;
+  const { lookedUpFor: _looked, ...customer } = p.customer;
+  return structuredClone({ ...rest, logo: null, logoCheck: null, customer: { ...customer, status: p.customer.status === "fetching" ? "idle" : p.customer.status } }) as Project;
 }
 
 export const sameSnapshot = (a: Project, b: Project) => JSON.stringify(snapshotOf(a)) === JSON.stringify(snapshotOf(b));
@@ -154,5 +155,13 @@ export function removeScopeVersions(scopeId: string) {
 
 /** A saved version applied to the current scope, keeping the customer's logo and colour. */
 export function restoreProject(version: Version, current: Project): Project {
-  return { ...structuredClone(version.project), logo: current.logo, logoAuto: current.logoAuto, brandColor: current.brandColor ?? version.project.brandColor };
+  const restored = structuredClone(version.project);
+  return {
+    ...restored,
+    logo: current.logo,
+    logoAuto: current.logoAuto,
+    logoCheck: current.logoCheck,
+    customer: { ...restored.customer, lookedUpFor: current.customer.lookedUpFor },
+    brandColor: current.brandColor ?? version.project.brandColor,
+  };
 }

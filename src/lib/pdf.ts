@@ -441,13 +441,15 @@ export function logoToPng(src: string | null): Promise<{ data: string; w: number
     const img = new Image();
     img.onload = () => {
       try {
-        const scale = Math.min(1, 256 / Math.max(img.naturalWidth, img.naturalHeight));
+        const scale = Math.min(1, 600 / Math.max(img.naturalWidth, img.naturalHeight));
         const w = Math.max(1, Math.round(img.naturalWidth * scale));
         const h = Math.max(1, Math.round(img.naturalHeight * scale));
         const canvas = document.createElement("canvas");
         canvas.width = w;
         canvas.height = h;
-        canvas.getContext("2d")!.drawImage(img, 0, 0, w, h);
+        const g = canvas.getContext("2d")!;
+        g.imageSmoothingQuality = "high";
+        g.drawImage(img, 0, 0, w, h);
         resolve({ data: canvas.toDataURL("image/png"), w, h });
       } catch {
         resolve(null);
