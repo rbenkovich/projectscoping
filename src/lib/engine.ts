@@ -234,18 +234,18 @@ export function calculate(project: Project): Estimate {
   const impOffHours = P.impCount > 0 ? roundUp((impImpl * offshore) / P.impCount) : 0;
   const impOnHours = impImpl - impOffHours;
 
-  const mk = (key: RoleKey, count: number | string, perWeek: number, wk: number, hours: number, impHrs?: number, name?: string): RoleResult => {
+  const mk = (key: RoleKey, count: number, perWeek: number, wk: number, hours: number, impHrs?: number, name?: string): RoleResult => {
     const rate = rateFor(key);
     return { key, name: name ?? ROLE_NAMES[key], sku: ROLE_SKU[key], count, perWeek, weeks: wk, hours, rate, cost: hours * rate, implementerHours: impHrs };
   };
   const roles: RoleResult[] = [
-    mk("lead", "NA", P.leadHours, weeks, roundUp(P.leadHours * weeks)),
+    mk("lead", P.leadHours > 0 ? 1 : 0, P.leadHours, weeks, roundUp(P.leadHours * weeks)),
     mk("pl", 1, pmPerWeek, weeks, roundUp(pmPerWeek * weeks)),
     mk("sa", P.saCount, saPerWeek, weeks, saImpl + designSaHours, saImpl + designSaHours),
     mk("asa", addArchHours === 0 ? 0 : 1, 0, 0, addArchHours, addArchHours),
     mk("imp", P.impCount - offshore, impPerWeek, weeks, impOnHours + authHours, impOnHours + authHours, offshore > 0 ? "Implementer (onshore)" : undefined),
     ...(offshore > 0 ? [mk("impo", offshore, impPerWeek, weeks, impOffHours, impOffHours)] : []),
-    ...(project.thirdTenant ? [mk("ten", "-", 0, 0, THIRD_TENANT_HOURS, THIRD_TENANT_HOURS)] : []),
+    ...(project.thirdTenant ? [mk("ten", 1, 0, 0, THIRD_TENANT_HOURS, THIRD_TENANT_HOURS)] : []),
   ];
   const weekendCost = P.weekend ? localFixed(P, 7500) : 0;
   const skuLines = Object.entries(project.skus ?? {})

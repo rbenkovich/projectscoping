@@ -276,7 +276,7 @@ export interface RoleResult {
   key: RoleKey;
   name: string;
   sku: string;
-  count: number | string;
+  count: number;
   perWeek: number;
   weeks: number;
   hours: number;

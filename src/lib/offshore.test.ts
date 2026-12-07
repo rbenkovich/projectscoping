@@ -54,3 +54,20 @@ describe("onshore and offshore implementers", () => {
     expect(e.roles.find((r) => r.key === "impo")!.count).toBe(2);
   });
 });
+
+describe("role headcount", () => {
+  it("shows a numeric 1 for any role that has hours, including leadership oversight and the third tenant", () => {
+    const p = scoped();
+    p.thirdTenant = true;
+    const e = calculate(p);
+    for (const r of e.roles) {
+      expect(typeof r.count).toBe("number");
+      if (r.hours > 0) expect(r.count).toBeGreaterThan(0);
+    }
+    expect(e.roles.find((r) => r.key === "lead")!.count).toBe(1);
+    expect(e.roles.find((r) => r.key === "ten")!.count).toBe(1);
+    const none = scoped();
+    none.params.leadHours = 0;
+    expect(calculate(none).roles.find((r) => r.key === "lead")!.count).toBe(0);
+  });
+});
