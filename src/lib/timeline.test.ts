@@ -121,15 +121,23 @@ describe("third tenant", () => {
 });
 
 describe("authentication source, expenses and partner", () => {
-  it("adds 8 configuration hours when an authentication source is chosen", () => {
+  it("adds exactly 8 implementer hours, with no contingency, testing or overhead on top", () => {
     const p = scoped();
+    p.contingency = 0.3;
     const base = calculate(p);
+    const rate = (e: ReturnType<typeof calculate>, k: string) => e.roles.find((r) => r.key === k)!;
     p.authSourceName = "Okta";
     const e = calculate(p);
     expect(e.lines[97].i).toBe(8);
-    expect(e.implHours).toBeGreaterThan(base.implHours);
+    expect(e.totalHours - base.totalHours).toBe(8);
+    expect(rate(e, "imp").hours - rate(base, "imp").hours).toBe(8);
+    expect(rate(e, "sa").hours).toBe(rate(base, "sa").hours);
+    expect(rate(e, "pl").hours).toBe(rate(base, "pl").hours);
+    expect(e.weeks).toBe(base.weeks);
+    expect(e.implHours).toBe(base.implHours);
+    expect(e.totalCost - base.totalCost).toBeCloseTo(8 * rate(e, "imp").rate, 5);
     p.authSourceName = null;
-    expect(calculate(p).implHours).toBe(base.implHours);
+    expect(calculate(p).totalHours).toBe(base.totalHours);
   });
 
   it("adds an expenses amount to the total without marking it up in the fixed price", () => {

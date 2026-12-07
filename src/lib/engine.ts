@@ -24,6 +24,7 @@ import {
 
 /** Configuring the system people sign in with is a fixed block of hours, kept off the worksheet rows. */
 export const AUTH_CONFIG_ROW = 97;
+/** Fixed implementer hours, added after contingency, testing, overhead and the architect split so the total is exactly this. */
 export const AUTH_CONFIG_HOURS = 8;
 export const THIRD_TENANT_HOURS = 80;
 
@@ -166,8 +167,8 @@ export function calculate(project: Project): Estimate {
   }
   if (project.authSourceName) {
     lines[AUTH_CONFIG_ROW] = { row: AUTH_CONFIG_ROW, e: 1, h: AUTH_CONFIG_HOURS, i: AUTH_CONFIG_HOURS, auto: false, overridden: false };
-    impl += AUTH_CONFIG_HOURS;
   }
+  const authHours = project.authSourceName ? AUTH_CONFIG_HOURS : 0;
   const contingencyPct = project.contingency ?? DEFAULT_CONTINGENCY;
   const contingencyHours = roundUp(impl * contingencyPct);
   lines[98] = { row: 98, e: contingencyPct, h: 0, i: contingencyHours, auto: false, overridden: false };
@@ -224,7 +225,7 @@ export function calculate(project: Project): Estimate {
     mk("pl", 1, pmPerWeek, weeks, roundUp(pmPerWeek * weeks)),
     mk("sa", P.saCount, saPerWeek, weeks, saImpl + designSaHours, saImpl + designSaHours),
     mk("asa", addArchHours === 0 ? 0 : 1, 0, 0, addArchHours, addArchHours),
-    mk("imp", P.impCount - offshore, impPerWeek, weeks, impOnHours, impOnHours, offshore > 0 ? "Implementer (onshore)" : undefined),
+    mk("imp", P.impCount - offshore, impPerWeek, weeks, impOnHours + authHours, impOnHours + authHours, offshore > 0 ? "Implementer (onshore)" : undefined),
     ...(offshore > 0 ? [mk("impo", offshore, impPerWeek, weeks, impOffHours, impOffHours)] : []),
     ...(project.thirdTenant ? [mk("ten", "-", 0, 0, THIRD_TENANT_HOURS, THIRD_TENANT_HOURS)] : []),
   ];
