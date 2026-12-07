@@ -192,7 +192,7 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
       </header>
       {required && !list.some((a) => a.qty > 0) && <p className="needs" role="alert">At least one authoritative source is required. Add one with a quantity of 1 or more.</p>}
       {extra}
-      {list.length === 0 ? <div className="empty small">None yet.</div> : <div className="apps"><div className={`app-head ${compact ? "compact" : ""}`}><span /><span>Qty</span><span>Name</span><span>Connector</span><span>Write type</span><span>Options</span><span /></div>{list.map((a, i) => renderApp(a, i + 1))}</div>}
+      {list.length === 0 ? <div className="empty small">None yet.</div> : <div className="apps"><div className={`app-head ${compact ? "compact" : ""}`}><span /><span>Qty</span><span>Name</span><span>Connector</span><span>Write type</span><span className="opt-head">{MATRIX.map((f) => <span key={f.key} title={f.title}>{f.label}</span>)}</span><span /></div>{list.map((a, i) => renderApp(a, i + 1))}</div>}
     </section>
   );
 
