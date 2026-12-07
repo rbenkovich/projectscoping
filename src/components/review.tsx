@@ -3,6 +3,7 @@ import type { Estimate, Project } from "../lib/model";
 import { customerFromTitle } from "../lib/branding";
 import { logoKey, logoStatus } from "../lib/logoverify";
 import { Card } from "./controls";
+import { ReasonField, changedAssumptions, formatAdjust } from "./assumptions";
 import { PresentationStep } from "./presentation";
 import { SowStep } from "./sow";
 import { SummaryView } from "./summary";
@@ -73,6 +74,22 @@ export function ReviewStep({
           </ul>
         </Card>
       )}
+
+      <Card title={`Assumptions changed (${changedAssumptions(est).length})`} subtitle="Assumptions you moved away from the recommended value, and why. Edit a reason here or on the Refine Assumptions tab.">
+        {changedAssumptions(est).length === 0 ? (
+          <p className="empty small">No assumptions have been changed from the recommended values.</p>
+        ) : (
+          <ul className="changed-list">
+            {changedAssumptions(est).map((a) => (
+              <li key={a.id}>
+                <span className="changed-text">{a.text}</span>
+                <span className="changed-diff">Recommended {formatAdjust(a, a.base ?? 0)}, now {formatAdjust(a, a.value ?? 0)}.</span>
+                <ReasonField id={a.id} project={project} set={set} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
 
       <div className="review-top">
       <Card

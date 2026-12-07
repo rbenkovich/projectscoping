@@ -5,7 +5,7 @@ import { LINES } from "../data/lines";
 import { LOCATION_RATES } from "../data/ratecard";
 import { isConverted, fxFor, localBlended, localFixed, localSku, skuRate, roundTo5 } from "./currency";
 import { COUNTRY_BY_CODE } from "../data/countries";
-import { ASSUMED_LINES, DEFAULT_CONTINGENCY } from "./defaults";
+import { ASSUMED_LINES, DEFAULT_CONTINGENCY, DEFAULT_PARAMS } from "./defaults";
 import {
   ROLE_KEYS,
   ROLE_NAMES,
@@ -481,6 +481,23 @@ function review(
       step: 1,
     },
   );
+  const baseline: Record<string, number> = {
+    sa: DEFAULT_PARAMS.saCount,
+    imp: DEFAULT_PARAMS.impCount,
+    pm: ctx.clientPm ? P.pmWithClient : P.pmNoClient,
+    contingency: Math.round(DEFAULT_CONTINGENCY * 100),
+    testing: DEFAULT_PARAMS.testingPct,
+    overhead: DEFAULT_PARAMS.overheadPct,
+    rate: localBlended(P, !!p.migration),
+    "third-tenant": 0,
+  };
+  for (const a of adjustable) {
+    if (a.id.startsWith("row-")) {
+      const rec = ASSUMED_LINES[Number(a.id.slice(4))]?.qty;
+      if (rec !== undefined) a.base = rec;
+    } else if (a.id in baseline) a.base = baseline[a.id];
+    a.changed = a.value !== null && a.base !== undefined && a.base !== null && a.value !== a.base;
+  }
   assumptions.push({
     id: "team",
     text: `Team and rates: ${P.saCount} Solution Architect, ${P.impCount} implementer, Project Lead ${ctx.pmPerWeek} hrs/week${ctx.clientPm ? " (customer provides a PM)" : ""}, ${Math.round((p.contingency ?? DEFAULT_CONTINGENCY) * 100)}% contingency, ${P.testingPct}% internal testing, ${P.overheadPct}% overhead, ${P.rateLocation ? `${(p.region && COUNTRY_BY_CODE[p.region]?.name) || P.rateLocation} rate card` : `${ctx.currency} ${ctx.rate}/hr blended rate`}.`,

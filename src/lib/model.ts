@@ -183,6 +183,7 @@ export interface Project {
   authSourceName?: string | null;
   partner?: Partner | null;
   handover?: Handover | null;
+  assumptionReasons?: Record<string, string>;
   apps: AppLine[];
   inputs: Record<number, number | null>;
   overrides: Record<number, number>;
@@ -218,6 +219,9 @@ export interface AdjustItem {
   max?: number;
   step?: number;
   unit?: string;
+  /** The recommended value, so a change from it can be flagged and explained. */
+  base?: number | null;
+  changed?: boolean;
 }
 
 export interface Warning {

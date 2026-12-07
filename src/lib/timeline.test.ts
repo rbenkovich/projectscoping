@@ -224,3 +224,30 @@ describe("adjustable assumptions", () => {
     expect(calculate(p).adjustable.find((a) => a.id === "contingency")?.text).toBe("30% contingency.");
   });
 });
+
+describe("changed assumptions", () => {
+  it("flags only the assumptions that differ from the recommended value", () => {
+    const p = scoped();
+    p.assumeDefaults = true;
+    const none = calculate(p).adjustable.filter((a) => a.changed);
+    expect(none).toEqual([]);
+    p.contingency = 0.3;
+    p.params.testingPct = 15;
+    p.thirdTenant = true;
+    const e = calculate(p);
+    const changed = e.adjustable.filter((a) => a.changed).map((a) => a.id).sort();
+    expect(changed).toEqual(["contingency", "testing", "third-tenant"]);
+    expect(e.adjustable.find((a) => a.id === "contingency")?.base).toBe(20);
+    p.contingency = 0.2;
+    expect(calculate(p).adjustable.find((a) => a.id === "contingency")?.changed).toBe(false);
+  });
+
+  it("flags an adjusted worksheet line against its recommended quantity", () => {
+    const p = scoped();
+    p.assumeDefaults = true;
+    const row = calculate(p).adjustable.find((a) => a.id.startsWith("row-"));
+    if (!row) return;
+    p.inputs[Number(row.id.slice(4))] = (row.base ?? 0) + 2;
+    expect(calculate(p).adjustable.find((a) => a.id === row.id)?.changed).toBe(true);
+  });
+});

@@ -5,6 +5,7 @@ import { BasicsStep } from "./basics";
 import { Card, PaceChoice, Q, YesNo } from "./controls";
 import { DeliveryStep } from "./delivery";
 import { ScopeStep } from "./scope";
+import { ReasonField, formatAdjust } from "./assumptions";
 
 type SetFn = (fn: (p: Project) => Project) => void;
 
@@ -36,19 +37,22 @@ function applyAdjust(p: Project, id: string, v: number): Project {
   }
 }
 
-function AssumptionRow({ item, onChange }: { item: AdjustItem; onChange: (v: number) => void }) {
+function AssumptionRow({ item, project, set, onChange }: { item: AdjustItem; project: Project; set: SetFn; onChange: (v: number) => void }) {
   const { value, min = 0, max, step = 1 } = item;
   const clamp = (n: number) => Math.max(min, max !== undefined ? Math.min(max, n) : n);
   return (
-    <li className="assume-row">
-      <span className="assume-text">{item.text}</span>
-      {value !== null && (
-        <span className="assume-ctl" role="group" aria-label={`Adjust: ${item.text}`}>
-          <button type="button" className="btn small" aria-label="Decrease" disabled={value <= min} onClick={() => onChange(clamp(value - step))}>-</button>
-          <span className="assume-val">{item.unit === "%" ? `${value}%` : item.unit === "hrs" ? `${value} hrs` : item.unit ? `${item.unit} ${value}` : value}</span>
-          <button type="button" className="btn small" aria-label="Increase" disabled={max !== undefined && value >= max} onClick={() => onChange(clamp(value + step))}>+</button>
-        </span>
-      )}
+    <li className={`assume-row${item.changed ? " changed" : ""}`}>
+      <div className="assume-line">
+        <span className="assume-text">{item.text}</span>
+        {value !== null && (
+          <span className="assume-ctl" role="group" aria-label={`Adjust: ${item.text}`}>
+            <button type="button" className="btn small" aria-label="Decrease" disabled={value <= min} onClick={() => onChange(clamp(value - step))}>-</button>
+            <span className="assume-val">{formatAdjust(item, value)}</span>
+            <button type="button" className="btn small" aria-label="Increase" disabled={max !== undefined && value >= max} onClick={() => onChange(clamp(value + step))}>+</button>
+          </span>
+        )}
+      </div>
+      {item.changed && <ReasonField id={item.id} project={project} set={set} />}
     </li>
   );
 }
@@ -102,7 +106,7 @@ export function RefineStep({ project, est, set }: { project: Project; est: Estim
       >
         <ul className="assumed adjustable">
           {est.adjustable.map((a) => (
-            <AssumptionRow key={a.id} item={a} onChange={(v) => set((p) => applyAdjust(p, a.id, v))} />
+            <AssumptionRow key={a.id} item={a} project={project} set={set} onChange={(v) => set((p) => applyAdjust(p, a.id, v))} />
           ))}
           {est.assumptions
             .filter((a) => a.id !== "team" && a.id !== "third-tenant" && !est.adjustable.some((x) => x.id === a.id))
