@@ -19,6 +19,7 @@ import { countryForLegacyRegion } from "./data/countries";
 import { ShareDialog } from "./components/share";
 import { SfdcDialog } from "./components/sfdc";
 import { HandoverDialog } from "./components/handover";
+import { QuestionsDialog } from "./components/questions";
 import { decodeScope, payloadFromHash } from "./lib/share";
 import { mergeSharedSkus, usePricebookVersion } from "./lib/pricebook";
 import { PriceBookStep } from "./components/pricebook";
@@ -117,6 +118,7 @@ export default function App() {
   const [dialog, setDialog] = useState<null | "edit">(null);
   const [sfdc, setSfdc] = useState(false);
   const [handover, setHandover] = useState(false);
+  const [questions, setQuestions] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [showVersions, setShowVersions] = useState(false);
@@ -670,6 +672,10 @@ export default function App() {
                       <strong>Share</strong>
                       <span>Send this scope to a colleague</span>
                     </button>
+                    <button role="menuitem" className="menu-item" onClick={() => { setMoreMenu(false); setQuestions(true); }}>
+                      <strong>Questions for the customer</strong>
+                      <span>Generate questions to clarify what the documents leave unanswered</span>
+                    </button>
                     <button
                       role="menuitem"
                       className="menu-item"
@@ -798,6 +804,7 @@ export default function App() {
 
       {sharing && <ShareDialog project={project} onClose={() => setSharing(false)} />}
 
+      {questions && <QuestionsDialog project={project} est={est} docs={docs} onClose={() => setQuestions(false)} />}
       {handover && <HandoverDialog project={project} est={est} set={set} onClose={() => setHandover(false)} />}
       {sfdc && <SfdcDialog opp={buildOpportunity(project, est)} onClose={() => setSfdc(false)} />}
 
