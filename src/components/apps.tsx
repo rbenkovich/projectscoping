@@ -185,7 +185,7 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
     <section className="card app-card">
       <header className="card-head">
         <div>
-          <h2>{title} <span className="count">{list.length}</span>{required && <span className="req-tag">Required</span>}</h2>
+          <h2>{title}{required && <span className="req-tag">Required</span>}</h2>
           <p className="sub">{hint}</p>
         </div>
         <button className={`btn ${list.length === 0 ? "primary" : ""}`} onClick={onAdd}>{addLabel}</button>

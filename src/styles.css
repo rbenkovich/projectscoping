@@ -757,7 +757,9 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .partner-tiles .good { background: #e8f6ee; border-color: #8fd0aa; }
 .partner-tiles .good strong { color: #1b6b44; }
 @media (max-width: 700px) { .partner-tiles { grid-template-columns: 1fr; } }
-.auth-source .card-head select { min-width: 240px; align-self: center; }
+.auth-source .card-head { flex-wrap: nowrap; }
+.auth-source .card-head > div { flex: 1 1 auto; min-width: 0; }
+.auth-source .card-head select { flex: 0 0 280px; width: 280px; min-width: 0; align-self: center; }
 .auth-source .auth-other { margin-top: 10px; width: 100%; }
 .auth-other { margin-top: 10px; width: 100%; }
 .seg.pm { flex: none; }
