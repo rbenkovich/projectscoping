@@ -29,7 +29,7 @@ export const TRACK_LABEL: Record<Track, string> = {
 };
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
-const MAX_RELEASE_WEEKS = 6;
+const share = (total: number, n: number, i: number) => Math.floor(total / n) + (i < total % n ? 1 : 0);
 
 export function defaultTimeline(project: Project, est: Estimate): Timeline {
   const W = est.weeks;
@@ -44,10 +44,12 @@ export function defaultTimeline(project: Project, est: Estimate): Timeline {
   const uatWeeks = est.testingHours > 0 ? clamp(Math.round((W - D) * 0.12), 1, 6) : 0;
   const releases = Math.max(0, Math.round(L[88]?.e ?? 0));
   const goLives = releases > 0 ? releases : est.deployHours > 0 ? 1 : 0;
-  const goLive = goLives > 0 ? clamp(goLives, 1, MAX_RELEASE_WEEKS) : 0;
   const soft = (L[87]?.e ?? 0) > 0 ? 1 : 0;
   const hyper = (L[89]?.e ?? 0) > 0 ? 1 : 0;
-  const tail = uatWeeks + goLive + soft + hyper;
+  const cycles = Math.max(1, goLives);
+  const uatPer = uatWeeks > 0 ? Math.max(1, Math.round(uatWeeks / cycles)) : 0;
+  // Releases are staggered through the build: each one is tested and goes live while the next is built.
+  const tail = goLives > 0 ? uatPer + 1 + soft + hyper : uatWeeks;
   const buildLen = Math.max(1, W - D - tail);
   const s0 = D + 1;
   const items: TimelineItem[] = [];
@@ -95,30 +97,38 @@ export function defaultTimeline(project: Project, est: Estimate): Timeline {
   }
 
   let w = s0 + buildLen;
-  if (uatWeeks) {
-    items.push({ id: "uat", label: "User acceptance testing", note: "Your team tests the solution and we fix what is found.", track: "test", start: w, weeks: uatWeeks, hours: est.testingHours });
-    w += uatWeeks;
+  const goLiveWeeks: number[] = [];
+  let lastEnd = w - 1;
+  if (goLives === 0) {
+    if (uatWeeks) items.push({ id: "uat", label: "User acceptance testing", note: "Your team tests the solution and we fix what is found.", track: "test", start: w, weeks: uatWeeks, hours: est.testingHours });
+    lastEnd = w + uatWeeks - 1;
   }
-  if (goLive) {
-    items.push({
-      id: "golive",
-      label: goLives > 1 ? `Go-live (${goLives} releases)` : "Go-live",
-      note: goLives > 1 ? `${goLives} planned releases into production, shown at one week each${goLives > goLive ? ` (the bar is capped at ${goLive} weeks)` : ""}.` : "Move the solution into production.",
-      track: "live",
-      start: w,
-      weeks: goLive,
-      hours: est.deployHours,
-    });
-    w += goLive;
+  let prevGoLive = 0;
+  for (let i = 0; i < goLives; i++) {
+    const n = i + 1;
+    w = Math.max(s0 + Math.max(1, Math.round((buildLen * n) / goLives)), prevGoLive + 1);
+    const multi = goLives > 1;
+    const id = (base: string) => (n === 1 ? base : `${base}-${n}`);
+    const name = (single: string, phase: string) => (multi ? `Release ${n}: ${phase}` : single);
+    if (uatPer) {
+      items.push({ id: id("uat"), label: name("User acceptance testing", "user acceptance testing"), note: "Your team tests the solution and we fix what is found.", track: "test", start: w, weeks: uatPer, hours: share(est.testingHours, goLives, i) });
+      w += uatPer;
+    }
+    items.push({ id: id("golive"), label: name("Go-live", "go-live"), note: multi ? `Move release ${n} of ${goLives} into production.` : "Move the solution into production.", track: "live", start: w, weeks: 1, hours: share(L[88]?.i ?? 0, goLives, i) });
+    goLiveWeeks.push(w);
+    let sw = w + 1;
+    if (soft) {
+      items.push({ id: id("soft"), label: name("Soft go-live support", "soft go-live support"), note: "Close support while your users start using the system.", track: "support", start: sw, weeks: 1, hours: share(L[87]?.i ?? 0, goLives, i) });
+      sw += 1;
+    }
+    if (hyper) {
+      items.push({ id: id("hyper"), label: name("Post go-live support (hypercare)", "hypercare"), note: "Extra support after go-live until things settle.", track: "support", start: sw, weeks: 1, hours: share(L[89]?.i ?? 0, goLives, i) });
+      sw += 1;
+    }
+    lastEnd = Math.max(lastEnd, sw - 1);
+    prevGoLive = w;
   }
-  if (soft) {
-    items.push({ id: "soft", label: "Soft go-live support", note: "Close support while your users start using the system.", track: "support", start: w, weeks: 1, hours: L[87]?.i ?? 0 });
-    w += 1;
-  }
-  if (hyper) {
-    items.push({ id: "hyper", label: "Post go-live support (hypercare)", note: "Extra support after go-live until things settle.", track: "support", start: w, weeks: 1, hours: L[89]?.i ?? 0 });
-    w += 1;
-  }
+  w = lastEnd + 1;
 
   const total = Math.max(W, w - 1);
   const pm = est.roles.filter((r) => r.key === "lead" || r.key === "pl").reduce((s, r) => s + r.hours, 0);
@@ -126,9 +136,8 @@ export function defaultTimeline(project: Project, est: Estimate): Timeline {
 
   const milestones: { label: string; week: number }[] = [{ label: "Project kickoff", week: s0 }];
   milestones.push({ label: "Build complete", week: s0 + buildLen - 1 });
-  if (uatWeeks) milestones.push({ label: "Testing complete", week: s0 + buildLen + uatWeeks - 1 });
-  if (goLive) milestones.push({ label: "Go-live", week: s0 + buildLen + uatWeeks });
-  if (goLive > 1) milestones.push({ label: "Final go-live", week: s0 + buildLen + uatWeeks + goLive - 1 });
+  if (uatWeeks && goLives <= 1) milestones.push({ label: "Testing complete", week: s0 + buildLen + uatWeeks - 1 });
+  goLiveWeeks.forEach((week, i) => milestones.push({ label: i === 0 ? "Go-live" : `Go-live ${i + 1}`, week }));
   milestones.push({ label: "Project complete", week: total });
   return { weeks: total, items, milestones, goLives };
 }
@@ -189,9 +198,9 @@ export function applyTimelineEdits(base: Timeline, ed: TimelineEdits): Timeline 
     } else if (m.label === "Go-live") {
       const g = get("golive");
       if (g) milestones.push({ label: m.label, week: g.start });
-    } else if (m.label === "Final go-live") {
-      const g = get("golive");
-      if (g) milestones.push({ label: m.label, week: end(g) });
+    } else if (/^Go-live \d+$/.test(m.label)) {
+      const g = get(`golive-${m.label.slice(8)}`);
+      if (g) milestones.push({ label: m.label, week: g.start });
     } else if (m.label === "Project complete") {
       milestones.push({ label: m.label, week: total });
     } else {
@@ -248,4 +257,35 @@ export function removedBars(project: Project, est: Estimate): { id: string; labe
   return defaultTimeline(project, est)
     .items.filter((i) => e.items[i.id]?.hidden)
     .map((i) => ({ id: i.id, label: i.label }));
+}
+
+/** Plain-language lines for testing, go-live and support, one set per release. */
+export function releaseSummary(tl: Timeline): string[] {
+  const by = (id: string) => tl.items.find((i) => i.id === id);
+  const fin = (i: TimelineItem) => i.start + i.weeks - 1;
+  const n = tl.goLives;
+  if (n <= 1) {
+    const uat = by("uat");
+    const gl = by("golive");
+    const support = tl.items.filter((i) => i.track === "support");
+    return [
+      uat ? `Weeks ${uat.start} to ${fin(uat)}: your team tests it` : "",
+      gl ? `Week ${gl.start}: go-live` : "",
+      support.length ? `Weeks ${Math.min(...support.map((i) => i.start))} to ${Math.max(...support.map(fin))}: support after go-live` : "",
+    ].filter(Boolean);
+  }
+  const out: string[] = [];
+  for (let r = 1; r <= n; r++) {
+    const sfx = r === 1 ? "" : `-${r}`;
+    const uat = by(`uat${sfx}`);
+    const gl = by(`golive${sfx}`);
+    const sup = [by(`soft${sfx}`), by(`hyper${sfx}`)].filter((x): x is TimelineItem => !!x);
+    const parts = [
+      uat ? `testing in week${uat.weeks > 1 ? `s ${uat.start} to ${fin(uat)}` : ` ${uat.start}`}` : "",
+      gl ? `go-live in week ${gl.start}` : "",
+      sup.length ? `support in week${sup.length > 1 || sup[0].weeks > 1 ? `s ${Math.min(...sup.map((i) => i.start))} to ${Math.max(...sup.map(fin))}` : ` ${sup[0].start}`}` : "",
+    ].filter(Boolean);
+    if (parts.length) out.push(`Release ${r} of ${n}: ${parts.join(", then ")}`);
+  }
+  return out;
 }

@@ -1,6 +1,6 @@
 import { money, num } from "./format";
 import type { AppLine, Estimate, Project } from "./model";
-import type { Timeline } from "./timeline";
+import { releaseSummary, type Timeline } from "./timeline";
 
 const live = (p: Project) => p.apps.filter((a) => a.qty > 0);
 
@@ -118,16 +118,11 @@ export function buildNarrative(p: Project, e: Estimate, tl: Timeline): Narrative
     const by = (id: string) => tl.items.find((i) => i.id === id);
     const build = tl.items.filter((i) => i.track === "build");
     const bEnd = build.length ? Math.max(...build.map((i) => i.start + i.weeks - 1)) : 0;
-    const uat = by("uat");
-    const gl = by("golive");
     const design = by("design");
-    const last = gl ? gl.start + gl.weeks - 1 : bEnd;
     const bullets = [
       design ? `Weeks 1 to ${design.weeks}: design and discovery` : "",
       `Weeks ${tl.milestones[0].week} to ${bEnd}: kickoff, then building and configuring the solution in stages`,
-      uat ? `Weeks ${uat.start} to ${uat.start + uat.weeks - 1}: your team tests it` : "",
-      gl ? (gl.weeks > 1 ? `Weeks ${gl.start} to ${gl.start + gl.weeks - 1}: ${tl.goLives} go-live releases` : `Week ${gl.start}: go-live`) : "",
-      tl.weeks > last ? `Weeks ${last + 1} to ${tl.weeks}: support after go-live` : "",
+      ...releaseSummary(tl),
     ].filter(Boolean);
     sections.push({ title: "Timeline", paragraphs: [`The plan runs for ${tl.weeks} weeks.`], bullets });
   }

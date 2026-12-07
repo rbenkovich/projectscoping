@@ -62,7 +62,7 @@ export async function buildKickoffBrief(p: Project, e: Estimate): Promise<Blob> 
   const imp = e.roles.find((r) => r.key === "imp");
   const partner = partnerSummary(p, e);
   const goLive = tl.milestones.find((m) => m.label === "Go-live");
-  const finalGoLive = tl.milestones.find((m) => m.label === "Final go-live");
+  const finalGoLive = tl.goLives > 1 ? tl.milestones.find((m) => m.label === `Go-live ${tl.goLives}`) : undefined;
   const goLiveText = goLive
     ? `Week ${goLive.week}${weekDate(p.startDate, goLive.week) ? ` (${shortDate(weekDate(p.startDate, goLive.week))})` : ""}${finalGoLive ? `, ${tl.goLives} releases with the last in week ${finalGoLive.week}` : ""}`
     : "Not planned";

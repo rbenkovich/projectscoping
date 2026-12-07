@@ -7,7 +7,7 @@ import { themeVars } from "./branding";
 import { DISCLAIMER, STANDARD_ASSUMPTIONS, money, num } from "./format";
 import { drawGantt, ganttHeight } from "./ganttdraw";
 import { costParagraph, fixedPriceLabel, includedItems, monthsText, plural } from "./narrative";
-import { TRACK_LABEL, buildTimeline, shortDate, weekDate, type Timeline, type Track } from "./timeline";
+import { TRACK_LABEL, buildTimeline, releaseSummary, shortDate, weekDate, type Timeline, type Track } from "./timeline";
 import type { AppLine, Estimate, Project } from "./model";
 import { authSourceLine } from "./defaults";
 
@@ -510,14 +510,7 @@ export function writeBudgetaryQuote(d: QuoteWriter, p: Project, e: Estimate, sou
     const by = (id: string) => tl.items.find((i) => i.id === id);
     const build = tl.items.filter((i) => i.track === "build");
     const bEnd = build.length ? Math.max(...build.map((i) => i.start + i.weeks - 1)) : 0;
-    const uat = by("uat");
-    const gl = by("golive");
-    const parts = [
-      `Weeks ${tl.milestones[0].week} to ${bEnd}: kickoff, then building and configuring the solution in stages`,
-      uat ? `Weeks ${uat.start} to ${uat.start + uat.weeks - 1}: your team tests it` : "",
-      gl ? (gl.weeks > 1 ? `Weeks ${gl.start} to ${gl.start + gl.weeks - 1}: ${tl.goLives} go-live releases` : `Week ${gl.start}: go-live`) : "",
-      tl.weeks > (gl ? gl.start + gl.weeks - 1 : bEnd) ? `Weeks ${(gl ? gl.start + gl.weeks - 1 : bEnd) + 1} to ${tl.weeks}: support after go-live` : "",
-    ].filter(Boolean);
+    const parts = [`Weeks ${tl.milestones[0].week} to ${bEnd}: kickoff, then building and configuring the solution in stages`, ...releaseSummary(tl)];
     const dsg = by("design");
     d.para(`${dsg ? `The project starts with ${plural(dsg.weeks, "week")} of design and discovery. ` : ""}The plan runs for ${tl.weeks} weeks in total. A full chart follows later in this document.`);
     d.bullets(parts);

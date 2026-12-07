@@ -2,7 +2,7 @@ import { partnerSummary } from "./partner";
 import { describe, expect, it } from "vitest";
 import { calculate } from "./engine";
 import { newApp, newProject } from "./defaults";
-import { buildTimeline, weekDate } from "./timeline";
+import { buildTimeline, editTimelineItem, releaseSummary, weekDate } from "./timeline";
 
 function scoped(designWeeks = 0, qty = 6) {
   const p = newProject();
@@ -278,24 +278,64 @@ describe("go-live releases", () => {
     expect(tl.milestones.some((m) => m.label === "Final go-live")).toBe(false);
   });
 
-  it("shows the number of selected go-lives on the bar, the milestones and the count", () => {
+  it("gives each go-live its own UAT, go-live and support bars, in order", () => {
     const { tl } = withReleases(3);
     expect(tl.goLives).toBe(3);
-    const g = tl.items.find((i) => i.id === "golive")!;
-    expect(g.label).toBe("Go-live (3 releases)");
-    expect(g.weeks).toBe(3);
-    const first = tl.milestones.find((m) => m.label === "Go-live")!;
-    const last = tl.milestones.find((m) => m.label === "Final go-live")!;
-    expect(first.week).toBe(g.start);
-    expect(last.week).toBe(g.start + 2);
+    const get = (id: string) => tl.items.find((i) => i.id === id)!;
+    const fin = (i: { start: number; weeks: number }) => i.start + i.weeks - 1;
+    for (let r = 1; r <= 3; r++) {
+      const sfx = r === 1 ? "" : `-${r}`;
+      const uat = get(`uat${sfx}`);
+      const gl = get(`golive${sfx}`);
+      const soft = get(`soft${sfx}`);
+      const hyper = get(`hyper${sfx}`);
+      expect(uat.label).toBe(`Release ${r}: user acceptance testing`);
+      expect(gl.label).toBe(`Release ${r}: go-live`);
+      expect(gl.weeks).toBe(1);
+      expect(gl.start).toBe(fin(uat) + 1);
+      expect(soft.start).toBe(gl.start + 1);
+      expect(hyper.start).toBe(fin(soft) + 1);
+      if (r > 1) expect(uat.start).toBeGreaterThan(get(r === 2 ? "golive" : `golive-${r - 1}`).start);
+    }
+    expect(tl.milestones.filter((m) => m.label.startsWith("Go-live")).map((m) => m.label)).toEqual(["Go-live", "Go-live 2", "Go-live 3"]);
+    expect(tl.milestones.find((m) => m.label === "Go-live 3")!.week).toBe(get("golive-3").start);
+    expect(tl.weeks).toBeGreaterThanOrEqual(fin(get("hyper-3")));
   });
 
-  it("support starts after the last go-live and the plan still fits the weeks", () => {
-    const { tl } = withReleases(4);
-    const g = tl.items.find((i) => i.id === "golive")!;
-    const soft = tl.items.find((i) => i.id === "soft");
-    if (soft) expect(soft.start).toBe(g.start + g.weeks);
-    expect(tl.weeks).toBeGreaterThanOrEqual(g.start + g.weeks - 1);
+  it("staggers releases through the build so the plan keeps the estimated length", () => {
+    const { est, tl: three } = withReleases(3);
+    expect(three.weeks).toBe(est.weeks);
+    const g = (id: string) => three.items.find((i) => i.id === id)!.start;
+    expect(g("golive")).toBeLessThan(g("golive-2"));
+    expect(g("golive-2")).toBeLessThan(g("golive-3"));
+  });
+
+  it("splits testing and go-live hours across the releases without losing any", () => {
+    const { est, tl } = withReleases(3);
+    const sum = (prefix: string) => tl.items.filter((i) => i.id === prefix || i.id.startsWith(`${prefix}-`)).reduce((s, i) => s + i.hours, 0);
+    expect(sum("uat")).toBe(est.testingHours);
+    expect(sum("golive")).toBe(est.lines[88].i);
+    expect(sum("soft")).toBe(est.lines[87].i);
+    expect(sum("hyper")).toBe(est.lines[89].i);
+  });
+
+  it("documents describe each release", () => {
+    const { tl } = withReleases(2);
+    const lines = releaseSummary(tl);
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toMatch(/^Release 1 of 2: testing in week.*, then go-live in week \d+, then support in weeks \d+ to \d+$/);
+    expect(lines[1]).toMatch(/^Release 2 of 2:/);
+  });
+
+  it("dragging a later go-live moves its milestone", () => {
+    const p = scoped();
+    p.assumeDefaults = true;
+    p.inputs[88] = 2;
+    const est = calculate(p);
+    const base = buildTimeline(p, est);
+    const g2 = base.items.find((i) => i.id === "golive-2")!;
+    const moved = buildTimeline(editTimelineItem(p, "golive-2", { start: g2.start + 2 }), est);
+    expect(moved.milestones.find((m) => m.label === "Go-live 2")!.week).toBe(g2.start + 2);
   });
 
   it("reports no go-lives when none are selected and there is no support", () => {
