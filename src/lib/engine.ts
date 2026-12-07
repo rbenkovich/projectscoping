@@ -410,7 +410,7 @@ function review(
       if (value > 0) assumptions.push({ id: `row-${row}`, text: changed ? `${a.label}: ${value}.` : `${a.label}: ${value} (${a.basis}).` });
       adjustable.push({
         id: `row-${row}`,
-        text: value > 0 ? `${a.label}: ${value} (${changed ? `adjusted from ${a.qty}, the recommended value` : a.basis}).` : `${a.label}: none (${changed ? "removed" : a.basis}).`,
+        text: value > 0 ? `${a.label}: ${value} (${changed ? (a.qty > 0 ? `adjusted from ${a.qty}, the recommended value` : "entered in the Questionnaire") : a.basis}).` : `${a.label}: none (${changed ? "removed" : a.basis}).`,
         value,
         min: 0,
         step: 1,

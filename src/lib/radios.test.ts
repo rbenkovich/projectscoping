@@ -68,3 +68,34 @@ describe("radio buttons without assumed defaults", () => {
     expect(e.totalHours).toBeGreaterThan(base.totalHours);
   });
 });
+
+describe("an option on one application only adds that application's scope", () => {
+  const make = (n: number, flags: Record<string, boolean>[]) => {
+    const p = newProject();
+    p.assumeDefaults = true;
+    p.region = "AU";
+    p.migration = false;
+    p.apps = Array.from({ length: n }, (_, i) =>
+      newApp({ name: `App ${i}`, type: "Microsoft Entra ID", write: "Auto", auth: i === 0, ...(flags[i] ?? {}) }),
+    );
+    return p;
+  };
+  const projectWide = [49, 53, 54, 59, 62, 63, 66];
+
+  it.each(["lcm", "certs", "pwd", "ar", "sod"])("%s adds no project-wide quantities and no hours to other lines", (flag) => {
+    const off = calculate(make(4, []));
+    const on = calculate(make(4, [{}, { [flag]: true }]));
+    for (const row of projectWide) expect(on.lines[row].e).toBe(0);
+    const changed = Object.keys(on.lines).map(Number).filter((r) => r !== 98 && on.lines[r].i !== off.lines[r].i);
+    expect(changed.length).toBeGreaterThan(0);
+    expect(on.lines[8].i).toBe(off.lines[8].i);
+  });
+
+  it("a worksheet quantity entered in the Questionnaire is what adds lifecycle events", () => {
+    const p = make(4, [{}, { lcm: true }]);
+    p.inputs[53] = 3;
+    const e = calculate(p);
+    expect(e.lines[53].e).toBe(3);
+    expect(e.lines[53].i).toBe(3 * 6);
+  });
+});

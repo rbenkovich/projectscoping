@@ -218,7 +218,8 @@ describe("assumed defaults (minimal inputs)", () => {
     const est = calculate(minimal());
     expect(est.gaps).toEqual([]);
     expect(est.ready).toBe(true);
-    expect(est.assumptions.some((a) => a.id === "row-59" && a.text.includes("4"))).toBe(true);
+    expect(est.assumptions.some((a) => a.id === "row-59")).toBe(false);
+    expect(est.adjustable.find((a) => a.id === "row-59")?.value).toBe(0);
     expect(est.assumptions.some((a) => a.id === "team")).toBe(true);
     expect(est.totalCost).toBeGreaterThan(0);
   });
