@@ -757,8 +757,8 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .partner-tiles .good { background: #e8f6ee; border-color: #8fd0aa; }
 .partner-tiles .good strong { color: #1b6b44; }
 @media (max-width: 700px) { .partner-tiles { grid-template-columns: 1fr; } }
-.auth-source { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 14px 0; }
-.auth-source .group-head select { min-width: 220px; }
+.auth-source .card-head select { min-width: 240px; align-self: center; }
+.auth-source .auth-other { margin-top: 10px; width: 100%; }
 .auth-other { margin-top: 10px; width: 100%; }
 .seg.pm { flex: none; }
 .seg.pm button { width: 108px; white-space: normal; line-height: 1.25; text-align: center; padding: 6px 8px; }

@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useConnectors } from "../lib/connectorstore";
 import { newApp } from "../lib/defaults";
 import { MAX_APP_LINES, appComplexity } from "../lib/engine";
 import { WRITE_TYPES, type AppLine, type Project } from "../lib/model";
 import { AUTH_SOURCE_GROUPS, AUTH_SOURCE_OTHER, isKnownAuthSource } from "../data/authsources";
 import { AUTH_CONFIG_HOURS } from "../lib/engine";
-import { Card, Field, NumInput } from "./controls";
+import { Field, NumInput } from "./controls";
 
 const FLAGS: { key: keyof AppLine; label: string; title: string }[] = [
   { key: "auth", label: "Authoritative", title: "Authoritative source (identity data origin)" },
@@ -181,26 +181,53 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
     );
   };
 
-  const group = (title: string, hint: string, list: AppLine[], addLabel: string, onAdd: () => void, required = false) => (
-    <div className="app-group">
-      <header className="group-head">
+  const group = (title: string, hint: string, list: AppLine[], addLabel: string, onAdd: () => void, required = false, extra?: ReactNode) => (
+    <section className="card app-card">
+      <header className="card-head">
         <div>
-          <h3>{title} <span className="count">{list.length}</span>{required && <span className="req-tag">Required</span>}</h3>
-          <span className="hint">{hint}</span>
+          <h2>{title} <span className="count">{list.length}</span>{required && <span className="req-tag">Required</span>}</h2>
+          <p className="sub">{hint}</p>
         </div>
         <button className={`btn ${list.length === 0 ? "primary" : ""}`} onClick={onAdd}>{addLabel}</button>
       </header>
       {required && !list.some((a) => a.qty > 0) && <p className="needs" role="alert">At least one authoritative source is required. Add one with a quantity of 1 or more.</p>}
+      {extra}
       {list.length === 0 ? <div className="empty small">None yet.</div> : <div className="apps"><div className={`app-head ${compact ? "compact" : ""}`}><span /><span>Qty</span><span>Name</span><span>Connector</span><span>Write type</span><span>Options</span><span /></div>{list.map((a, i) => renderApp(a, i + 1))}</div>}
-    </div>
+    </section>
   );
 
   return (
-    <Card
-      title={compact ? "Applications and what they do" : "Application details"}
-    >
+    <>
       <datalist id="connectors">{connectors.map((c) => <option key={c.name} value={c.name} />)}</datalist>
-      {project.apps.length === 0 && <div className="empty">Nothing scoped yet. Add an authoritative source or application below, or drop documents and add what the Studio finds.</div>}
+      {group("Authoritative sources", "Where identity data originates, such as HR systems or directories.", sources, "+ Authoritative source", () => add({ auth: true }), true, project.apps.length === 0 ? <div className="empty">Nothing scoped yet. Add an authoritative source or application below, or drop documents and add what the Studio finds.</div> : undefined)}
+    <section className="card app-card auth-source">
+        <header className="card-head">
+          <div>
+            <h2>Authentication source</h2>
+            <p className="sub">Where users sign in. Choose one. Adds {AUTH_CONFIG_HOURS} hours of configuration.</p>
+          </div>
+          <select value={authSelect} aria-label="Authentication source" onChange={(e) => chooseAuth(e.target.value)}>
+            <option value="">None selected</option>
+            {AUTH_SOURCE_GROUPS.map((g) => (
+              <optgroup key={g.label} label={g.label}>
+                {g.options.map((o) => <option key={o} value={o}>{o}</option>)}
+              </optgroup>
+            ))}
+            <option value={AUTH_SOURCE_OTHER}>Other...</option>
+          </select>
+        </header>
+        {authSelect === AUTH_SOURCE_OTHER && (
+          <input
+            className="auth-other"
+            aria-label="Authentication source name"
+            placeholder="Name of the system people sign in with"
+            value={authName === "Other authentication source" ? "" : authName}
+            onChange={(e) => set((p) => ({ ...p, authSourceName: e.target.value.trim() ? e.target.value : "Other authentication source" }))}
+          />
+        )}
+      </section>
+      {group(compact ? "Applications and what they do" : "Applications", "Target applications and systems that identities are provisioned to or governed in.", targets, "+ Application", () => add(), false, (
+        <>
       <div className="global-bar">
         <div className="global-head">
           <div>
@@ -226,34 +253,8 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
           })}
         </div>
       </div>
-      {group("Authoritative sources", "Where identity data originates, such as HR systems or directories.", sources, "+ Authoritative source", () => add({ auth: true }), true)}
-      <div className="app-group auth-source">
-        <header className="group-head">
-          <div>
-            <h3>Authentication source</h3>
-            <span className="hint">Where users sign in. Choose one. Adds {AUTH_CONFIG_HOURS} hours of configuration.</span>
-          </div>
-          <select value={authSelect} aria-label="Authentication source" onChange={(e) => chooseAuth(e.target.value)}>
-            <option value="">None selected</option>
-            {AUTH_SOURCE_GROUPS.map((g) => (
-              <optgroup key={g.label} label={g.label}>
-                {g.options.map((o) => <option key={o} value={o}>{o}</option>)}
-              </optgroup>
-            ))}
-            <option value={AUTH_SOURCE_OTHER}>Other...</option>
-          </select>
-        </header>
-        {authSelect === AUTH_SOURCE_OTHER && (
-          <input
-            className="auth-other"
-            aria-label="Authentication source name"
-            placeholder="Name of the system people sign in with"
-            value={authName === "Other authentication source" ? "" : authName}
-            onChange={(e) => set((p) => ({ ...p, authSourceName: e.target.value.trim() ? e.target.value : "Other authentication source" }))}
-          />
-        )}
-      </div>
-      {group("Applications", "Target applications and systems that identities are provisioned to or governed in.", targets, "+ Application", () => add())}
+        </>
+      ))}
       {project.apps.length > MAX_APP_LINES && <p className="needs">The worksheet supports up to {MAX_APP_LINES} lines. Enter repeated apps of the same type as a quantity instead.</p>}
       {!compact && (
       <p className="hint">
@@ -261,6 +262,6 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
         An application can differ by feature (Active Directory is often Low for connectivity but High for LCM) - those complexities come from the connector library.
       </p>
       )}
-    </Card>
+    </>
   );
 }
