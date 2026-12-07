@@ -118,6 +118,11 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
           <NumInput value={a.qty} onChange={(v) => update(a.id, { qty: v ?? 0 })} width={56} />
           <input value={a.name} aria-label="Application name" placeholder="Application name" onChange={(e) => update(a.id, { name: e.target.value })} />
           <input list="connectors" className={unknown ? "invalid" : ""} value={a.type} placeholder="Connector type (start typing)" onChange={(e) => update(a.id, { type: e.target.value })} />
+          {a.auth && (
+            <span className="prof-cell" title="Identity profiles this source masters, for example staff and contractors. 1 means a single profile.">
+              <NumInput label="Identity profiles" value={a.profiles ?? 1} min={1} max={9} width={56} onChange={(v) => update(a.id, { profiles: v && v > 1 ? Math.round(v) : undefined })} />
+            </span>
+          )}
           <select value={a.write} onChange={(e) => update(a.id, { write: e.target.value as AppLine["write"] })} title={WRITE_TYPES.find((w) => w.value === a.write)?.help}>
             {WRITE_TYPES.map((w) => <option key={w.value} value={w.value} title={w.help}>{w.label}</option>)}
           </select>
@@ -144,35 +149,6 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
             <button className="icon-btn" title="Remove" onClick={() => remove(a.id)}>x</button>
           </div>
         </div>
-        {a.auth && (
-          <div className="profile-row">
-            <div className="profile-line">
-              <button
-                type="button"
-                role="switch"
-                aria-checked={(a.profiles ?? 1) > 1}
-                className={`flag ${(a.profiles ?? 1) > 1 ? "on" : ""}`}
-                onClick={() => update(a.id, { profiles: (a.profiles ?? 1) > 1 ? undefined : 2 })}
-              >
-                More than one identity profile
-              </button>
-              {(a.profiles ?? 1) > 1 ? (
-                <span className="assume-ctl" role="group" aria-label="Number of identity profiles">
-                  <button type="button" className="btn small" aria-label="Fewer profiles" disabled={(a.profiles ?? 2) <= 2} onClick={() => update(a.id, { profiles: Math.max(2, (a.profiles ?? 2) - 1) })}>-</button>
-                  <span className="assume-val">{a.profiles} profiles</span>
-                  <button type="button" className="btn small" aria-label="More profiles" onClick={() => update(a.id, { profiles: (a.profiles ?? 2) + 1 })}>+</button>
-                </span>
-              ) : (
-                <span className="hint">For example staff and contractors.</span>
-              )}
-            </div>
-            {(a.profiles ?? 1) > 1 && (
-              <p className="profile-note">
-                Each extra profile adds {PROFILE_HOURS} setup hours. With lifecycle management it also adds {PROFILE_LIFECYCLE_EVENTS} lifecycle events and {PROFILE_MAPPING_SETS} identity attribute mapping set. See Refine Assumptions.
-              </p>
-            )}
-          </div>
-        )}
         {a.qty === 0 && (a.parkedQty ?? 0) > 0 && (
           <div className="row-notes"><span className="deferred-tag" title="Moved out of the plan by the What-If simulator. Undo or reset it on the What-If tab.">Deferred to Phase 2 (was {a.parkedQty})</span></div>
         )}
@@ -231,7 +207,15 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
           </p>
         );
       })()}
-      {list.length === 0 ? <div className="empty small">None yet.</div> : <div className="apps"><div className={`app-head ${compact ? "compact" : ""}`}><span /><span>Qty</span><span>Name</span><span>Connector</span><span>Write type</span><span className="opt-head">{MATRIX.map((f) => <span key={f.key} title={f.title}>{f.label}</span>)}</span><span /></div>{list.map((a, i) => renderApp(a, i + 1))}</div>}
+      {(() => {
+        const multi = list.filter((a) => a.auth && a.qty > 0 && (a.profiles ?? 1) > 1);
+        return multi.length > 0 && (
+          <p className="hint-bar info" role="note">
+            {multi.map((a) => `${a.name || "An authoritative source"} has ${a.profiles} identity profiles`).join(", ")}. Each extra profile adds {PROFILE_HOURS} setup hours. With lifecycle management it also adds {PROFILE_LIFECYCLE_EVENTS} lifecycle events and {PROFILE_MAPPING_SETS} identity attribute mapping set, shown under Refine Assumptions.
+          </p>
+        );
+      })()}
+      {list.length === 0 ? <div className="empty small">None yet.</div> : <div className={`apps${list.some((a) => a.auth) ? " with-profiles" : ""}`}><div className={`app-head ${compact ? "compact" : ""}`}><span /><span>Qty</span><span>Name</span><span>Connector</span>{list.some((a) => a.auth) && <span title="Identity profiles this source masters, for example staff and contractors">Profiles</span>}<span>Write type</span><span className="opt-head">{MATRIX.map((f) => <span key={f.key} title={f.title}>{f.label}</span>)}</span><span /></div>{list.map((a, i) => renderApp(a, i + 1))}</div>}
     </section>
   );
 
