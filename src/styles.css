@@ -814,3 +814,25 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .price-pill { display: inline-flex; align-items: baseline; gap: 6px; font-size: 18px; font-weight: 800; color: var(--blue); background: var(--blue-soft); padding: 3px 12px; border-radius: 99px; white-space: nowrap; }
 .price-pill em { font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--amber); }
 .price-pill.provisional { background: var(--amber-soft); color: #6d4200; }
+
+.tl-meta { align-items: center; gap: 8px 10px; margin-bottom: 8px; }
+.tl-meta .tl-start { flex-direction: row; align-items: center; gap: 8px; }
+.tl-meta .tl-start .field-label { margin: 0; white-space: nowrap; }
+.tl-meta .tl-start input { width: 150px; padding-top: 5px; padding-bottom: 5px; }
+.tl-actions { margin-left: auto; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.tl-actions .row, .tl-actions .tl-export { display: flex; flex-direction: row; gap: 6px; margin: 0; }
+.tl-sep { width: 1px; height: 22px; background: var(--line); }
+.tl-hint { margin: 0 0 10px; font-size: 12px; color: var(--muted); line-height: 1.45; }
+
+.tl-inspector { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 16px; padding: 10px 12px; margin-bottom: 10px; }
+.tl-inspector .tl-name { flex: 1 1 170px; min-width: 150px; }
+.tl-inspector .tl-type { display: grid; gap: 4px; }
+.tl-inspector .tl-tracks { grid-column: auto; flex-wrap: nowrap; }
+.tl-inspector .tl-track { padding: 5px 9px; white-space: nowrap; }
+.tl-inspector .tl-step .hint, .tl-inspector .tl-step small { white-space: nowrap; }
+.tl-inspector .tl-inspector-actions { margin-left: auto; align-self: flex-start; padding-top: 19px; }
+
+.tl-inspector { display: grid; gap: 10px; }
+.tl-insp-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 20px; }
+.tl-insp-row .tl-name { flex: 1 1 220px; }
+.tl-inspector .tl-inspector-actions { padding-top: 0; margin-left: auto; align-self: center; }

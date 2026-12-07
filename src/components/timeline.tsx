@@ -82,7 +82,7 @@ export function TimelineStep({ project, est, set }: { project: Project; est: Est
     <>
       <Card
         title="Project timeline"
-        subtitle="An indicative plan, worked out from the hours, team size and pace. Bars show when each part of the work is expected to happen. It will be firmed up in the detailed plan."
+        subtitle="An indicative plan worked out from the hours, team size and pace. It will be firmed up in the detailed plan."
       >
 
         {tl.weeks === 0 ? (
@@ -96,10 +96,17 @@ export function TimelineStep({ project, est, set }: { project: Project; est: Est
                 <span className="field-label">Start date</span>
                 <input type="date" value={start ?? ""} onChange={(e) => set((p) => ({ ...p, startDate: e.target.value || undefined }))} />
               </label>
-              <div className="tl-export" role="group" aria-label="Export timeline">
-                <button className="btn small" disabled={!!busy} onClick={() => void exportPdf()}>{busy === "pdf" ? "Building..." : "PDF"}</button>
-                <button className="btn small" disabled={!!busy} onClick={() => void exportPng()}>{busy === "png" ? "Building..." : "Image"}</button>
-                <button className="btn small" disabled={!!busy} onClick={() => void exportCsv()} title="Opens in Excel or Project">Spreadsheet</button>
+              <div className="tl-actions">
+                <div className="row" role="group" aria-label="Edit timeline">
+                  <button className="btn small" onClick={addBar}>+ Add bar</button>
+                  <button className="btn small" disabled={!edited} onClick={resetAll} title="Put every bar back to the calculated plan">Reset to default</button>
+                </div>
+                <span className="tl-sep" aria-hidden />
+                <div className="tl-export" role="group" aria-label="Export timeline">
+                  <button className="btn small" disabled={!!busy} onClick={() => void exportPdf()}>{busy === "pdf" ? "Building..." : "PDF"}</button>
+                  <button className="btn small" disabled={!!busy} onClick={() => void exportPng()}>{busy === "png" ? "Building..." : "Image"}</button>
+                  <button className="btn small" disabled={!!busy} onClick={() => void exportCsv()} title="Opens in Excel or Project">Spreadsheet</button>
+                </div>
               </div>
             </div>
             <Inspector
@@ -110,13 +117,6 @@ export function TimelineStep({ project, est, set }: { project: Project; est: Est
               onReset={() => sel && set((pr) => resetTimelineItem(pr, sel.id))}
               onRemove={() => { if (sel) { patch(sel.id, { hidden: true }); setSelected(null); } }}
             />
-            <div className="tl-toolbar">
-              <span className="hint">Drag a bar to move it, or drag its ends to change the length. Arrow keys nudge the selected bar. Hold Shift to change its length. Changes update the plan only, not the price.</span>
-              <div className="row">
-                <button className="btn small" onClick={addBar}>+ Add bar</button>
-                <button className="btn small" disabled={!edited} onClick={resetAll} title="Put every bar back to the calculated plan">Reset to default</button>
-              </div>
-            </div>
             <div className="gantt-scroll">
               <div
                 ref={ganttRef}
@@ -243,27 +243,34 @@ function Stepper({ label, value, min, hint, onChange }: { label: string; value: 
 
 function Inspector({ item, start, custom, onPatch, onReset, onRemove }: { item: TimelineItem | null; start?: string; custom: boolean; onPatch: (p: { label?: string; track?: Track; start?: number; weeks?: number }) => void; onReset: () => void; onRemove: () => void }) {
   if (!item) {
-    return <div className="tl-inspector idle">Select a bar to rename it or change when it runs. You can also drag it straight on the chart.</div>;
+    return <p className="tl-hint">Select a bar to rename it or change when it runs. Drag a bar to move it, or drag its ends to change the length. Arrow keys nudge it and Shift with an arrow changes its length. Changes update the plan only, not the price.</p>;
   }
   const end = item.start + item.weeks - 1;
   const from = start ? shortDate(weekDate(start, item.start)) : `Week ${item.start}`;
   const to = start ? shortDate(weekDate(start, end, true)) : `Week ${end}`;
   return (
     <div className="tl-inspector">
+      <div className="tl-insp-row">
       <label className="tl-name">
         <span className="field-label">Bar</span>
         <input value={item.label} aria-label="Bar name" onChange={(e) => onPatch({ label: e.target.value })} />
       </label>
-      <div className="tl-tracks" role="group" aria-label="Bar type">
-        {(Object.keys(TRACK_LABEL) as Track[]).map((t) => (
-          <button key={t} type="button" className={`tl-track ${t}${item.track === t ? " on" : ""}`} onClick={() => onPatch({ track: t })}>{TRACK_LABEL[t]}</button>
-        ))}
+      <div className="tl-type">
+        <span className="field-label">Type</span>
+        <div className="tl-tracks" role="group" aria-label="Bar type">
+          {(Object.keys(TRACK_LABEL) as Track[]).map((t) => (
+            <button key={t} type="button" className={`tl-track ${t}${item.track === t ? " on" : ""}`} onClick={() => onPatch({ track: t })}>{TRACK_LABEL[t]}</button>
+          ))}
+        </div>
       </div>
+      </div>
+      <div className="tl-insp-row">
       <Stepper label="Starts" value={item.start} min={1} hint={from} onChange={(n) => onPatch({ start: n })} />
       <Stepper label="Length" value={item.weeks} min={1} hint={`${item.weeks} wk${item.weeks === 1 ? "" : "s"} · ends ${to}`} onChange={(n) => onPatch({ weeks: n })} />
       <div className="tl-inspector-actions">
         {!custom && <button className="btn small" onClick={onReset}>Reset</button>}
         <button className="btn small danger" onClick={onRemove}>Remove</button>
+      </div>
       </div>
     </div>
   );
