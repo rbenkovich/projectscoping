@@ -159,14 +159,14 @@ describe("documents", () => {
 });
 
 describe("context detection", () => {
-  it("finds apps, features, team and pace in free text", () => {
+  it("finds apps, features and pace in free text, and no team size", () => {
     const text =
       "Workday is the authoritative source with provisioning to Active Directory and Salesforce. Need password management and ServiceNow integration for 2 disconnected applications. 3 implementation engineers, medium paced. Migrating from IdentityIQ.";
     const f = detect(text, "notes.txt");
     const ids = f.map((x) => x.id);
-    expect(ids).toEqual(expect.arrayContaining(["app:Workday", "app:Microsoft Active Directory", "app:Salesforce", "feature:lcm", "feature:pwd", "integration:snowgov", "integration:snowtkt", "disconnected", "team:imp", "pace", "migration"]));
+    expect(ids).toEqual(expect.arrayContaining(["app:Workday", "app:Microsoft Active Directory", "app:Salesforce", "feature:lcm", "feature:pwd", "integration:snowgov", "integration:snowtkt", "disconnected", "pace", "migration"]));
     const r = applyFindings(newProject(), f);
-    expect(r.project.params.impCount).toBe(3);
+    expect(f.some((x) => x.kind === ("team" as string))).toBe(false);
     expect(r.project.params.pace).toBe("medium");
     expect(r.project.migration).toBe(true);
     expect(r.project.apps.find((a) => a.type === "Workday")!.auth).toBe(true);

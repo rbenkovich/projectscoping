@@ -111,8 +111,15 @@ textarea { resize: vertical; }
 .adv textarea { margin-top: 8px; }
 
 .find-group + .find-group { margin-top: 8px; }
-.find { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; padding: 10px 0; border-top: 1px solid var(--line); align-items: start; }
+.find { display: grid; grid-template-columns: 1fr auto auto; gap: 6px 12px; padding: 10px 0; border-top: 1px solid var(--line); align-items: start; }
 .find blockquote { grid-column: 1 / 2; margin: 0 0 0 26px; padding: 6px 10px; border-left: 3px solid #c3d0f3; background: #f5f8ff; color: #3b4660; font-size: 12px; border-radius: 0 6px 6px 0; }
+.find-name { display: inline-flex; align-items: center; gap: 5px; padding: 0; margin: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.find-name:hover strong { color: var(--blue); text-decoration: underline; }
+.find-name .chev { font-size: 10px; color: var(--muted); width: 10px; }
+.find { padding: 7px 0; }
+.find > .btn { grid-column: 3; grid-row: 1; width: auto; }
+.find > .find-qty { grid-column: 2; grid-row: 1; margin: 0; }
+.find > blockquote { grid-row: 2; }
 .find cite { display: block; margin-top: 2px; color: var(--muted); font-style: normal; font-size: 11px; }
 .notes { margin: 12px 0 0; padding: 10px 14px 10px 28px; background: var(--blue-soft); border-radius: 10px; color: #223a80; font-size: 13px; }
 .chips-label { margin-top: 14px; font-size: 12px; font-weight: 600; color: var(--muted); }

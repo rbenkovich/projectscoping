@@ -180,7 +180,7 @@ export function authoritativeSources(text: string): NamedSource[] {
   return out;
 }
 
-export type FindingKind = "app" | "feature" | "integration" | "disconnected" | "pace" | "migration" | "team" | "profiles";
+export type FindingKind = "app" | "feature" | "integration" | "disconnected" | "pace" | "migration" | "profiles";
 
 export interface Finding {
   id: string;
@@ -476,21 +476,6 @@ export function detect(raw: string, source: string): Finding[] {
   const mig = find(/identityiq|\biiq\b|migrat(e|ion) (from|to)|saas upgrade/i);
   if (mig) add({ id: "migration", kind: "migration", label: "IIQ to ISC migration", detail: "Uses the migration multipliers and the migration blended rate", snippet: mig.snippet, payload: {} });
 
-  const eng = find(/(\d+|one|two|three|four|five|six)\s+(?:full[- ]time\s+)?(implementation engineers?|implementers?|implementation consultants?|engineers?|consultants?)/i);
-  if (eng) {
-    const n = toNum(eng.m[1]);
-    if (n >= 1 && n <= 10) add({ id: "team:imp", kind: "team", label: `${n} implementation engineer(s)`, snippet: eng.snippet, payload: { field: "impCount", value: n } });
-  }
-  const arch = find(/(\d+|one|two|three|four)\s+(?:solution\s+)?architects?/i);
-  if (arch) {
-    const n = toNum(arch.m[1]);
-    if (n >= 1 && n <= 6) add({ id: "team:sa", kind: "team", label: `${n} solution architect(s)`, snippet: arch.snippet, payload: { field: "saCount", value: n } });
-  }
-  const pm = find(/(\d+)\s*(?:hours?|hrs?)\s*(?:per|a|\/)\s*week[^.\n]{0,60}project manage|project manage[^.\n]{0,60}?(\d+)\s*(?:hours?|hrs?)\s*(?:per|a|\/)\s*week/i);
-  if (pm) {
-    const n = Number(pm.m[1] ?? pm.m[2]);
-    if (n > 0 && n <= 40) add({ id: "team:pm", kind: "team", label: `Project manager ${n} hrs/week`, snippet: pm.snippet, payload: { field: "pmOverride", value: n } });
-  }
   return out;
 }
 
@@ -612,10 +597,6 @@ export function applyFindings(base: Project, chosen: Finding[]): { project: Proj
   const pace = chosen.find((f) => f.kind === "pace");
   if (pace) p.params.pace = pace.payload.pace as "fast" | "medium";
   if (has("migration")) p.migration = true;
-  for (const f of chosen.filter((x) => x.kind === "team")) {
-    const field = f.payload.field as "impCount" | "saCount" | "pmOverride";
-    p.params[field] = f.payload.value as number;
-  }
   const sap = added.find((a) => a.type === "SAP Direct");
   if (sap) notes.push(`"${sap.name}" was mapped to the SAP Direct connector. Change it if a different SAP connector applies.`);
   notes.push("Quantities that were not in your documents use worksheet defaults. They are listed under Assumptions and can be changed under Refine.");

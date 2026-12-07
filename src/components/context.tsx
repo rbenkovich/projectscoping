@@ -36,13 +36,12 @@ const KIND_LABEL: Record<Finding["kind"], string> = {
   disconnected: "Disconnected applications",
   pace: "Pace",
   migration: "Migration",
-  team: "Team",
   profiles: "Identity profiles",
 };
 const GROUPS: { key: string; kind: Finding["kind"]; label: string; auth?: boolean }[] = [
   { key: "auth", kind: "app", label: "Authoritative sources", auth: true },
   { key: "app", kind: "app", label: KIND_LABEL.app, auth: false },
-  ...(["feature", "integration", "disconnected", "profiles", "team", "pace", "migration"] as const).map((k) => ({ key: k, kind: k, label: KIND_LABEL[k] })),
+  ...(["feature", "integration", "disconnected", "profiles", "pace", "migration"] as const).map((k) => ({ key: k, kind: k, label: KIND_LABEL[k] })),
 ];
 
 function Wrap({ landing, children }: { landing: boolean; children: React.ReactNode }) {
@@ -56,6 +55,8 @@ export function ContextStep({ project, docs, setDocs, applied, setApplied, setPr
   const setPaste = landing ? landing.setNotes : setOwnPaste;
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
+  const [open_, setOpenQuote] = useState<Set<string>>(new Set());
+  const toggleQuote = (id: string) => setOpenQuote((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const input = useRef<HTMLInputElement>(null);
 
   const addText = (name: string, text: string, note?: string) =>
@@ -137,7 +138,16 @@ export function ContextStep({ project, docs, setDocs, applied, setApplied, setPr
                     <label className="check">
                       <input type="checkbox" checked={selected.has(f.id)} onChange={() => toggle(f.id)} />
                       <span>
-                        <strong>{f.kind === "app" ? String(f.payload.label) : f.label}</strong>
+                        <button
+                          type="button"
+                          className={`find-name ${open_.has(f.id) ? "open" : ""}`}
+                          aria-expanded={open_.has(f.id)}
+                          title="Show where this was found in your documents"
+                          onClick={(e) => { e.preventDefault(); toggleQuote(f.id); }}
+                        >
+                          <span className="chev" aria-hidden>{open_.has(f.id) ? "\u25be" : "\u25b8"}</span>
+                          <strong>{f.kind === "app" ? String(f.payload.label) : f.label}</strong>
+                        </button>
                         {f.detail && <span className="hint block">{f.detail}</span>}
                       </span>
                     </label>
@@ -147,7 +157,7 @@ export function ContextStep({ project, docs, setDocs, applied, setApplied, setPr
                         <NumInput value={qtyOf(f)} min={1} max={500} width={84} onChange={(v) => setQtys((q) => ({ ...q, [f.id]: v && v > 0 ? v : 1 }))} />
                       </label>
                     )}
-                    <blockquote>{f.snippet}<cite>{f.sources.join(", ")}</cite></blockquote>
+                    {open_.has(f.id) && <blockquote>{f.snippet}<cite>{f.sources.join(", ")}</cite></blockquote>}
                     <button className="btn small ghost" onClick={() => setSkipped((s) => new Set([...s, f.id]))}>Dismiss</button>
                   </div>
                 ))}
