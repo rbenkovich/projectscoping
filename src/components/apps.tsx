@@ -199,6 +199,33 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
   return (
     <>
       <datalist id="connectors">{connectors.map((c) => <option key={c.name} value={c.name} />)}</datalist>
+      <section className="card app-card global-card">
+    <div className="global-bar">
+      <div className="global-head">
+        <div>
+          <h3>Settings for all applications</h3>
+          <span className="hint">Click an option to turn it on or off for every application at once. New applications start with these settings. Fine-tune any single application below with Edit options.</span>
+        </div>
+        <label className="global-write">
+          <span>Write type</span>
+          <select value={allWrite} onChange={(e) => setAllWrite(e.target.value as AppLine["write"])}>
+            {allWrite === "" && <option value="" disabled>Mixed</option>}
+            {WRITE_TYPES.map((w) => <option key={w.value} value={w.value}>{w.label}</option>)}
+          </select>
+        </label>
+      </div>
+      <div className="flags">
+        {globals.map((f) => {
+          const st = state(f.key);
+          return (
+            <button key={f.key} type="button" title={`${f.title}. ${st === "some" ? "Set on some applications." : ""}`} className={`flag ${st === "all" ? "on" : st === "some" ? "partial" : ""}`} onClick={() => setAll(f.key)}>
+              {f.label}{st === "some" ? " (some)" : ""}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+      </section>
       {group("Authoritative sources", "Where identity data originates, such as HR systems or directories.", sources, "+ Authoritative source", () => add({ auth: true }), true, project.apps.length === 0 ? <div className="empty">Nothing scoped yet. Add an authoritative source or application below, or drop documents and add what the Studio finds.</div> : undefined)}
     <section className="card app-card auth-source">
         <header className="card-head">
@@ -226,35 +253,7 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
           />
         )}
       </section>
-      {group(compact ? "Applications and what they do" : "Applications", "Target applications and systems that identities are provisioned to or governed in.", targets, "+ Application", () => add(), false, (
-        <>
-      <div className="global-bar">
-        <div className="global-head">
-          <div>
-            <h3>Settings for all applications</h3>
-            <span className="hint">Click an option to turn it on or off for every application at once. New applications start with these settings. Fine-tune any single application below with Edit options.</span>
-          </div>
-          <label className="global-write">
-            <span>Write type</span>
-            <select value={allWrite} onChange={(e) => setAllWrite(e.target.value as AppLine["write"])}>
-              {allWrite === "" && <option value="" disabled>Mixed</option>}
-              {WRITE_TYPES.map((w) => <option key={w.value} value={w.value}>{w.label}</option>)}
-            </select>
-          </label>
-        </div>
-        <div className="flags">
-          {globals.map((f) => {
-            const st = state(f.key);
-            return (
-              <button key={f.key} type="button" title={`${f.title}. ${st === "some" ? "Set on some applications." : ""}`} className={`flag ${st === "all" ? "on" : st === "some" ? "partial" : ""}`} onClick={() => setAll(f.key)}>
-                {f.label}{st === "some" ? " (some)" : ""}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-        </>
-      ))}
+      {group(compact ? "Applications and what they do" : "Applications", "Target applications and systems that identities are provisioned to or governed in.", targets, "+ Application", () => add())}
       {project.apps.length > MAX_APP_LINES && <p className="needs">The worksheet supports up to {MAX_APP_LINES} lines. Enter repeated apps of the same type as a quantity instead.</p>}
       {!compact && (
       <p className="hint">
