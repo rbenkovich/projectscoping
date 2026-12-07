@@ -605,12 +605,15 @@ export default function App() {
               >
                 {unsaved ? "Save" : "Saved"}
               </button>
-              <button className="btn small" onClick={() => setShowVersions(true)} aria-haspopup="dialog">Versions{versions.length ? ` (${versions.length})` : ""}</button>
-              {publishedVersion && (
-                <button className={`btn small published-pill${publishedMatches ? "" : " changed"}`} onClick={() => setShowVersions(true)} title={publishedMatches ? "The scope matches the published version" : "The scope has changed since it was published"}>
-                  Published (v{publishedVersion.n}){publishedMatches ? "" : " - edited"}
-                </button>
-              )}
+              <button
+                className={`btn small${publishedVersion ? " versions-published" : ""}`}
+                onClick={() => setShowVersions(true)}
+                aria-haspopup="dialog"
+                title={publishedVersion ? (publishedMatches ? "Published: the scope matches the published version" : "Published, but the scope has changed since") : undefined}
+              >
+                Versions{versions.length ? ` (${versions.length})` : ""}
+                {publishedVersion && <span className="ver-pub-mark">{`· Published v${publishedVersion.n}${publishedMatches ? "" : ", edited"}`}</span>}
+              </button>
               <button className="btn small publish-btn" onClick={() => setPublishing(true)} title="Mark the current scope as the final version sent to the customer">Publish</button>
               <div className="menu-wrap" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setMoreMenu(false); }}>
                 <button className="btn small" aria-haspopup="menu" aria-expanded={moreMenu} onClick={() => setMoreMenu((v) => !v)}>More</button>

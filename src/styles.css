@@ -712,8 +712,6 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .menu-item:disabled:hover { background: none; }
 .btn.publish-btn { background: #1b6b44; border-color: #1b6b44; color: #fff; }
 .btn.publish-btn:hover { background: #155636; }
-.btn.published-pill { background: #e8f6ee; border-color: #8fd0aa; color: #1b6b44; font-weight: 600; }
-.btn.published-pill.changed { background: #fff4de; border-color: #e5c27a; color: #8a5a00; }
 
 .ver-title-row { display: flex; justify-content: space-between; align-items: center; }
 .ver-title-row h2 { margin: 0; }
@@ -786,3 +784,6 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 @media (max-width: 760px) { .ho-stats { grid-template-columns: repeat(2, 1fr); } .ho-lists { grid-template-columns: 1fr; } }
 .modal.handover .modal-foot { justify-content: space-between; align-items: center; }
 .tbl.ho-wbs td:nth-child(2), .tbl.ho-wbs td:nth-child(4), .tbl.ho-wbs th:nth-child(2), .tbl.ho-wbs th:nth-child(4) { text-align: left; }
+
+.btn.versions-published { border-color: #8fd0aa; color: #1b6b44; }
+.ver-pub-mark { font-weight: 600; margin-left: 4px; }
