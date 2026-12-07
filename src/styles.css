@@ -235,13 +235,17 @@ textarea { resize: vertical; }
 
 .params { padding: 20px 22px; }
 .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 4px; }
-.tile { background: #f1f3f7; border: 1px solid transparent; border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
-.tile.changed { background: #eef3ff; border-color: #b9cbff; }
-.tile label { font-weight: 700; font-size: 13px; }
-.tile p { margin: 0; font-size: 12px; color: var(--muted); min-height: 32px; }
+.tile { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.tile:hover, .tile:focus-within { border-color: #9db4ee; box-shadow: 0 1px 4px rgba(40, 80, 200, 0.08); }
+.tile.changed { background: #f5f8ff; border-color: #b9cbff; }
+.tile label { font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tile-tag { font-size: 10.5px; font-weight: 600; letter-spacing: 0.02em; padding: 2px 7px; border-radius: 999px; background: #eef1f6; color: #5b667d; }
+.tile-tag.edited { background: var(--blue); color: #fff; }
+.tile p { margin: 0; font-size: 12px; color: var(--muted); }
 .tile-input { display: flex; align-items: center; gap: 8px; margin-top: auto; flex-wrap: wrap; }
-.tile-input input { width: 92px; padding: 6px 8px; }
-.tile-input input.isdefault { color: #8a94a8; background: #f8f9fb; }
+.tile-input input { width: 104px; padding: 7px 10px; font-weight: 600; font-size: 15px; border: 1.5px solid #9fb0d6; background: #fff; color: var(--ink); cursor: text; }
+.tile-input input:hover { border-color: var(--blue); }
+.tile-input input.edited { border-color: var(--blue); background: #fff; }
 .unit { color: var(--muted); font-size: 12px; }
 .linkbtn { background: none; border: 0; color: var(--blue); cursor: pointer; font: inherit; font-size: 12px; text-decoration: underline; padding: 0 4px; }
 .effect { display: flex; gap: 22px; align-items: baseline; flex-wrap: wrap; margin-top: 14px; padding: 10px 14px; border-radius: 10px; background: #fafbfd; border: 1px solid var(--line); color: var(--muted); }

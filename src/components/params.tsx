@@ -136,6 +136,7 @@ export function ParamsPanel({ project, est, set }: Props) {
       <header className="card-head">
         <div>
           <h2>Project parameters</h2>
+          <p className="sub">Every value here is editable. Click a box and type to change it; the estimate updates straight away. Values marked Default can be overridden at any time.</p>
         </div>
         <div className="row">
           <div className="seg pace" title="Fast: architect 15 + implementer 30 tech hrs/week each. Medium: 10 + 20.">
@@ -149,12 +150,16 @@ export function ParamsPanel({ project, est, set }: Props) {
       <div className="tiles">
         {tiles.map((t) => (
           <div key={t.id} className={`tile ${t.changed ? "changed" : ""}`}>
-            <label htmlFor={`p-${t.id}`}>{t.label}</label>
+            <label htmlFor={`p-${t.id}`}>
+              {t.label}
+              <span className={`tile-tag ${t.changed ? "edited" : ""}`}>{t.changed ? "Edited" : "Default"}</span>
+            </label>
+            {t.help && <p>{t.help}</p>}
             <div className="tile-input">
               <input
                 id={`p-${t.id}`}
                 type="number"
-                className={t.changed ? "" : "isdefault"}
+                className={t.changed ? "edited" : ""}
                 value={t.value ?? ""}
                 placeholder={t.placeholder ?? "0"}
                 min={t.min ?? 0}
