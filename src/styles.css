@@ -869,11 +869,11 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .app-row .dlabel { display: none; }
 @media (max-width: 1100px) { .app-row .dlabel { display: block; } .flag-grid { display: flex; gap: 9px; align-items: flex-start; } }
 
-.profile-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 2px 8px 8px 44px; font-size: 13px; }
-.profile-row .check span { white-space: nowrap; }
-.profile-count { display: inline-flex; align-items: center; gap: 8px; }
-.profile-count .hint { font-size: 12px; }
-.profile-count .hint { white-space: nowrap; }
+.profile-row { display: grid; gap: 4px; margin: 0 10px 8px 42px; padding: 7px 10px; background: #f6f8fd; border-left: 3px solid #cdd8f5; border-radius: 0 8px 8px 0; font-size: 13px; }
+.profile-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.profile-line .hint { font-size: 12px; }
+.profile-line .assume-val { min-width: 74px; text-align: center; font-weight: 600; }
+.profile-note { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.45; }
 
 .wi-target { grid-template-columns: 220px 1fr; align-items: start; margin-bottom: 8px; }
 .wi-target-input { width: 100%; }

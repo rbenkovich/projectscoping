@@ -146,19 +146,30 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
         </div>
         {a.auth && (
           <div className="profile-row">
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={(a.profiles ?? 1) > 1}
-                onChange={(e) => update(a.id, { profiles: e.target.checked ? 2 : undefined })}
-              />
-              <span>More than one identity profile (for example staff and contractors)</span>
-            </label>
+            <div className="profile-line">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={(a.profiles ?? 1) > 1}
+                className={`flag ${(a.profiles ?? 1) > 1 ? "on" : ""}`}
+                onClick={() => update(a.id, { profiles: (a.profiles ?? 1) > 1 ? undefined : 2 })}
+              >
+                More than one identity profile
+              </button>
+              {(a.profiles ?? 1) > 1 ? (
+                <span className="assume-ctl" role="group" aria-label="Number of identity profiles">
+                  <button type="button" className="btn small" aria-label="Fewer profiles" disabled={(a.profiles ?? 2) <= 2} onClick={() => update(a.id, { profiles: Math.max(2, (a.profiles ?? 2) - 1) })}>-</button>
+                  <span className="assume-val">{a.profiles} profiles</span>
+                  <button type="button" className="btn small" aria-label="More profiles" onClick={() => update(a.id, { profiles: (a.profiles ?? 2) + 1 })}>+</button>
+                </span>
+              ) : (
+                <span className="hint">For example staff and contractors.</span>
+              )}
+            </div>
             {(a.profiles ?? 1) > 1 && (
-              <span className="profile-count">
-                <NumInput value={a.profiles ?? 2} onChange={(v) => update(a.id, { profiles: Math.max(2, Math.round(v ?? 2)) })} width={56} />
-                <span className="hint">identity profiles. Each extra one adds {PROFILE_HOURS} setup hours and, with lifecycle management, {PROFILE_LIFECYCLE_EVENTS} lifecycle events and {PROFILE_MAPPING_SETS} identity attribute mapping set, shown under Refine Assumptions.</span>
-              </span>
+              <p className="profile-note">
+                Each extra profile adds {PROFILE_HOURS} setup hours. With lifecycle management it also adds {PROFILE_LIFECYCLE_EVENTS} lifecycle events and {PROFILE_MAPPING_SETS} identity attribute mapping set. See Refine Assumptions.
+              </p>
             )}
           </div>
         )}
