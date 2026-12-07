@@ -48,7 +48,8 @@ describe("only the selected authentication source is an authentication source", 
   it("document analysis no longer flags directory apps as authentication sources", () => {
     const p = newProject();
     const found = detect("We use Microsoft Active Directory (3000 accounts) and Okta for sign-in.", "notes");
-    const out = applyFindings(p, found.map((f) => f.id));
+    expect(found.some((f) => f.kind === "app")).toBe(true);
+    const out = applyFindings(p, found);
     expect(out.project.apps.some((a) => a.authSource)).toBe(false);
   });
 
