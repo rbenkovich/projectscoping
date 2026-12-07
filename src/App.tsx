@@ -17,6 +17,7 @@ import { ScopeDialog, type ScopeMeta } from "./components/scopedialog";
 import { countryForLegacyRegion } from "./data/countries";
 import { ShareDialog } from "./components/share";
 import { SfdcDialog } from "./components/sfdc";
+import { HandoverDialog } from "./components/handover";
 import { decodeScope, payloadFromHash } from "./lib/share";
 import { mergeSharedSkus, usePricebookVersion } from "./lib/pricebook";
 import { PriceBookStep } from "./components/pricebook";
@@ -111,6 +112,7 @@ export default function App() {
   const [gearOpen, setGearOpen] = useState(false);
   const [dialog, setDialog] = useState<null | "edit">(null);
   const [sfdc, setSfdc] = useState(false);
+  const [handover, setHandover] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [showVersions, setShowVersions] = useState(false);
@@ -627,6 +629,15 @@ export default function App() {
                       <strong>Create Salesforce Opportunity</strong>
                       <span>{est.ready ? "Create an opportunity with quote lines" : "Answer the required questions first"}</span>
                     </button>
+                    <button
+                      role="menuitem"
+                      className="menu-item"
+                      disabled={!est.ready}
+                      onClick={() => { setMoreMenu(false); setHandover(true); }}
+                    >
+                      <strong>Create kickoff pack</strong>
+                      <span>{est.ready ? "Hand the sold scope to delivery: Certinia files and a kickoff brief" : "Answer the required questions first"}</span>
+                    </button>
                     <button role="menuitem" className="menu-item danger" onClick={() => { setMoreMenu(false); setConfirmClear(true); }}>
                       <strong>Clear scope</strong>
                       <span>Start this scope again from blank</span>
@@ -737,6 +748,7 @@ export default function App() {
 
       {sharing && <ShareDialog project={project} onClose={() => setSharing(false)} />}
 
+      {handover && <HandoverDialog project={project} est={est} set={set} onClose={() => setHandover(false)} />}
       {sfdc && <SfdcDialog opp={buildOpportunity(project, est)} onClose={() => setSfdc(false)} />}
 
       {dialog && (

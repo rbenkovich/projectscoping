@@ -142,6 +142,13 @@ export interface WhatIfBaseline {
   roleRates: Partial<Record<RoleKey, number>>;
 }
 
+export interface Handover {
+  oppId: string;
+  manager: string;
+  closedOn: string;
+  closedWon: boolean;
+}
+
 export type PartnerRole = "pm" | "arch" | "imp" | "other";
 
 export interface Partner {
@@ -175,6 +182,7 @@ export interface Project {
   thirdTenant?: boolean | null;
   authSourceName?: string | null;
   partner?: Partner | null;
+  handover?: Handover | null;
   apps: AppLine[];
   inputs: Record<number, number | null>;
   overrides: Record<number, number>;
