@@ -34,12 +34,7 @@ export function SowStep({ project, est }: { project: Project; est: Estimate }) {
   return (
     <Card
       title="Statement of work"
-      subtitle="Statement of work on the SailPoint SOW template: sources, services, resourcing and fees, assumptions, change management and signatures."
-      aside={
-        <button className="btn small primary" disabled={!est.ready || busy} onClick={() => void generate()}>
-          {busy ? "Building SOW..." : "Download SOW (.docx)"}
-        </button>
-      }
+      subtitle="On the SailPoint SOW template: sources, services, resourcing and fees, assumptions, change management and signatures."
     >
       {error && <div className="notice" role="alert">{error}</div>}
       {!est.ready ? (
@@ -49,6 +44,11 @@ export function SowStep({ project, est }: { project: Project; est: Estimate }) {
           Word format. Includes {counts?.assumptions ?? "..."} assumptions and {counts?.outOfScope ?? "..."} out-of-scope clauses built from your calculator settings. Open it in Word and accept the prompt to update fields so the contents page numbers fill in.
         </p>
       )}
+      <div className="card-actions">
+        <button className="btn primary" disabled={!est.ready || busy} onClick={() => void generate()}>
+          {busy ? "Building SOW..." : "Download SOW (.docx)"}
+        </button>
+      </div>
     </Card>
   );
 }

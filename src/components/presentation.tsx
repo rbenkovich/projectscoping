@@ -40,11 +40,6 @@ export function PresentationStep({ project, est }: { project: Project; est: Esti
     <Card
       title="PowerPoint presentation"
       subtitle="Customer-ready deck for a sales conversation."
-      aside={
-        <button className="btn small primary" disabled={!est.ready || busy} onClick={() => void generate()}>
-          {busy ? "Building deck..." : "Download PowerPoint (.pptx)"}
-        </button>
-      }
     >
       {error && <div className="notice" role="alert">{error}</div>}
       {!est.ready ? (
@@ -78,6 +73,11 @@ export function PresentationStep({ project, est }: { project: Project; est: Esti
           <p className="muted">The deck uses the SailPoint theme. The timeline is indicative and the figures are budgetary.</p>
         </div>
       )}
+      <div className="card-actions">
+        <button className="btn primary" disabled={!est.ready || busy} onClick={() => void generate()}>
+          {busy ? "Building deck..." : "Download PowerPoint (.pptx)"}
+        </button>
+      </div>
     </Card>
   );
 }

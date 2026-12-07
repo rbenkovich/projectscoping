@@ -107,7 +107,7 @@ export function ReviewStep({
         );
       })()}
 
-      <div className="review-top">
+      <div className="review-docs">
       <Card
         title="Budgetary Quote"
         subtitle="Customer quote with executive summary, scope, timeline and fees."
@@ -125,7 +125,8 @@ export function ReviewStep({
           <input type="checkbox" checked={!!project.includeFixedPrice} onChange={(e) => set((p) => ({ ...p, includeFixedPrice: e.target.checked }))} />
           <span>Include a fixed-price option <span className="muted">(30% above time and materials). Only add if the customer asks.</span></span>
         </label>
-        <div className="row wrap">
+        {!est.ready && <p className="needs">Answer the {est.gaps.length} required question(s) above to unlock the quote.</p>}
+        <div className="card-actions">
           <button className="btn primary" disabled={!est.ready || !!busy} onClick={() => onDownload("pdf")}>
             {busy === "pdf" ? "Building PDF..." : "Download PDF"}
           </button>
@@ -133,13 +134,11 @@ export function ReviewStep({
             {busy === "docx" ? "Building Word document..." : "Download Word (.docx)"}
           </button>
         </div>
-        {!est.ready && <p className="needs">Answer the {est.gaps.length} required question(s) above to unlock the quote.</p>}
       </Card>
 
         <PresentationStep project={project} est={est} />
+        <SowStep project={project} est={est} />
       </div>
-
-      <SowStep project={project} est={est} />
 
       <Card title={est.ready ? "Estimate summary" : "Estimate summary (provisional)"}>
         <SummaryView project={project} est={est} dense />
