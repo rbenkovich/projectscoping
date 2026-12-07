@@ -10,6 +10,8 @@ export interface Settings {
   country: string;
   pace: Pace | null;
   contingencyPct: number;
+  sfLoginUrl: string;
+  sfClientId: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -17,6 +19,8 @@ export const DEFAULT_SETTINGS: Settings = {
   country: DEFAULT_COUNTRY,
   pace: "medium",
   contingencyPct: Math.round(DEFAULT_CONTINGENCY * 100),
+  sfLoginUrl: "https://login.salesforce.com",
+  sfClientId: "",
 };
 
 function load(): Settings {
@@ -29,6 +33,8 @@ function load(): Settings {
       country: v.country && COUNTRY_BY_CODE[v.country] ? v.country : DEFAULT_COUNTRY,
       pace: v.pace === "fast" ? "fast" : "medium",
       contingencyPct: typeof v.contingencyPct === "number" && v.contingencyPct >= 0 ? v.contingencyPct : DEFAULT_SETTINGS.contingencyPct,
+      sfLoginUrl: typeof v.sfLoginUrl === "string" && v.sfLoginUrl.trim() ? v.sfLoginUrl : DEFAULT_SETTINGS.sfLoginUrl,
+      sfClientId: typeof v.sfClientId === "string" ? v.sfClientId : "",
     };
   } catch {
     return DEFAULT_SETTINGS;

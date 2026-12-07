@@ -187,7 +187,7 @@ export function ContextStep({ project, docs, setDocs, applied, setApplied, setPr
           <div className="drop-icon" aria-hidden>
             <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16V4m0 0L7 9m5-5 5 5" /><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></svg>
           </div>
-          <strong>Drag and drop files or emails here</strong>
+          <strong>Drag and drop files, Slack messages, Teams transcripts, or E-mails here</strong>
           <span>or click to browse</span>
           <input ref={input} type="file" multiple hidden onChange={(e) => { ingest(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
         </div>

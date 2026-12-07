@@ -961,3 +961,28 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .qs-covered li em { font-style: normal; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .qs-covered .hint { margin: 8px 0 0; }
 @media (max-width: 760px) { .qs-stats { grid-template-columns: 1fr 1fr 1fr; } }
+
+.settings-sub { margin: 26px 0 4px; font-size: 15px; }
+.settings-note { max-width: 860px; margin: 0 0 14px; }
+.modal.rr { width: min(980px, 100%); max-height: 92vh; overflow-y: auto; display: grid; gap: 12px; align-content: start; }
+.modal.rr h2, .modal.rr > .hint { margin: 0; }
+.modal.rr .modal-foot { position: sticky; bottom: -24px; background: #fff; padding: 12px 0 0; margin-top: 0; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); }
+.rr-sec { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 10px; }
+.rr-sec h3 { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.rr-conn { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #f5f7fb; font-size: 13px; }
+.rr-conn.ok { background: #eef8f1; border-color: #bfe3cb; }
+.rr-conn.warn { background: #fff7e6; border-color: #f1d9a6; }
+.rr-conn em { font-style: normal; color: var(--muted); margin-left: 6px; font-size: 12px; }
+.rr-opps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.rr-opps button { width: 100%; display: grid; gap: 2px; text-align: left; justify-content: start; height: auto; padding: 8px 12px; }
+.rr-opps span { font-size: 12px; color: var(--muted); font-weight: 400; }
+.rr-tbl td { vertical-align: middle; }
+.rr-tbl input:not([type=checkbox]) { width: 100%; min-width: 0; }
+.rr-tbl input[type=number] { width: 80px; text-align: right; }
+.rr-tbl input[type=date] { width: 138px; }
+.rr-tbl tr.off { opacity: 0.5; }
+.rr-res { max-width: 220px; font-size: 12px; }
+.rr-res .ok { color: #1b6b44; font-weight: 600; }
+.rr-res .bad { color: #9b1c1c; display: block; overflow-wrap: anywhere; }
+.rr-adv { grid-template-columns: 1fr 2fr; }
+.rr-extra textarea { width: 100%; font-family: ui-monospace, monospace; font-size: 12px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; }

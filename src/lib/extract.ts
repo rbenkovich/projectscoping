@@ -102,6 +102,19 @@ async function pptxText(buf: ArrayBuffer): Promise<string> {
   return parts.join("\n\n");
 }
 
+/** Teams and Zoom transcripts: keep the speech and speakers, drop the cue numbers and timings. */
+export function captionsText(raw: string): string {
+  return raw
+    .replace(/^\uFEFF?WEBVTT[^\n]*\n/, "")
+    .split(/\r?\n/)
+    .filter((l) => !/^\s*\d+\s*$/.test(l) && !/^\s*(\d{1,2}:)?\d{2}:\d{2}[.,]\d{3}\s*-->/.test(l) && !/^(NOTE|STYLE)\b/.test(l))
+    .join("\n")
+    .replace(/<v\s+([^>]+)>/g, "$1: ")
+    .replace(/<\/?[^>]+>/g, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 export interface Extracted {
   text: string;
   note?: string;
@@ -114,6 +127,8 @@ export async function extractText(file: File): Promise<Extracted> {
   let note: string | undefined;
   if (["txt", "md", "csv", "json", "log", "rtf", "xml", "yaml", "yml", "tsv"].includes(e) || file.type.startsWith("text/plain")) {
     text = await file.text();
+  } else if (["vtt", "srt"].includes(e)) {
+    text = captionsText(await file.text());
   } else if (e === "eml") {
     text = parseEml(await file.text());
   } else if (["html", "htm"].includes(e)) {
@@ -137,7 +152,7 @@ export async function extractText(file: File): Promise<Extracted> {
     text = printableRuns(new Uint8Array(await file.arrayBuffer()));
     note = "Legacy Office format read on a best-effort basis. Save as .docx / .pptx / .xlsx for better results.";
   } else {
-    throw new Error(`Unsupported file type ".${e}". Try PDF, DOCX, PPTX, XLSX, EML, MSG, TXT, MD or CSV.`);
+    throw new Error(`Unsupported file type ".${e}". Try PDF, DOCX, PPTX, XLSX, EML, MSG, VTT, TXT, MD or CSV.`);
   }
   text = text.replace(/\u0000/g, "").replace(/[ \t]+\n/g, "\n");
   if (text.length > MAX_CHARS) {

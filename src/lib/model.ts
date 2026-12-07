@@ -151,6 +151,18 @@ export interface Handover {
   closedWon: boolean;
 }
 
+export interface RaisedRequest {
+  key: string;
+  id: string;
+  at: string;
+}
+
+export interface ResourceRequests {
+  oppId: string;
+  oppName: string;
+  raised: RaisedRequest[];
+}
+
 export type PartnerRole = "pm" | "arch" | "imp" | "other";
 
 export interface Partner {
@@ -185,6 +197,7 @@ export interface Project {
   authSourceName?: string | null;
   partner?: Partner | null;
   handover?: Handover | null;
+  resourceRequests?: ResourceRequests | null;
   assumptionReasons?: Record<string, string>;
   ackFlags?: string[];
   apps: AppLine[];

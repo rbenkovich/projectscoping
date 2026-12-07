@@ -20,6 +20,7 @@ import { ShareDialog } from "./components/share";
 import { SfdcDialog } from "./components/sfdc";
 import { HandoverDialog } from "./components/handover";
 import { QuestionsDialog } from "./components/questions";
+import { ResourceRequestDialog } from "./components/resourcerequest";
 import { decodeScope, payloadFromHash } from "./lib/share";
 import { mergeSharedSkus, usePricebookVersion } from "./lib/pricebook";
 import { PriceBookStep } from "./components/pricebook";
@@ -119,6 +120,7 @@ export default function App() {
   const [sfdc, setSfdc] = useState(false);
   const [handover, setHandover] = useState(false);
   const [questions, setQuestions] = useState(false);
+  const [resourceReq, setResourceReq] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [showVersions, setShowVersions] = useState(false);
@@ -689,6 +691,15 @@ export default function App() {
                       role="menuitem"
                       className="menu-item"
                       disabled={!est.ready}
+                      onClick={() => { setMoreMenu(false); setResourceReq(true); }}
+                    >
+                      <strong>Raise Resource Request</strong>
+                      <span>{est.ready ? "Raise Certinia resource requests on the opportunity in Salesforce" : "Answer the required questions first"}</span>
+                    </button>
+                    <button
+                      role="menuitem"
+                      className="menu-item"
+                      disabled={!est.ready}
                       onClick={() => { setMoreMenu(false); setHandover(true); }}
                     >
                       <strong>Create kickoff pack</strong>
@@ -804,6 +815,7 @@ export default function App() {
 
       {sharing && <ShareDialog project={project} onClose={() => setSharing(false)} />}
 
+      {resourceReq && <ResourceRequestDialog project={project} est={est} set={set} onOpenSettings={() => { setResourceReq(false); setPanel("settings"); }} onClose={() => setResourceReq(false)} />}
       {questions && <QuestionsDialog project={project} est={est} docs={docs} onClose={() => setQuestions(false)} />}
       {handover && <HandoverDialog project={project} est={est} set={set} onClose={() => setHandover(false)} />}
       {sfdc && <SfdcDialog opp={buildOpportunity(project, est)} onClose={() => setSfdc(false)} />}

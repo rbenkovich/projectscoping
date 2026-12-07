@@ -208,3 +208,11 @@ describe("APRA RFQ", () => {
     expect(Number(merged.find((x) => x.id === "app:Microsoft Active Directory")!.payload.qty)).toBe(1);
   });
 });
+
+import { captionsText } from "./extract";
+describe("captions", () => {
+  it("keeps speech and speakers and drops timings", () => {
+    const out = captionsText("WEBVTT\n\n1\n00:00:01.000 --> 00:00:04.000\n<v Sam Lee>We have 6 Workday sources.</v>\n\n2\n00:00:05.000 --> 00:00:06.000\n<v Ana>OK</v>\n");
+    expect(out).toBe("Sam Lee: We have 6 Workday sources.\n\nAna: OK");
+  });
+});
