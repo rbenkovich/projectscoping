@@ -276,12 +276,20 @@ export function detect(text: string, source: string): Finding[] {
   const snow = find(/service[\s-]?now/i) ?? find(/\bSNOW\b/);
   if (snow) {
     add({
-      id: "integration:snow",
+      id: "integration:snowgov",
       kind: "integration",
-      label: "ServiceNow governance connector and ticketing integration",
-      detail: "Adds the ServiceNow governance connector (read only) and the service desk ticketing integration. Included whenever ServiceNow or SNOW is mentioned",
+      label: "ServiceNow governance connector",
+      detail: "Adds the ServiceNow connector as a read only source. Included whenever ServiceNow or SNOW is mentioned",
       snippet: snow.snippet,
-      payload: { key: "snow" },
+      payload: { key: "snowgov" },
+    });
+    add({
+      id: "integration:snowtkt",
+      kind: "integration",
+      label: "ServiceNow ticketing integration",
+      detail: "Adds the OOTB service desk integration so requests can be fulfilled by tickets. Included whenever ServiceNow or SNOW is mentioned",
+      snippet: snow.snippet,
+      payload: { key: "snowtkt" },
     });
     const catalogWord = find(/(?:service[\s-]?now|\bSNOW\b)[^.\n]{0,40}catalog|catalog[^.\n]{0,40}(?:service[\s-]?now|\bSNOW\b)/i);
     const accessRequest = find(/access[- ]requests?|request(ing)? access|request portal/i);
@@ -415,7 +423,7 @@ export function applyFindings(base: Project, chosen: Finding[]): { project: Proj
       }),
     );
   }
-  if (!existing.has("ServiceNow") && has("integration", "snow")) {
+  if (!existing.has("ServiceNow") && has("integration", "snowgov")) {
     added.push(newApp({ name: "ServiceNow (governance connector)", type: "ServiceNow" }));
   }
   const disc = chosen.find((f) => f.kind === "disconnected");
@@ -426,7 +434,7 @@ export function applyFindings(base: Project, chosen: Finding[]): { project: Proj
   const all = [...p.apps, ...added];
   p.apps = [...all.filter((a) => a.auth), ...all.filter((a) => !a.auth)];
 
-  if (has("integration", "snow")) p.inputs[35] = 1;
+  if (has("integration", "snowtkt")) p.inputs[35] = 1;
   if (has("integration", "snowcat")) p.inputs[69] = 1;
   if (has("integration", "slack")) p.inputs[71] = 1;
   if (has("integration", "teams")) p.inputs[70] = 1;

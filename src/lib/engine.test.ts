@@ -164,7 +164,7 @@ describe("context detection", () => {
       "Workday is the authoritative source with provisioning to Active Directory and Salesforce. Need password management and ServiceNow integration for 2 disconnected applications. 3 implementation engineers, medium paced. Migrating from IdentityIQ.";
     const f = detect(text, "notes.txt");
     const ids = f.map((x) => x.id);
-    expect(ids).toEqual(expect.arrayContaining(["app:Workday", "app:Microsoft Active Directory", "app:Salesforce", "feature:lcm", "feature:pwd", "integration:snow", "disconnected", "team:imp", "pace", "migration"]));
+    expect(ids).toEqual(expect.arrayContaining(["app:Workday", "app:Microsoft Active Directory", "app:Salesforce", "feature:lcm", "feature:pwd", "integration:snowgov", "integration:snowtkt", "disconnected", "team:imp", "pace", "migration"]));
     const r = applyFindings(newProject(), f);
     expect(r.project.params.impCount).toBe(3);
     expect(r.project.params.pace).toBe("medium");
@@ -178,12 +178,21 @@ describe("ServiceNow context", () => {
   const ids = (t: string) => detect(t, "n.txt").map((f) => f.id);
   it("adds the governance connector and ticketing whenever ServiceNow or SNOW is mentioned", () => {
     for (const t of ["We use ServiceNow today.", "Tickets go to SNOW.", "service-now for incidents"]) {
-      expect(ids(t)).toContain("integration:snow");
+      expect(ids(t)).toEqual(expect.arrayContaining(["integration:snowgov", "integration:snowtkt"]));
       const r = applyFindings(newProject(), detect(t, "n.txt"));
       expect(r.project.apps.some((a) => a.type === "ServiceNow")).toBe(true);
       expect(r.project.inputs[35]).toBe(1);
     }
-    expect(ids("It will snow in winter.")).not.toContain("integration:snow");
+    expect(ids("It will snow in winter.").filter((i) => i.startsWith("integration:snow"))).toEqual([]);
+  });
+  it("lets the governance connector and ticketing be applied separately", () => {
+    const f = detect("Use ServiceNow for tickets.", "n.txt");
+    const gov = applyFindings(newProject(), f.filter((x) => x.id === "integration:snowgov")).project;
+    expect(gov.apps.some((a) => a.type === "ServiceNow")).toBe(true);
+    expect(gov.inputs[35]).toBeUndefined();
+    const tkt = applyFindings(newProject(), f.filter((x) => x.id === "integration:snowtkt")).project;
+    expect(tkt.apps.some((a) => a.type === "ServiceNow")).toBe(false);
+    expect(tkt.inputs[35]).toBe(1);
   });
   it("selects the catalog integration when access requests and ServiceNow are both mentioned", () => {
     expect(ids("Staff raise access requests in ServiceNow.")).toContain("integration:snowcat");
