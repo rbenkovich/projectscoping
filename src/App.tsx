@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ContextDoc } from "./components/context";
 import { LibraryView } from "./components/library";
 import { SettingsView } from "./components/settings";
@@ -12,6 +12,7 @@ import { RefineStep } from "./components/refine";
 import { ReviewStep } from "./components/review";
 import { Landing } from "./components/landing";
 import { PublishDialog, VersionsDialog } from "./components/versions";
+import { VersionControl } from "./components/versionmenu";
 import { addVersionComment, deleteVersion, listVersions, publishedOf, publishVersion, removeScopeVersions, restoreProject, saveVersion, sameSnapshot, type Version } from "./lib/versions";
 import { ScopeDialog, type ScopeMeta } from "./components/scopedialog";
 import { countryForLegacyRegion } from "./data/countries";
@@ -155,6 +156,21 @@ export default function App() {
     refreshVersions();
     if (!r.stored) setNotice("The version could not be stored because browser storage is full. Delete older versions and try again.");
   };
+
+  const saveRef = useRef<() => void>(() => {});
+  saveRef.current = () => {
+    if (unsaved) saveNow();
+  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        saveRef.current();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
 
   const publishNow = () => {
@@ -604,22 +620,16 @@ export default function App() {
                   </div>
                 )}
               </div>
-              <button
-                className={`btn small save-btn ${unsaved ? "unsaved" : "saved"}`}
-                onClick={() => saveNow()}
-                title={unsaved ? "You have changes that are not saved as a version" : versions[0] ? `Saved ${new Date(versions[0].savedAt).toLocaleString()}` : "Nothing to save yet"}
-              >
-                {unsaved ? "Save" : "Saved"}
-              </button>
-              <button
-                className={`btn small${publishedMatches ? " versions-published" : ""}`}
-                onClick={() => setShowVersions(true)}
-                aria-haspopup="dialog"
-                title={publishedMatches ? `The scope matches the published version (v${publishedVersion!.n})` : undefined}
-              >
-                Versions{versions.length ? ` (${versions.length})` : ""}
-              </button>
-              <button className="btn small publish-btn" onClick={() => setPublishing(true)} title="Mark the current scope as the final version sent to the customer">Publish</button>
+              <VersionControl
+                versions={versions}
+                unsaved={unsaved}
+                published={publishedVersion}
+                publishedMatches={publishedMatches}
+                onSave={() => saveNow()}
+                onSaveWithNote={() => setShowVersions(true)}
+                onPublish={() => setPublishing(true)}
+                onHistory={() => setShowVersions(true)}
+              />
               <div className="menu-wrap" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setMoreMenu(false); }}>
                 <button className="btn small" aria-haspopup="menu" aria-expanded={moreMenu} onClick={() => setMoreMenu((v) => !v)}>More</button>
                 {moreMenu && (
