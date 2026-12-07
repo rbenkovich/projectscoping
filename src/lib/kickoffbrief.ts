@@ -11,6 +11,7 @@ import {
   TextRun,
   WidthType,
 } from "docx";
+import { isAuthSourceLine } from "./defaults";
 import { regionName } from "../data/regions";
 import { money, num } from "./format";
 import { partnerSummary } from "./partner";
@@ -125,7 +126,7 @@ export async function buildKickoffBrief(p: Project, e: Estimate): Promise<Blob> 
     ...sold.map(([t, x]) => lead(t, x)),
     grid(
       ["System", "Connector", "Qty", "Role"],
-      systems.map((a) => [a.name || a.type, a.type, String(a.qty), [a.authSource && !a.auth ? "Authentication source" : "", a.auth ? "Authoritative source" : "", a.write !== "NA" ? a.write : ""].filter(Boolean).join(". ") || "Auto"]),
+      systems.map((a) => [a.name || a.type, a.type, String(a.qty), [isAuthSourceLine(a) && !a.auth ? "Authentication source" : "", a.auth ? "Authoritative source" : "", a.write !== "NA" ? a.write : ""].filter(Boolean).join(". ") || "Auto"]),
       [2],
     ),
     heading("3. Team and resourcing"),

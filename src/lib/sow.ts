@@ -4,7 +4,7 @@ import { CONNECTORS } from "../data/connectors";
 import { LINES } from "../data/lines";
 import { addUpdateFields, esc, paraLike, paraText, rowsOf, setExpected, setRow, simpleTable, splitBody, textOf, withRows } from "./docxkit";
 import type { AppLine, Estimate, Project } from "./model";
-import { authSourceLine } from "./defaults";
+import { authSourceLine, isAuthSourceLine } from "./defaults";
 import { deferredNames } from "./whatif";
 import { names, plural } from "./narrative";
 import { buildTimeline, shortDate, weekDate } from "./timeline";
@@ -26,7 +26,7 @@ export const customerOf = (p: Project) => p.customer.officialName || p.customerN
 function sourceGroups(p: Project) {
   const apps = [...live(p), ...(authSourceLine(p) ? [authSourceLine(p)!] : [])];
   const authoritative = apps.filter((a) => a.auth || a.type === "NELM");
-  const authentication = apps.filter((a) => !authoritative.includes(a) && a.authSource);
+  const authentication = apps.filter((a) => !authoritative.includes(a) && isAuthSourceLine(a));
   const data = apps.filter((a) => !authoritative.includes(a) && !authentication.includes(a));
   return { authoritative, authentication, data };
 }

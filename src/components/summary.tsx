@@ -86,7 +86,7 @@ export function SummaryView({ project, est: live, compact = false, dense = false
       {side && (
       <div className="sum-head">
         {!dense && <div className="sum-title">{est.ready ? "Live estimate" : "Live estimate (provisional)"}</div>}
-        <div className="sum-big">
+        <div className={`sum-big${money(est.totalCost, cur).length > 14 ? " xlong" : money(est.totalCost, cur).length > 10 ? " long" : ""}`}>
           <Flash v={Math.round(est.totalCost)}>{money(est.totalCost, cur)}</Flash>
           {delta !== 0 && <span className={`delta ${delta > 0 ? "up" : "down"}`}>{delta > 0 ? "+" : "-"}{money(Math.abs(delta), cur)}</span>}
         </div>

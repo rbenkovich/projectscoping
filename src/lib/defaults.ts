@@ -32,6 +32,8 @@ export const DEFAULT_PARAMS: Params = {
   hourlyRate: null,
 };
 
+const AUTH_SOURCE_ID = "auth-source";
+
 export const DEFAULT_CONTINGENCY = 0.2;
 
 export interface AssumedLine {
@@ -127,7 +129,10 @@ export function newProject(): Project {
 }
 
 /** The chosen authentication source as a document line, or null. It adds fixed hours, not connector hours. */
+/** The one authentication source chosen for the project. Application lines never count as one. */
+export const isAuthSourceLine = (a: AppLine) => a.id === AUTH_SOURCE_ID;
+
 export function authSourceLine(p: Project): AppLine | null {
   const name = p.authSourceName?.trim();
-  return name ? newApp({ id: "auth-source", qty: 1, name, type: name, authSource: true, write: "NA" }) : null;
+  return name ? newApp({ id: AUTH_SOURCE_ID, qty: 1, name, type: name, authSource: true, write: "NA" }) : null;
 }

@@ -25,7 +25,6 @@ const MATRIX: { key: keyof AppLine; label: string; title: string }[] = [
 ];
 
 const EXTRA_FLAGS: { key: keyof AppLine; label: string; title: string }[] = [
-  { key: "authSource", label: "Authentication src", title: "Authentication source (shown in documents only, no hours)" },
   { key: "preImpl", label: "Pre-implemented", title: "Already implemented: adds features to an existing source without foundation hours" },
   { key: "prevWS", label: "Prior WS build", title: "Previously Services-built WebServices connector: reduces complexity" },
 ];

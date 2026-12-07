@@ -113,6 +113,9 @@ class DocxWriter implements QuoteWriter {
   }
   kpis(items: { label: string; value: string }[]) {
     const w = Math.floor(PAGE_W / items.length);
+    const longest = Math.max(...items.map((it) => it.value.length));
+    const room = (w - 280) / 20;
+    const size = Math.max(18, Math.min(32, Math.floor((room / (0.62 * longest)) * 2)));
     this.children.push(
       new Table({
         width: { size: w * items.length, type: WidthType.DXA },
@@ -128,7 +131,7 @@ class DocxWriter implements QuoteWriter {
                   margins: { top: 140, bottom: 140, left: 160, right: 120 },
                   children: [
                     new Paragraph({ spacing: { after: 40 }, children: [this.run(it.label, { color: MUTED, size: 18 })] }),
-                    new Paragraph({ children: [this.run(it.value, { bold: true, size: 32, color: this.brand })] }),
+                    new Paragraph({ children: [this.run(it.value, { bold: true, size, color: this.brand })] }),
                   ],
                 }),
             ),

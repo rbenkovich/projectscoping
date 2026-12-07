@@ -563,7 +563,6 @@ export function applyFindings(base: Project, chosen: Finding[]): { project: Proj
         name: f.payload.label as string,
         type,
         auth,
-        authSource: type === "Microsoft Active Directory" || type === "Okta",
         certs,
         lcm: !auth && lcm,
         pwd: !auth && pwd,

@@ -9,7 +9,7 @@ import { drawGantt, ganttHeight } from "./ganttdraw";
 import { costParagraph, fixedPriceLabel, includedItems, monthsText, plural } from "./narrative";
 import { TRACK_LABEL, buildTimeline, releaseSummary, shortDate, weekDate, type Timeline, type Track } from "./timeline";
 import type { AppLine, Estimate, Project } from "./model";
-import { authSourceLine } from "./defaults";
+import { authSourceLine, isAuthSourceLine } from "./defaults";
 import { deferredNames } from "./whatif";
 
 const BLUE: [number, number, number] = [31, 79, 216];
@@ -165,13 +165,19 @@ class Doc {
     const w = (this.textW - gap * (items.length - 1)) / items.length;
     const h = 62;
     this.ensure(h + 16);
+    const inner = w - 20;
+    let size = 20;
+    p.setFont(this.font, "bold");
+    for (const it of items) {
+      while (size > 10 && p.setFontSize(size).getTextWidth(it.value) > inner) size -= 0.5;
+    }
     items.forEach((it, i) => {
       const x = MARGIN + i * (w + gap);
       p.setFillColor(...tint(this.brand, 0.92)).roundedRect(x, this.y, w, h, 6, 6, "F");
       p.setFont(this.font, "normal").setFontSize(11).setTextColor(...MUTED);
-      p.text(it.label, x + 10, this.y + 20);
-      p.setFont(this.font, "bold").setFontSize(20).setTextColor(...this.brand);
-      p.text(p.splitTextToSize(it.value, w - 16)[0], x + 10, this.y + 47);
+      p.text(p.splitTextToSize(it.label, inner)[0], x + 10, this.y + 20);
+      p.setFont(this.font, "bold").setFontSize(size).setTextColor(...this.brand);
+      p.text(it.value, x + 10, this.y + 47);
     });
     p.setTextColor(...INK);
     this.y += h + 18;
@@ -229,7 +235,7 @@ export function caps(a: AppLine) {
 export function groups(p: Project) {
   const apps = [...live(p), ...(authSourceLine(p) ? [authSourceLine(p)!] : [])];
   const authoritative = apps.filter((a) => a.auth || a.type === "NELM");
-  const authentication = apps.filter((a) => !authoritative.includes(a) && a.authSource);
+  const authentication = apps.filter((a) => !authoritative.includes(a) && isAuthSourceLine(a));
   const data = apps.filter((a) => !authoritative.includes(a) && !authentication.includes(a));
   return [
     { title: "Authoritative Sources", apps: authoritative },

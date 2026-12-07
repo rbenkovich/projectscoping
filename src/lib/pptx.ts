@@ -358,8 +358,10 @@ export function planDeck(project: Project, est: Estimate, opts: DeckOptions): Sl
       ];
       const gap = 250000;
       const w = (WIDTH - 3 * gap) / 4;
+      const room = w / 12700 - 24;
+      const tileSz = Math.max(1400, Math.min(2600, Math.floor((room / (0.62 * Math.max(...tiles.map(([, t]) => t.length)))) * 100)));
       tiles.forEach(([h, t], i) =>
-        s.box(`Tile ${i + 1}`, LEFT + i * (w + gap), 3050000, w, 2250000, [P(h, { sz: 1600, bold: true, color: "415364", algn: "ctr" }), P(" ", { sz: 800 }), P(t, { sz: 2600, bold: true, color: "0033A1", algn: "ctr" })], { fill: "F4F7FB", geom: "roundRect", ins: 150000 }),
+        s.box(`Tile ${i + 1}`, LEFT + i * (w + gap), 3050000, w, 2250000, [P(h, { sz: 1600, bold: true, color: "415364", algn: "ctr" }), P(" ", { sz: 800 }), P(t, { sz: tileSz, bold: true, color: "0033A1", algn: "ctr" })], { fill: "F4F7FB", geom: "roundRect", ins: 150000 }),
       );
     }),
   );
