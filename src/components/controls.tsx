@@ -91,6 +91,17 @@ export function Card({ title, subtitle, children, aside }: { title?: string; sub
   );
 }
 
+export function AckBar({ title, hint, onRestore }: { title: string; hint: string; onRestore: () => void }) {
+  return (
+    <div className="ack-bar">
+      <span className="ack-check" aria-hidden>&#10003;</span>
+      <strong>{title}</strong>
+      <span className="muted">{hint}</span>
+      <button type="button" className="btn small" onClick={onRestore}>Restore</button>
+    </div>
+  );
+}
+
 export function Q({ label, hint, required, optional, missing, children }: { label: string; hint?: string; required?: boolean; optional?: boolean; missing?: string | false; children: ReactNode }) {
   return (
     <div className={`q${missing ? " q-missing" : ""}`} aria-invalid={missing ? true : undefined}>

@@ -2,7 +2,7 @@ import { DISCLAIMER, money, num } from "../lib/format";
 import type { Estimate, Project } from "../lib/model";
 import { customerFromTitle } from "../lib/branding";
 import { logoKey, logoStatus } from "../lib/logoverify";
-import { Card } from "./controls";
+import { AckBar, Card } from "./controls";
 import { FlagsCard } from "./flags";
 import { setAcknowledged } from "../lib/flags";
 import { ReasonField, changedAssumptions, formatAdjust } from "./assumptions";
@@ -80,11 +80,7 @@ export function ReviewStep({
         const acked = ackKey !== "" && (project.ackFlags ?? []).includes(ackKey);
         if (acked)
           return (
-            <Card
-              title={`Assumptions changed (${changed.length}) - acknowledged`}
-              subtitle="Collapsed for now. Restore to review the changes and edit their reasons."
-              aside={<button type="button" className="btn small" onClick={() => set((p) => setAcknowledged(p, ackKey, false))}>Restore</button>}
-            />
+            <AckBar title={`Assumptions changed (${changed.length}) acknowledged`} hint="Restore to review or edit the reasons." onRestore={() => set((p) => setAcknowledged(p, ackKey, false))} />
           );
         return (
           <Card

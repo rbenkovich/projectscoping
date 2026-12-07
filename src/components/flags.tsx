@@ -1,6 +1,6 @@
 import type { Estimate, Project } from "../lib/model";
 import { fixFor, setAcknowledged, splitFlags } from "../lib/flags";
-import { Card } from "./controls";
+import { AckBar, Card } from "./controls";
 
 type SetFn = (fn: (p: Project) => Project) => void;
 
@@ -25,11 +25,7 @@ export function FlagsCard({ project, est, set, goto }: { project: Project; est: 
 
   if (open.length === 0 && acknowledged.length > 0)
     return (
-      <Card
-        title={`Review flags (${acknowledged.length}) - acknowledged`}
-        subtitle="Collapsed for now. Restore to see the flags again."
-        aside={<button type="button" className="btn small" onClick={restoreAll}>Restore</button>}
-      />
+      <AckBar title={`Review flags (${acknowledged.length}) acknowledged`} hint="Hidden until restored." onRestore={restoreAll} />
     );
 
   return (

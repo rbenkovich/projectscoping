@@ -994,3 +994,9 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .rr-res .bad { color: #9b1c1c; display: block; overflow-wrap: anywhere; }
 .rr-adv { grid-template-columns: 1fr 2fr; }
 .rr-extra textarea { width: 100%; font-family: ui-monospace, monospace; font-size: 12px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; }
+
+.ack-bar { display: flex; align-items: center; gap: 10px; padding: 6px 12px; min-height: 38px; background: #f5f7fb; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; }
+.ack-bar strong { font-weight: 600; }
+.ack-bar .muted { flex: 1; min-width: 0; font-size: 12px; }
+.ack-bar .btn { padding: 3px 10px; }
+.ack-check { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #1b6b44; color: #fff; font-size: 11px; line-height: 1; flex: none; }
