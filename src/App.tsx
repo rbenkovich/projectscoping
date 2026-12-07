@@ -28,6 +28,7 @@ import { Card } from "./components/controls";
 import { AppsStep } from "./components/apps";
 import { StartStep } from "./components/start";
 import { SummaryView } from "./components/summary";
+import { setAcknowledged } from "./lib/flags";
 import { CustomerStep } from "./components/customer";
 import { lookupCompany } from "./lib/company";
 import { searchCompany } from "./lib/websearch";
@@ -606,13 +607,12 @@ export default function App() {
                 {unsaved ? "Save" : "Saved"}
               </button>
               <button
-                className={`btn small${publishedVersion ? " versions-published" : ""}`}
+                className={`btn small${publishedMatches ? " versions-published" : ""}`}
                 onClick={() => setShowVersions(true)}
                 aria-haspopup="dialog"
-                title={publishedVersion ? (publishedMatches ? "Published: the scope matches the published version" : "Published, but the scope has changed since") : undefined}
+                title={publishedMatches ? `The scope matches the published version (v${publishedVersion!.n})` : undefined}
               >
                 Versions{versions.length ? ` (${versions.length})` : ""}
-                {publishedVersion && <span className="ver-pub-mark">{`· Published v${publishedVersion.n}${publishedMatches ? "" : ", edited"}`}</span>}
               </button>
               <button className="btn small publish-btn" onClick={() => setPublishing(true)} title="Mark the current scope as the final version sent to the customer">Publish</button>
               <div className="menu-wrap" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setMoreMenu(false); }}>
@@ -702,7 +702,7 @@ export default function App() {
 
             {step !== "review" && step !== "whatif" && (
               <aside className="summary">
-                <SummaryView project={project} est={est} compact onGaps={() => go(est.ready ? "review" : est.gaps[0]?.step ?? "start")} />
+                <SummaryView project={project} est={est} compact onGaps={() => go(est.ready ? "review" : est.gaps[0]?.step ?? "start")} onResolve={go} onAck={(id) => set((p) => setAcknowledged(p, id, true))} />
               </aside>
             )}
           </div>

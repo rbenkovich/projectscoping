@@ -3,6 +3,7 @@ import { regionName } from "../data/regions";
 import { DISCLAIMER, money, num } from "../lib/format";
 import type { Estimate, Project } from "../lib/model";
 import { partnerSummary } from "../lib/partner";
+import { FlagButtons } from "./flags";
 
 function Flash({ v, children }: { v: string | number; children: ReactNode }) {
   return (
@@ -33,6 +34,8 @@ interface Props {
   dense?: boolean;
   part?: "side" | "detail";
   onGaps?: () => void;
+  onResolve?: (step: string) => void;
+  onAck?: (id: string) => void;
 }
 
 function Section({ title, open, children, meta }: { title: string; open?: boolean; children: ReactNode; meta?: ReactNode }) {
@@ -58,7 +61,7 @@ function zeroed(e: Estimate): Estimate {
   };
 }
 
-export function SummaryView({ project, est: live, compact = false, dense = false, part = "side", onGaps }: Props) {
+export function SummaryView({ project, est: live, compact = false, dense = false, part = "side", onGaps, onResolve, onAck }: Props) {
   const side = part === "side";
   const blank = !project.apps.some((a) => a.qty > 0);
   const est = blank ? zeroed(live) : live;
@@ -93,8 +96,13 @@ export function SummaryView({ project, est: live, compact = false, dense = false
         {onGaps && !est.ready && (
           <button className="gapbtn" onClick={onGaps}>{est.gaps.length} required answer{est.gaps.length === 1 ? "" : "s"} left - figures are provisional</button>
         )}
-        {est.warnings.filter((w) => w.level === "warn").map((w) => (
-          <div className="sum-flag" key={w.id}>{w.text}</div>
+        {est.warnings.filter((w) => w.level === "warn" && !(project.ackFlags ?? []).includes(w.id)).map((w) => (
+          <div className="sum-flag" key={w.id}>
+            <span>{w.text}</span>
+            {(onResolve || onAck) && (
+              <FlagButtons id={w.id} onResolve={onResolve} onAck={onAck} short />
+            )}
+          </div>
         ))}
       </div>
       )}

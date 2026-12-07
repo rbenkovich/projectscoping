@@ -184,6 +184,7 @@ export interface Project {
   partner?: Partner | null;
   handover?: Handover | null;
   assumptionReasons?: Record<string, string>;
+  ackFlags?: string[];
   apps: AppLine[];
   inputs: Record<number, number | null>;
   overrides: Record<number, number>;

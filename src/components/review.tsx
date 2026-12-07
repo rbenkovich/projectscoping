@@ -3,6 +3,7 @@ import type { Estimate, Project } from "../lib/model";
 import { customerFromTitle } from "../lib/branding";
 import { logoKey, logoStatus } from "../lib/logoverify";
 import { Card } from "./controls";
+import { FlagsCard } from "./flags";
 import { ReasonField, changedAssumptions, formatAdjust } from "./assumptions";
 import { PresentationStep } from "./presentation";
 import { SowStep } from "./sow";
@@ -67,13 +68,7 @@ export function ReviewStep({
         </Card>
       )}
 
-      {est.warnings.length > 0 && (
-        <Card title="Review flags">
-          <ul className="warns">
-            {est.warnings.map((w) => <li key={w.id} className={w.level}>{w.text}</li>)}
-          </ul>
-        </Card>
-      )}
+      {est.warnings.length > 0 && <FlagsCard project={project} est={est} set={set} goto={goto} />}
 
       <Card title={`Assumptions changed (${changedAssumptions(est).length})`} subtitle="Assumptions you moved away from the recommended value, and why. Edit a reason here or on the Refine Assumptions tab.">
         {changedAssumptions(est).length === 0 ? (

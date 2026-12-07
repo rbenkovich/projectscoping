@@ -787,8 +787,8 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .modal.handover .modal-foot { justify-content: space-between; align-items: center; }
 .tbl.ho-wbs td:nth-child(2), .tbl.ho-wbs td:nth-child(4), .tbl.ho-wbs th:nth-child(2), .tbl.ho-wbs th:nth-child(4) { text-align: left; }
 
-.btn.versions-published { border-color: #8fd0aa; color: #1b6b44; }
-.ver-pub-mark { font-weight: 600; margin-left: 4px; }
+.btn.versions-published { background: #1b6b44; border-color: #1b6b44; color: #fff; }
+.btn.versions-published:hover { background: #155636; }
 
 .reason { display: flex; align-items: center; gap: 10px; padding: 0 0 6px; }
 .reason-tag { font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--blue); flex: none; }
@@ -801,3 +801,11 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .changed-list .changed-text { font-weight: 700; font-size: 13px; }
 .changed-list .changed-diff { font-size: 12px; color: var(--muted); }
 .reason-tag::after { content: ":"; }
+
+.warns li.flag-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.flag-actions { display: inline-flex; gap: 8px; flex: none; margin-left: auto; }
+.flags-acked { margin-top: 12px; }
+.flags-acked summary { cursor: pointer; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
+.warns li.acked { opacity: 0.75; }
+.sum-flag { display: flex; flex-direction: column; gap: 8px; }
+.sum-flag .flag-actions { margin-left: auto; }
