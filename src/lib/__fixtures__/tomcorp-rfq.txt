@@ -1,0 +1,564 @@
+REQUEST FOR QUOTATION (RFQ) 
+ENTERPRISE CLOUD IDENTITY GOVERNANCE & ADMINISTRATION (IGA)
+PLATFORM 
+DOCUMENT REFERENCE: TC-PROC-2026-RFQ-088 
+ISSUING ORGANIZATION:   TomCorp Global Enterprise Technologies & Sourcing 
+DATE OF ISSUANCE:   October 14, 2026 
+PROPOSAL SUBMISSION DEADLINE:   November 20, 2026, 17:00 EST 
+CONFIDENTIALITY NOTICE 
+This document and all associated attachments, appendices, and supplemental disclosures contain proprietary and confidential
+business information belonging to TomCorp Global, Inc. ("TomCorp"). Unauthorized reproduction, dissemination, distribution, or public
+release of any portion of this document without prior written approval from TomCorp Sourcing is strictly prohibited. 
+1. EXECUTIVE SUMMARY & BUSINESS CONTEXT 
+1.1 Company Overview 
+TomCorp is a diversified multinational operating across financial services, consumer retail, and logistics infrastructure, supporting over
+38,000 active identities across 14 geographic territories. TomCorp operates a modern hybrid-cloud enterprise environment with
+centralized operational centers in North America, EMEA, and APAC. 
+1.2 Business Drivers & Strategic Objectives 
+TomCorp is initiating a formal procurement process to select a market-leading Software-as-a-Service (SaaS) Identity Governance and
+Administration (IGA) solution. The selected platform will replace legacy custom-scripted identity synchronization routines and
+fragmented decentralized access management workflows. Key strategic drivers include: 
+Accelerated Time-to-Productivity:   Day-one onboarding automation for both permanent workforce employees and external
+contractors. 
+Risk Mitigation & Least Privilege:   Enforcing dynamic role-based and attribute-based access controls (RBAC/ABAC) across
+critical enterprise platforms. 
+Continuous Compliance & Audit Readiness:   Automated quarterly user access reviews (UAR), Separation of Duties (SoD)
+enforcement, and end-to-end access audit trails required for SOX, SOC 2 Type II, ISO/IEC 27001, and GDPR. 
+Operational Efficiency:   Substantial reduction of tier-1 and tier-2 IT Service Desk password reset and manual entitlement
+assignment overhead through self-service and automated birthright provisioning. 
+1.3 Scope of this RFQ: Phase 1 Minimum Viable Product (MVP) 
+The objective of this RFQ is to identify a SaaS IGA vendor and System Integrator (SI) partner capable of delivering an accelerated
+Minimum Viable Product (MVP) deployment within   16 calendar weeks   from contract signing. The MVP scope includes:
+1. Enterprise tenant provisioning, baseline security hardening, and identity data model definition.
+2. Ingestion and reconciliation of   SAP SuccessFactors   as the sole authoritative HR source for both internal staff and contingent
+workforce records.
+3. Automated Joiner, Mover, Leaver (JML) lifecycle fulfillment across   ten (10) priority target applications .
+4. Self-service access request, multi-tier approvals, dynamic approval routing, and emergency access workflows.
+5. Baseline compliance certification campaign execution across targeted high-privilege applications. 
+
+2. PROCUREMENT PROCESS & PROPOSAL INSTRUCTIONS 
+2.1 Key Milestones & Timeline 
+Vendors must comply with the following procurement timetable: 
+Milestone Event   Date / Target Deadline
+RFQ Release Date   October 14, 2026 
+Vendor Non-Disclosure Agreement (NDA) Return   October 21, 2026, 17:00 EST 
+Vendor Clarification Questions Deadline   October 28, 2026, 17:00 EST 
+TomCorp Consolidated Clarification Response   November 4, 2026 
+Formal RFQ Response & Proposal Submission   November 20, 2026, 17:00 EST
+Shortlist Notification & Demo Invitations   December 2, 2026 
+Vendor Technical Demos & Sandbox Validation   December 8 – December 12, 2026 
+Final Commercial Negotiations & Best and Final Offer (BAFO)   January 8, 2027 
+Contract Execution & SOW Finalization   January 22, 2027 
+MVP Project Kickoff   February 1, 2027 
+Target MVP Production Go-Live   May 24, 2027 (Week 16) 
+2.2 Submission Guidelines & Delivery Protocol 
+Format:   All proposals must be submitted electronically in searchable PDF format, accompanied by completed Microsoft Excel
+pricing and requirement compliance workbooks. 
+Point of Contact:   All communications, queries, and formal submissions must be addressed solely to: 
+Markus Vance , Senior Director of Global Procurement & Strategic Sourcing
+Email:   procurement-tenders@tomcorp.internal 
+Validity Period:   Proposals must remain valid, binding, and firm for a minimum of one hundred and twenty (120) calendar days
+from the submission deadline. 
+2.3 Evaluation Criteria & Scoring Matrix 
+Proposals will be evaluated based on the weighted criteria below: 
++-------------------------------------------------------------+
+|   35%   Technical   Capability   &   MVP   Architecture   Alignment   |
++-------------------------------------------------------------+
+|   25%   Commercial   Model   &   Total   Cost   of   Ownership   (TCO   -   3   Yrs)|
++-------------------------------------------------------------+
+|   20%   Implementation   Methodology   &   SOW   16-Week   Viability   |
++-------------------------------------------------------------+
+|   10%   SaaS   Operations,   Security,   SLA   &   Compliance   Posture   |
++-------------------------------------------------------------+
+|   10%   References,   Vendor   Maturity   &   Customer   Success   Track   |
++-------------------------------------------------------------+ 
+
+3. ARCHITECTURE & AUTHORITATIVE SOURCE SPECIFICATIONS 
+3.1 Architectural Principles 
+The proposed solution must strictly adhere to the following enterprise architecture principles: 
+True Multi-Tenant Cloud Native:   100% vendor-managed SaaS deployment with zero required client-side container
+orchestration overhead (aside from lightweight secure integration bridge/proxy agents deployed in private VPCs for on-
+premises/private network connectivity). 
+API-First & Extensible:   Open RESTful API and SCIM 2.0 standards for bi-directional identity data exchange and external
+orchestration. 
+Zero Trust Alignment:   Real-time policy evaluation, adaptive approval routing, and micro-segmentation of administrative rights
+within the tenant. 
+High Availability & Disaster Recovery:   Active-active multi-zone redundancy delivering   platform uptime. 
++---------------------------------------------------------------------------------+
+|   TOMCORP   ENTERPRISE   |
+|   |
+|   +---------------------------------------------------------------------------+   |
+|   |   AUTHORITATIVE   SOURCE:   SAP   SUCCESSFACTORS   |   |
+|   |   [Worker   Feed:   Staff   /   FTE   /   PTE]   |   [Contingent   /   CW   /   Vendor]   |   |
+|   +-------------------------------------+-------------------------------------+   |
+|   |   (OData   v4   /   Encrypted   HTTPS)   |
+|   v   |
+|   +---------------------------------------------------------------------------+   |
+|   |   SAAS   IGA   PLATFORM   (EVALUATION   TARGET)   |   |
+|   |   |   |
+|   |   +-------------------+   +--------------------+   +----------------------+   |   |
+|   |   |   Identity   Ingestion|   |   Policy   &   Role   Engine|   |   Audit   &   Cert   Engine   |   |   |
+|   |   |   &   Reconciliation   |   |   (RBAC   /   ABAC   /   SoD)|   |   (Quarterly   Campaigns)|   |   |
+|   |   +-------------------+   +--------------------+   +----------------------+   |   |
+|   |   |   |   |
+|   |   +-----------------------+-----------------------+   |   |
+|   |   |   |   |   |   |
+|   +-------------|-----------------------|-----------------------|-------------+   |
+|   |   |   |   |
+|   v   v   v   |
+|   [TIER   1   TARGETS]   [TIER   2   TARGETS]   [TIER   3   TARGETS]   |
+|   -   Active   Directory   -   SAP   S/4HANA   (On-Prem)   -   Workday   Financials   |
+|   -   Entra   ID   -   Salesforce   CRM   -   GitHub   Enterprise   |
+|   -   ServiceNow   -   AWS   Identity   Center   -   Atlassian   Cloud   |
+|   -   Snowflake   Data   Cloud   |
++---------------------------------------------------------------------------------+ 
+3.2 Authoritative Source: SAP SuccessFactors 
+SAP SuccessFactors is the single source of truth for all human identities within TomCorp. The SaaS IGA platform must interface
+directly with SuccessFactors utilizing standard OData API interfaces. 
+3.2.1 Worker Types & Entity Ingestion 
+The integration must simultaneously handle two distinct employment pipelines:
+1.   Permanent Employees (Staff / FTE / PTE):   Ingested via standard SuccessFactors Employee Central (EC) worker entity
+profiles.
+2.   Contingent Workers (Contractors / SOW Resources / Agency Temps):   Ingested via SuccessFactors Contingent Workforce
+Management (CWM) modules. 
+≥ 99.95% 
+
+3.2.2 Core Identity Schema Mapping 
+The table below specifies the mandatory attributes required for ingestion and identity state derivation: 
+Attribute Name   SuccessFactors Field
+Name   Data Type   Mandatory   Matching / Identity Role Rules
+Worker ID   personIdExternal   String (Alpha-Num)   Yes   Primary immutable correlation key 
+User ID   userId   String   Yes   System handle / account name
+correlation 
+First Name   firstName   String   Yes   Identity naming formatting 
+Last Name   lastName   String   Yes   Identity naming formatting 
+Preferred Name   preferredName   String   No   Display name logic override if
+populated 
+Work Email   email   String (Email
+format)   Yes   Downstream target system
+correlation key 
+Worker Type   customString1   / 
+workerType 
+Enum ( FTE ,   CON , 
+EXT )   Yes   Drives distinct lifecycle workflows &
+birthrights 
+Contracting
+Agency   vendorName   String   Condition   Required if   workerType   =   CON   or 
+EXT 
+Employment
+Status   emplStatus   Enum ( A ,   S ,   T ,   R )   Yes   Active ( A ), Suspended ( S ),
+Terminated ( T ) 
+Hire Date   hireDate   ISO 8601 Date   Yes   Triggers pre-hire Joiner events (
+days) 
+Termination Date   endDate   ISO 8601 Date   Condition   Mandatory for Contractors; leaver
+trigger 
+Job Code / Title   jobCode   /   jobTitle   String   Yes   Primary input into RBAC birthright
+assignment 
+Department ID   department   String (Code)   Yes   Org-unit hierarchy assignment 
+Cost Center   costCenter   String (Code)   Yes   Cross-charge and ownership
+attribution 
+Manager ID   managerId   String ( personId )   Yes   Hierarchical approval chain
+resolution 
+Legal Entity / Org   legalEntity   String   Yes   Regulatory boundary & tenant
+scoping 
+Location /
+Country   location   /   country   ISO 3166-1   Yes   Data sovereignty & localization policy 
+3.2.3 Technical Connector Requirements for SuccessFactors
+Interface Protocol:   SuccessFactors OData API v4 (REST/JSON) over TLS 1.3. 
+Authentication:   OAuth 2.0 SAML Bearer Assertion Flow or mTLS x.509 certificate authentication. 
+Synchronization Scheduling:   Full aggregation baseline performed daily (off-peak hours); Delta aggregation (capturing intra-
+day hires, modifications, and emergency terminations) performed at intervals not exceeding   30 minutes . 
+Pre-Hire Staging:   Ability to ingest and provision target infrastructure for future-dated hires exactly   days prior to 
+hireDate , retaining accounts in a disabled/staged state until 00:01 local time on the start date. 
+T   − 7 
+T   − 7 
+
+Contractor Extension Governance:   Automated proactive notification to sponsoring manager at   ,   , and
+days prior to contractor   endDate . If no explicit manager extension approval is granted via IGA, access is automatically
+terminated on   endDate . 
+4. MVP TARGET APPLICATION INTEGRATION SCOPE (10 APPLICATIONS) 
+The MVP entails complete integration, schema mapping, entitlement aggregation, and automated provisioning/deprovisioning across
+ten (10) enterprise systems categorized by operational tier. 
+===================================================================================
+MVP   INTEGRATION   MATRIX
+===================================================================================
+App   #   Application   Name   Deployment   Model   Connector   Type   Fulfillment
+-----------------------------------------------------------------------------------
+01   Active   Directory   (On-Prem)   Hybrid   /   Domain   LDAP/RPC   Bridge   Automated
+02   Microsoft   Entra   ID   (M365)   Cloud   SaaS   SCIM   /   Graph   API   Automated
+03   ServiceNow   Enterprise   Cloud   SaaS   SCIM   2.0   /   REST   Automated
+04   Salesforce   Sales/Service   Cloud   SaaS   REST   /   Connected   Automated
+05   SAP   S/4HANA   Finance   On-Premises   /   IaaS   RFC   /   BAPI   NetW   Automated
+06   AWS   IAM   Identity   Center   Cloud   Infrastructure   REST   /   SCIM   Automated
+07   Snowflake   Enterprise   Data   Cloud   PaaS   SCIM   2.0   /   SQL   Automated
+08   Workday   Financials   Cloud   SaaS   SOAP   /   REST   API   Automated
+09   GitHub   Enterprise   Cloud   Cloud   Developer   SCIM   2.0   /   REST   Automated
+10   Atlassian   Cloud   (Jira/Conf)   Cloud   SaaS   Atlassian   Access   Automated
+=================================================================================== 
+4.1 Detailed System Specifications 
+1. On-Premises Active Directory (Domain Services)
+Environment:   Windows Server 2022 Forest Functional Level; 3 Domain Controllers. 
+Integration Mode:   Lightweight secure IGA gateway connector (outbound HTTPS). 
+Fulfillment Capabilities: 
+Automated account creation within designated Organizational Units (OUs) based on   workerType   (e.g., 
+OU=Employees,DC=tomcorp,DC=internal   vs   OU=Contractors,DC=tomcorp,DC=internal ).
+Attribute updates (title, department, telephone, manager).
+Security group membership addition and removal.
+Account disablement, password scrambling, move to disabled OU, and tombstoning. 
+2. Microsoft Entra ID (Azure AD) & Microsoft 365
+Environment:   Microsoft Cloud Enterprise Tenant (E5 Licensing). 
+Integration Mode:   Direct API connection via Microsoft Graph REST API utilizing Entra App Registration with Certificate-based
+authentication. 
+Fulfillment Capabilities: 
+B2E User lifecycle management and licensing pack assignment (e.g., automated E5 allocation for Staff; F3/Exchange-only
+allocation for designated contractors).
+Entra ID Cloud Security Group and M365 Group membership synchronization.
+Instant token revocation and session invalidation via Continuous Access Evaluation (CAE) on Leaver events. 
+3. ServiceNow Enterprise Service Management
+Environment:   ServiceNow Utah/Washington Cloud Instance. 
+Integration Mode:   SCIM 2.0 compliant REST API or ServiceNow Integration Hub Spoke. 
+Fulfillment Capabilities: 
+Provisioning of   sys_user   records correlated to SuccessFactors   personIdExternal .
+Assignment of core ITIL licenses and user roles ( sys_user_has_role ). 
+T   − 30   T   − 14   T   − 3 
+
+Group assignments ( sys_user_grmember ) for incident and change dispatch queues.
+Immediate role deprovisioning upon employment status termination. 
+4. Salesforce Sales & Service Cloud
+Environment:   Multi-org Salesforce Lightning Enterprise. 
+Integration Mode:   Salesforce Connected App via OAuth 2.0 JWT Bearer Token flow. 
+Fulfillment Capabilities: 
+Provisioning/deprovisioning of standard user accounts with dynamic profile assignment.
+Permission Set and Permission Set Group assignments.
+Public Group and Queue assignments.
+Handling license conservation (auto-freezing inactive accounts prior to deactivation). 
+5. SAP S/4HANA (On-Premises Finance & Operations)
+Environment:   SAP S/4HANA 2022 on private cloud infrastructure. 
+Integration Mode:   On-premises gateway utilizing SAP Java Connector (JCo) executing standard BAPI calls
+( BAPI_USER_CREATE1 ,   BAPI_USER_CHANGE ,   BAPI_USER_LOCK ). 
+Fulfillment Capabilities: 
+Master identity creation in SAP client.
+Single and composite SAP authorization role assignment ( AGR_USERS ).
+Company code and cost center assignment based on SuccessFactors attributes.
+Instant user lock ( BAPI_USER_LOCK ) and validity date end-dating for leavers. 
+6. AWS IAM Identity Center (AWS SSO)
+Environment:   AWS Multi-Account Organization (200+ AWS Accounts). 
+Integration Mode:   Cloud-to-Cloud SCIM v2.0 endpoint with Bearer Token authentication. 
+Fulfillment Capabilities: 
+Synchronization of enterprise users and permission groupings into IAM Identity Center.
+Assignment of AWS Permission Sets across designated AWS Target Accounts.
+Automated de-provisioning ensuring no residual administrative access remains in AWS environments upon termination. 
+7. Snowflake Enterprise Data Cloud
+Environment:   Multi-region Snowflake Enterprise deployment (AWS us-east-1 / eu-west-1). 
+Integration Mode:   Native Snowflake SCIM API over TLS 1.3 or secure automated SQL connector. 
+Fulfillment Capabilities: 
+User provisioning with login name correlation to TomCorp Single Sign-On.
+Functional and Access Role assignments (e.g.,   DATA_ENGINEER ,   FIN_ANALYST ).
+Immediate user suspension ( ALTER   USER   ...   SET   DISABLED   =   TRUE ) upon termination. 
+8. Workday Financial Management
+Environment:   Workday Cloud Financials. 
+Integration Mode:   Workday Web Services (WWS SOAP/REST) with Integration System User (ISU). 
+Fulfillment Capabilities: 
+Provisioning of internal finance worker profiles.
+Security group and business process security policy assignments.
+Segregation of Duties (SoD) verification prior to granting ledger approval rights. 
+9. GitHub Enterprise Cloud
+Environment:   GitHub Enterprise Cloud Organization with SAML SSO. 
+Integration Mode:   GitHub REST API v3 / SCIM API via GitHub App / Personal Access Token with admin scopes. 
+Fulfillment Capabilities: 
+Organization membership invitation and team-based provisioning.
+Repository-level access permissions via GitHub Team mappings. 
+
+Removal of user accounts, SSH keys, and Personal Access Tokens upon offboarding. 
+10. Atlassian Cloud (Jira Software & Confluence Enterprise)
+Environment:   Atlassian Cloud Organization managed under Atlassian Access. 
+Integration Mode:   Atlassian Access SCIM User Provisioning API. 
+Fulfillment Capabilities: 
+Managed account lifecycle across Jira and Confluence tenants.
+Product access group assignment (granting billable seat tiers based on job roles).
+Immediate account deactivation to release software licenses upon worker termination. 
+5. CORE IGA FUNCTIONAL & LIFECYCLE REQUIREMENTS 
+Vendors must indicate their solution's compliance status for each functional requirement using the following codes: 
+FS (Fully Supported):   Standard out-of-the-box SaaS functionality requiring configuration only. 
+CS (Custom Supported):   Supported via custom scripts, extensions, or workflow rule authoring. 
+RD (Roadmap):   Not supported currently; planned for a future release (specify target date). 
+NS (Not Supported):   Capability cannot be provided. 
+5.1 Joiner, Mover, Leaver (JML) Lifecycle Automation 
+ID   Functional Specification   Compliance
+Code
+Technical /
+Architecture
+Details
+REQ-
+JML-01 
+Automated Joiner processing within 15 minutes of SuccessFactors ingestion,
+creating baseline accounts and birthright entitlements based on department,
+job code, and worker type. 
+REQ-
+JML-02 
+Support distinct birthright rule sets for Staff vs Contractors (e.g., Contractors
+do not receive default corporate email or wide-access file shares without
+sponsor sign-off). 
+REQ-
+JML-03 
+Future-dated pre-hire account staging (   days) across AD, Entra ID, and
+ServiceNow, maintaining accounts in a locked state until actual start date. 
+REQ-
+JML-04 
+Automated Mover reconciliation detecting changes in manager, department,
+cost center, or location in SuccessFactors. 
+REQ-
+JML-05 
+Dual-approval Mover remediation: trigger automated review of prior role
+entitlements when an employee changes departments ("birthright cleanup"),
+revoking legacy access within 14 days unless specifically retained. 
+REQ-
+JML-06 
+Standard Leaver processing: immediate termination workflow execution upon
+receipt of termination event from SuccessFactors. 
+REQ-
+JML-07 
+Emergency termination trigger via API or manual administrative override that
+initiates immediate kill-switch deprovisioning across all 10 target applications in
+minutes. 
+REQ-
+JML-08 
+Configurable post-termination retention periods (e.g., disable account
+immediately, retain mailboxes/data for 30 days, purge/archive after 90 days). 
+T   − 7
+< 3 
+
+5.2 Access Request, Catalog & Workflow Approval Engine 
+ID   Functional Specification   Compliance
+Code
+Technical /
+Architecture
+Details
+REQ-
+REQ-01 
+Consumer-style self-service access catalog allowing users to search and
+request application roles, active directory groups, and entitlement bundles. 
+REQ-
+REQ-02 
+Native integration with ServiceNow: bi-directional access request fulfillment
+allowing users to initiate requests via ServiceNow Service Portal while IGA
+manages approval logic and automated execution. 
+REQ-
+REQ-03 
+Dynamic multi-stage approval routing supporting Manager, Resource Owner,
+Security Lead, and Data Privacy Officer approval paths. 
+REQ-
+REQ-04 
+Time-bound / ephemeral access granting (privileged or temporary access
+automatically revoked after a defined period, e.g., 8 hours or 30 days). 
+REQ-
+REQ-05 
+Contractor access requests must require explicit sponsorship from an internal
+full-time TomCorp manager, including an explicit end-date assignment. 
+5.3 Access Certification & Compliance 
+ID   Functional Specification   Compliance
+Code
+Technical /
+Architecture
+Details
+REQ-
+CRT-01 
+Automated generation of manager-based and application owner-based
+quarterly User Access Reviews (UAR) for all 10 target systems. 
+REQ-
+CRT-02 
+Automated revocation fulfillment: when an entitlement is revoked during
+certification, the IGA platform must immediately deprovision the
+account/group in the target system. 
+REQ-
+CRT-03 
+Delta certification campaigns (certifying only exceptions, out-of-band
+changes, or accounts with high-risk entitlements). 
+REQ-
+CRT-04 
+Out-of-the-box Separation of Duties (SoD) policy engine supporting
+detective and preventive rule evaluation (e.g., preventing creation of vendor
+and payment approval in SAP). 
+REQ-
+CRT-05 
+Comprehensive immutable audit trail tracking all identity events, approvals,
+rejections, reconciliations, and direct system fulfillment calls. 
+6. NON-FUNCTIONAL, SECURITY & SERVICE LEVEL REQUIREMENTS 
+6.1 Security & Compliance Posture 
+1.   Certifications:   Vendor must hold valid, independently audited   SOC 1 Type II ,   SOC 2 Type II , and   ISO/IEC 27001:2022 
+certifications. Reports must be provided under NDA.
+2.   Data Residency & Sovereignty:   Tenant data must reside within TomCorp-designated regions (Primary: US-East; Secondary:
+US-West; with complete isolation guarantees for European identity data under GDPR).
+3.   Data Encryption:
+Data in Transit:   TLS 1.3 enforced for all external endpoints and administrative consoles. Weak ciphers deprecated. 
+Data at Rest:   AES-256 bit encryption for all database volumes, transaction logs, and customer secrets. Support for
+Customer-Managed Encryption Keys (CMEK / BYOK) must be detailed.
+4.   Identity & Authentication:   Administrative access to the SaaS tenant must integrate with TomCorp's Entra ID via SAML 2.0 /
+OIDC and mandate FIDO2-compliant phishing-resistant Multi-Factor Authentication (MFA). Role-Based Access Control (RBAC) 
+
+with detailed privilege separation within the administration console is mandatory. 
+6.2 Service Level Agreement (SLA) Matrix 
+The vendor must commit to the following service level commitments, backed by financial service credits: 
+SLA Metric   Performance Commitment   Measurement Window
+SaaS Platform Availability   Uptime   Monthly calendar cycle 
+Recovery Point Objective (RPO)   Minutes   Disaster scenario 
+Recovery Time Objective (RTO)   Hours   Complete region outage 
+API Response Latency   of read calls   ; write calls   Rolling 7-day average 
+Emergency Term Propagation   Synchronized across connected targets in   Per occurrence 
+Service Level Credit Structure 
+Failure to meet the minimum monthly uptime threshold will trigger the following billing credits applied against subsequent SaaS
+subscription invoices: 
+7. PROJECT DELIVERY, METHODOLOGY & MILESTONES 
+7.1 Proposed 16-Week MVP Implementation Plan 
+The Vendor/SI must provide a fixed-price delivery model mapping to TomCorp's standard 16-week deployment timeline: 
++---------------------------------------------------------------------------------------------------+
+|   WEEK   01   -   03:   ARCHITECTURE   &   DISCOVERY   |
+|   -   Requirements   workshops,   SuccessFactors   schema   validation,   target   app   endpoint   credentials   |
++---------------------------------------------------------------------------------------------------+
+|   WEEK   04   -   07:   FOUNDATION   DEPLOYMENT   &   HR   INGESTION   |
+|   -   Tenant   setup,   private   cloud   gateways,   SuccessFactors   Staff/Contractor   aggregation   &   mapping   |
++---------------------------------------------------------------------------------------------------+
+|   WEEK   08   -   11:   TARGET   CONNECTOR   ONBOARDING   &   JML   CONFIGURATION   |
+|   -   Onboarding   10   MVP   systems,   birthright   RBAC   logic,   ServiceNow   self-service   catalog   hookup   |
++---------------------------------------------------------------------------------------------------+
+|   WEEK   12   -   13:   END-TO-END   TESTING   &   SECURITY   HARDENING   |
+|   -   SIT,   JML   end-to-end   testing,   User   Acceptance   Testing   (UAT),   penetration   test   review   |
++---------------------------------------------------------------------------------------------------+
+|   WEEK   14   -   15:   PILOT   &   DUAL-RUN   RUN-IN   |
+|   -   Phased   deployment   to   1,000   pilot   users,   operational   runbooks,   helpdesk   enablement   |
++---------------------------------------------------------------------------------------------------+
+|   WEEK   16:   PRODUCTION   CUTOVER   &   HYPERCARE   |
+|   -   Enterprise-wide   production   cutover,   cutover   sign-off,   transition   to   30-day   hypercare   support   |
++---------------------------------------------------------------------------------------------------+ 
+7.2 Staffing & Resource Governance 
+The proposal must detail the vendor and implementation partner team structure, including named resources, bios, and IGA product
+certifications for: 
+≥ 99.95%
+≤ 15
+≤ 2
+95%   < 300ms   < 1500ms
+≤ 180s 
+Monthly Platform Uptime Percentage 
+≥ 99.95%
+99.50% − 99.94%
+99.00% − 99.49%
+< 99.00% 
+Service Credit (% of Monthly Subscription Fee) 
+0% (Full Compliance)
+10%
+25%
+50% 
+
+Program Director / Engagement Manager
+Lead IGA Solution Architect
+Senior Integration Engineers (minimum 2 allocated)
+Quality Assurance & UAT Lead
+TomCorp will provide a designated Internal Project Manager, Lead Identity Architect, SuccessFactors Subject Matter Expert (SME), and
+target application system owners for configuration access and testing coordination. 
+8. COMMERCIAL BIDDING SCHEDULE & PRICING TEMPLATE 
+Vendors must provide comprehensive pricing using the structure below. All prices must be quoted in US Dollars (   ), exclusive of
+applicable sales taxes, for a   3-year fixed-term agreement . 
+Schedule A: SaaS Subscription Licensing (3-Year Term) Pricing based on an active identity tier of   40,000 identities   (covering 28,000 internal staff and 12,000 contingent/contractor workers). 
+Item Description   Year 1 Cost   Year 2 Cost   Year 3 Cost   Total 3-Year Cost
+Core SaaS IGA Platform Subscription
+SuccessFactors HR Connector Module
+Target Application Connectors (10 Apps)
+Enterprise Support & Maintenance (24x7x365)
+Non-Production Environments (Dev, Test, UAT)
+SUBTOTAL (SaaS Subscription) 
+Schedule B: Professional Services (16-Week MVP Fixed-Price SOW) 
+Milestone / Deliverable   Target Delivery Date   Fixed-Price Fee (   )
+Milestone 1:   Architecture Design Document (ADD) Sign-Off   End of Week 3 
+Milestone 2:   SuccessFactors Integration & Schema Ingestion   End of Week 7 
+Milestone 3:   Target Application Integration (10 Apps) & JML Workflows   End of Week 11 
+Milestone 4:   Successful User Acceptance Testing (UAT) Sign-Off   End of Week 13 
+Milestone 5:   Production Go-Live & Handover   End of Week 16 
+Milestone 6:   Hypercare Completion (30-Day Support Period)   Week 20 
+SUBTOTAL (Professional Services SOW) 
+Schedule C: Rate Card for Out-of-Scope / Supplemental Services 
+Vendors must include time-and-materials daily rates (8-hour day) for post-MVP change orders and future connector additions:
+Senior Technical Architect:   / day
+IGA Implementation Consultant:   / day
+Integration / Connector Specialist:   / day
+Project / Delivery Manager:   / day 
+U SD 
+$   $   $   $
+$   $   $   $
+$   $   $   $
+$   $   $   $
+$   $   $   $
+$   $   $   $ 
+U SD 
+$
+$
+$
+$
+$
+$
+$
+$______
+$______
+$______
+$______ 
+
+9. VENDOR SUBMISSION CHECKLIST & REQUIRED ATTACHMENTS 
+Bidders must ensure that their formal response submission package includes all of the following documentation, organized in
+numbered folders: 
+Folder 1: Executive Proposal & Company Profile 
+Transmittal letter signed by an officer authorized to bind the bidding entity.
+Vendor corporate overview, financial stability disclosures, and partner certifications. 
+Folder 2: Technical Architecture & Compliance Response 
+Detailed architecture diagram illustrating the proposed multi-tenant SaaS layout, connector agents, and data flow.
+Line-by-line responses to Section 5 Functional Requirements (codes FS, CS, RD, NS).
+Out-of-the-box connector documentation for SAP SuccessFactors and all 10 target systems. 
+Folder 3: Implementation Statement of Work (SOW) 
+Detailed 16-week Work Breakdown Structure (WBS) in Gantt format.
+Resumes and certifications for all proposed key project personnel.
+Responsibilities RACI matrix (TomCorp vs Vendor vs System Integrator). 
+Folder 4: Commercial Proposal (Schedules A, B, and C) 
+Completed Schedule A (SaaS Licensing), Schedule B (Fixed-Price SOW), and Schedule C (Rate Cards).
+Explicit list of any assumptions, travel expenses (if any, capped per policy), or licensing prerequisites. 
+Folder 5: Information Security, Compliance & SLA Package 
+SOC 2 Type II and ISO 27001 audit summaries.
+Standard Master Subscription Agreement (MSA), Data Processing Addendum (DPA), and Service Level Agreement (SLA). 
+Folder 6: Customer Case Studies & Reference Contacts 
+Three (3) client reference accounts of comparable size (   identities) running SaaS IGA with SuccessFactors and
+hybrid integrations. 
+10. APPENDIX: GLOSSARY OF TERMS & ACRONYMS 
+ABAC:   Attribute-Based Access Control 
+AD:   Microsoft Active Directory Domain Services 
+API:   Application Programming Interface 
+BAPI:   Business Application Programming Interface (SAP) 
+CWM:   Contingent Workforce Management (SAP SuccessFactors) 
+EC:   Employee Central (SAP SuccessFactors) 
+FTE:   Full-Time Equivalent (Internal Employee) 
+IGA:   Identity Governance and Administration 
+JML:   Joiner, Mover, Leaver Lifecycle 
+MFA:   Multi-Factor Authentication 
+M365:   Microsoft 365 
+MVP:   Minimum Viable Product 
+RBAC:   Role-Based Access Control 
+REST:   Representational State Transfer 
+RFC:   Remote Function Call (SAP) 
+SaaS:   Software-as-a-Service 
+SCIM:   System for Cross-domain Identity Management 
+SLA:   Service Level Agreement 
+SoD:   Separation of Duties 
+SOX:   Sarbanes-Oxley Act 
+SSO:   Single Sign-On 
+TCO:   Total Cost of Ownership 
+UAR:   User Access Review 
+UAT:   User Acceptance Testing 
+≥ 25, 000 
+
+11. AUTHORIZATION & ISSUANCE SIGN-OFF 
+This Request for Quotation is formally approved and authorized for release by the TomCorp Procurement Steering Committee: 
++----------------------------------+----------------------------------+
+|   APPROVED   BY:   |   ENDORSED   BY:   |
+|   |   |
+|   ________________________________   |   ________________________________   |
+|   Markus   Vance   |   Elena   Rostova   |
+|   Senior   Director,   Global   Sourcing   |   Chief   Information   Security   Off.   |
+|   TomCorp   Global   Sourcing   |   TomCorp   Information   Security   |
+|   Date:   October   14,   2026   |   Date:   October   14,   2026   |
++----------------------------------+----------------------------------+ 

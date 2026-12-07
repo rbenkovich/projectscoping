@@ -1,6 +1,7 @@
 import { getConnectors } from "./connectorstore";
 import { newApp } from "./defaults";
 import type { AppLine, Project } from "./model";
+import { listedApps, prepare, readStructure } from "./docread";
 
 export const SAMPLE_PROMPTS = [
   "Provide an estimate for a massive rollout. Authoritative source is Workday. Provisioning to AWS, Azure, Google Workspace, SAP ERP, Salesforce, Zoom, and Slack. Include ServiceNow integration.",
@@ -21,9 +22,15 @@ const ALIASES: [RegExp, string, string][] = [
   [/azure ad|azure active directory|entra( id)?|\bazure\b/i, "Microsoft Entra ID", "Entra ID"],
   [/[Aa]ctive [Dd]irector(?:y|ies)|ACTIVE DIRECTOR(?:Y|IES)|\bADs?\b/, "Microsoft Active Directory", "Active Directory"],
   [/g[- ]?suite|google workspace/i, "Google Workspace", "Google Workspace"],
-  [/sap erp|\bsap\b/i, "SAP Direct", "SAP ERP"],
+  [/sap\s+s\/?4\s?hana\s+cloud/i, "SAP S/4HANA Cloud", "SAP S/4HANA Cloud"],
+  [/sap\s+s\/?4\s?hana(?:\s+finance)?/i, "SAP Direct", "SAP S/4HANA"],
+  [/sap erp|\bsap\b(?!\s+(?:success\s?factors|ariba|concur|field\s?glass|commerce|analytics|btp|grc|iag|identity|portal|cloud\s+identity|hana|ase))/i, "SAP Direct", "SAP ERP"],
   [/success\s?factors/i, "SuccessFactors", "SuccessFactors"],
+  [/\bworkday\s+(?:cloud\s+)?(?:financial(?:s|\s+management)?|adaptive(?:\s+planning)?|expenses?|procurement|prism(?:\s+analytics)?|strategic\s+sourcing)\b/i, "Workday Accounts", "Workday Financials"],
   [/\bworkday\b/i, "Workday", "Workday"],
+  [/atlassian\s+data\s?center/i, "Atlassian Data Center", "Atlassian Data Center"],
+  [/atlassian\s+server/i, "Atlassian Suite - Server", "Atlassian Server"],
+  [/\batlassian\b|\bjira\b|\bconfluence\b/i, "Atlassian Suite - Cloud", "Atlassian Cloud"],
   [/\bokta\b/i, "Okta", "Okta"],
   [/salesforce/i, "Salesforce", "Salesforce"],
   [/\bzoom\b/i, "Zoom", "Zoom"],
@@ -36,7 +43,8 @@ const ALIASES: [RegExp, string, string][] = [
 const HR_SOURCES = new Set(["Workday", "SuccessFactors", "Oracle HCM Cloud", "SAP HR/HCM", "UKG Pro Core HCM", "Ceridian Dayforce HCM", "MEDITECH", "Oracle PeopleSoft HCM", "Oracle HRMS", "BambooHR"]);
 const NUM_WORDS: Record<string, number> = { one: 1, a: 1, an: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20 };
 const NUMTOK = "(\\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)";
-const NOUNS = "(?:domains?|forests?|instances?|tenants?|orgs?|organi[sz]ations?|accounts?|environments?|servers?|directories|domain controllers?|installations?|deployments?)";
+const NOUNS = "(?:domains?|forests?|instances?|tenants?|orgs?|organi[sz]ations?|accounts?|environments?|servers?|directories|installations?|deployments?|sources?|connectors?|connections?)";
+const NAME_BLOCK = new Set(["custom"]);
 const ADJ = "(?:separate|different|distinct|individual|additional|more|new|existing|legacy|on[- ]?prem(?:ise|ises)?|cloud|production|prod|dev(?:elopment)?|test|sandbox|regional|local|standalone|primary|secondary)";
 
 /** How many of an application the text asks for, from words right next to its name ("5 active directories", "Workday x2", "Okta (3 tenants)"). */
@@ -86,24 +94,24 @@ function tidyName(raw: string): string | null {
   return /[A-Z]/.test(name) ? name : name.replace(/\b[a-z]/g, (c) => c.toUpperCase());
 }
 
-interface NamedSource { type: string; label: string; index: number }
+interface NamedSource { type: string; label: string; index: number; len?: number }
 
 function systemsIn(fragment: string, hrOnly: boolean): NamedSource[] {
   const found: NamedSource[] = [];
   const seen = new Set<string>();
-  const take = (type: string, label: string, at: number) => {
+  const take = (type: string, label: string, at: number, len: number) => {
     if (seen.has(type) || (hrOnly && !HR_SOURCES.has(type))) return;
     seen.add(type);
-    found.push({ type, label, index: at });
+    found.push({ type, label, index: at, len });
   };
   for (const [re, type, label] of ALIASES) {
     const m = new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g").exec(fragment);
-    if (m) take(type, label, m.index);
+    if (m) take(type, label, m.index, m[0].length);
   }
   for (const n of getConnectors().map((c) => c.name)) {
-    if (n.length < 5 || seen.has(n)) continue;
+    if (n.length < 5 || seen.has(n) || NAME_BLOCK.has(n.toLowerCase())) continue;
     const at = fragment.toLowerCase().indexOf(n.toLowerCase());
-    if (at >= 0) take(n, n, at);
+    if (at >= 0) take(n, n, at, n.length);
   }
   return found;
 }
@@ -118,6 +126,22 @@ function nameBeside(text: string, idx: number, len: number): string | null {
   const trail = /^\s*(?:[A-Za-z]+\s+){0,4}\(\s*([A-Za-z][A-Za-z0-9]+)/.exec(after)
     ?? /^\s*(?:is|are|was|were|:|[-–—]|,\s*|such\s+as\s+|including\s+|namely\s+|called\s+|named\s+)\s*(?:the\s+|an\s+|our\s+)?([A-Za-z][A-Za-z0-9]*(?:\s+[A-Z][A-Za-z0-9]*){0,3})/.exec(after);
   return trail ? tidyName(trail[1]) : null;
+}
+
+const LIST_JOIN = /^\s*(?:\([^)]{0,50}\))?\s*(?:,|;|\band\b|&|\/|\+|\bor\b)\s*(?:and\s+)?$/i;
+
+/** The HR systems named together in one list ("Workday and SuccessFactors"), so each counts as a source. */
+function hrChain(all: NamedSource[], first: NamedSource, windowText: string, idx: number): NamedSource[] {
+  const sorted = [...all].sort((a, b) => a.index - b.index);
+  const chains: NamedSource[][] = [];
+  for (const s of sorted) {
+    const chain = chains[chains.length - 1];
+    const prev = chain?.[chain.length - 1];
+    if (prev && LIST_JOIN.test(windowText.slice(prev.index + (prev.len ?? 0), s.index))) chain.push(s);
+    else chains.push([s]);
+  }
+  const mine = chains.find((c) => c.includes(first)) ?? [first];
+  return mine.map((s) => ({ type: s.type, label: s.label, index: idx }));
 }
 
 /** A system the text names as the authoritative source: "Aurion (HR System) as the HR Source of Truth", "Oracle HCM is the authoritative source". */
@@ -135,20 +159,28 @@ export function authoritativeSources(text: string): NamedSource[] {
       const idx = m.index ?? 0;
       const windowText = text.slice(Math.max(0, idx - 110), Math.min(text.length, idx + m[0].length + 110));
       if (!cue.strong && !PEOPLE_WORD.test(windowText)) continue;
+      const tail = /^\s*[:\u2013\u2014-]\s*/.exec(text.slice(idx + m[0].length, idx + m[0].length + 6));
+      if (tail) {
+        const right = systemsIn(text.slice(idx + m[0].length + tail[0].length, idx + m[0].length + tail[0].length + 48), false).find((k) => k.index <= 8);
+        if (right) {
+          add({ type: right.type, label: right.label, index: idx });
+          continue;
+        }
+      }
       const named = nameBeside(text, idx, m[0].length);
       const known = systemsIn(windowText, false);
       const hr = known.find((s) => HR_SOURCES.has(s.type));
       const namedType = named ? systemsIn(named, false)[0] : undefined;
       if (named && !namedType && !/^[A-Z]{2,6}$/.test(named)) add({ type: "", label: named, index: idx });
       else if (namedType) add({ type: namedType.type, label: namedType.label, index: idx });
-      else if (hr) add({ type: hr.type, label: hr.label, index: idx });
+      else if (hr) for (const s of hrChain(known.filter((k) => HR_SOURCES.has(k.type)), hr, windowText, idx)) add(s);
       else if (cue.strong && known[0]) add(known[0]);
     }
   }
   return out;
 }
 
-export type FindingKind = "app" | "feature" | "integration" | "disconnected" | "pace" | "migration" | "team";
+export type FindingKind = "app" | "feature" | "integration" | "disconnected" | "pace" | "migration" | "team" | "profiles";
 
 export interface Finding {
   id: string;
@@ -166,7 +198,20 @@ const snip = (text: string, idx: number, len: number) => {
   return (a > 0 ? "..." : "") + text.slice(a, b).replace(/\s+/g, " ").trim() + (b < text.length ? "..." : "");
 };
 
-export function detect(text: string, source: string): Finding[] {
+export function detect(raw: string, source: string): Finding[] {
+  const text = prepare(raw);
+  const { masked, rows, offsets } = readStructure(text);
+  const rowLines = new Set(rows.map((r) => r.line));
+  const lineOf = (idx: number) => {
+    let lo = 0;
+    let hi = offsets.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (offsets[mid] <= idx) lo = mid;
+      else hi = mid - 1;
+    }
+    return lo;
+  };
   const out: Finding[] = [];
   const add = (f: Omit<Finding, "sources">) => out.push({ ...f, sources: [source] });
   const find = (re: RegExp) => {
@@ -183,17 +228,20 @@ export function detect(text: string, source: string): Finding[] {
     let qty = 1;
     let at = ms[0];
     for (const m of ms) {
-      const n = quantityNear(text, m.index ?? 0, m[0].length);
+      const n = quantityNear(masked, m.index ?? 0, m[0].length);
       if (n !== null && n > qty) {
         qty = n;
         at = m;
       }
     }
+    const numberedAt = ms.find((m) => rowLines.has(lineOf(m.index ?? 0)));
+    const numbered = !!numberedAt;
+    if (qty === 1 && numberedAt) at = numberedAt;
     add({
       id: `app:${type}`,
       kind: "app",
       label: qty > 1 ? `${qty} x ${label}` : label,
-      detail: `Connector: ${type}${HR_SOURCES.has(type) ? " (likely authoritative source)" : ""}${qty > 1 ? `. Quantity ${qty}, as stated in your text` : ""}`,
+      detail: `Connector: ${type}${HR_SOURCES.has(type) ? " (likely authoritative source)" : ""}${qty > 1 ? `. Quantity ${qty}, as stated in your text` : numbered ? ". Listed in a numbered table or list, so its row number was not read as a quantity" : ""}`,
       snippet: snip(text, at.index ?? 0, at[0].length),
       payload: { type, label, auth: HR_SOURCES.has(type), qty },
     });
@@ -205,6 +253,7 @@ export function detect(text: string, source: string): Finding[] {
   const aliasTypes = new Set(ALIASES.map(([, t]) => t));
   for (const n of names) {
     if (n.length < 5 || aliasTypes.has(n)) continue;
+    if (NAME_BLOCK.has(n.toLowerCase())) continue;
     const ms = all(new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i"), rest);
     if (ms.length) {
       foundApp(n, n, ms);
@@ -242,25 +291,129 @@ export function detect(text: string, source: string): Finding[] {
     });
   }
 
-  const generic = new RegExp(`(?:^|[^\\w$.])${NUMTOK}\\s+(?:(?:other|additional|more|further|saas|cloud|target|business|custom|downstream|connected|enterprise|legacy|on[- ]?prem(?:ise)?|lob|line[- ]of[- ]business)\\s+){0,2}(?:applications?|apps|systems)\\b`, "gi");
-  let genericQty = 0;
-  let genericAt: RegExpExecArray | null = null;
-  for (let gm = generic.exec(text); gm; gm = generic.exec(text)) {
-    const n = toNum(gm[1]);
-    if (n >= 1 && n <= 500) {
-      genericQty += n;
-      genericAt = genericAt ?? gm;
+  const authIds = new Set(authoritativeSources(text).map((a) => (a.type ? `app:${a.type}` : `app:named:${a.label.toLowerCase()}`)));
+  if (authIds.size) {
+    for (const f of out) {
+      if (f.kind === "app" && f.payload.auth && HR_SOURCES.has(String(f.payload.type)) && !authIds.has(f.id)) {
+        f.payload.auth = false;
+        f.detail = "Named in your document, but another system is stated as the authoritative source, so this is added as an application to provision";
+      }
     }
   }
+
+  if (out.some((f) => f.id === "app:Workday Accounts")) {
+    const i = out.findIndex((f) => f.id === "app:Workday" && !f.payload.auth);
+    if (i >= 0) out.splice(i, 1);
+  }
+
+  const snowRow = rows.find((r) => /service\s?now/i.test(r.text));
+  if (snowRow && !out.some((f) => f.id === "app:ServiceNow")) {
+    const at = text.indexOf(snowRow.text, offsets[snowRow.line]);
+    add({
+      id: "app:ServiceNow",
+      kind: "app",
+      label: "ServiceNow",
+      detail: "Connector: ServiceNow. Listed in a numbered table or list of target applications, so it is added to provision to as well as used for requests",
+      snippet: snip(text, Math.max(0, at), snowRow.text.length),
+      payload: { type: "ServiceNow", label: "ServiceNow", auth: false, qty: 1 },
+    });
+  }
+
+  const known = new Set(out.filter((f) => f.kind === "app").map((f) => String(f.payload.label).toLowerCase()));
+  for (const { name, text: desc } of listedApps(raw)) {
+    if (systemsIn(name, false).length || known.has(name.toLowerCase())) continue;
+    const label = name.replace(/\s*\([^)]*\)\s*$/, "").trim() || name;
+    const id = `app:listed:${label.toLowerCase()}`;
+    if (!label || out.some((f) => f.id === id) || out.some((f) => f.id === `app:named:${label.toLowerCase()}`)) continue;
+    const base = /\b(?:built|based|running|hosted)\s+on\s+([^.;\n]{3,60})/i.exec(desc);
+    const host = base ? systemsIn(base[1], false)[0] : undefined;
+    if (host) {
+      const dup = out.findIndex((f) => f.id === `app:${host.type}` && Number(f.payload.qty ?? 1) === 1 && !f.payload.auth);
+      if (dup >= 0) out.splice(dup, 1);
+      add({
+        id,
+        kind: "app",
+        label,
+        detail: `Connector: ${host.type}. The document says ${label} is built on ${host.label}, so they are counted as one application`,
+        snippet: snip(text, Math.max(0, text.indexOf(label)), label.length),
+        payload: { type: host.type, label, auth: false, qty: 1 },
+      });
+      continue;
+    }
+    add({
+      id,
+      kind: "app",
+      label,
+      detail: "Listed in an applications table. No connector in the library matches this name, so choose one on the Applications tab",
+      snippet: snip(text, Math.max(0, text.indexOf(label)), label.length),
+      payload: { type: "", label, auth: false, qty: 1, listed: true },
+    });
+  }
+
+  const ADD_WORDS = /^(?:other|additional|more|further|extra|remaining)\b/i;
+  const generic = new RegExp(`(?:^|[^\\w$.])${NUMTOK}\\s+((?:(?:other|additional|more|further|extra|remaining|priority|target|in[- ]scope|mvp|key|critical|core|saas|cloud|business|custom|downstream|connected|integrated|managed|onboarded|production|enterprise|legacy|on[- ]?prem(?:ise)?|lob|line[- ]of[- ]business|identity|iga|iam)\\s+){0,3})(?:applications?|apps|systems)\\b`, "gi");
+  let additive = 0;
+  let scope = 0;
+  let genericAt: RegExpExecArray | null = null;
+  for (let gm = generic.exec(masked); gm; gm = generic.exec(masked)) {
+    const n = toNum(gm[1]);
+    if (!(n >= 1 && n <= 500)) continue;
+    if (ADD_WORDS.test(gm[2]) || /\b(?:other|additional|more|further|extra|remaining)\b/i.test(gm[2])) additive += n;
+    else scope = Math.max(scope, n);
+    genericAt = genericAt ?? gm;
+  }
+  const namedTargets = out.filter((f) => f.kind === "app" && !f.payload.auth).reduce((t, f) => t + Number(f.payload.qty ?? 1), 0);
+  const scopeRest = Math.max(0, scope - namedTargets);
+  const genericQty = additive + scopeRest;
   if (genericQty > 0 && genericAt) {
     add({
       id: "app:other",
       kind: "app",
       label: genericQty > 1 ? `${genericQty} x Other applications` : "Other application",
-      detail: "Connector type not named. Pick one after adding. Check it does not repeat systems already listed above",
+      detail: scope > 0 && additive === 0
+        ? `The document states ${scope} applications in scope and ${namedTargets} of them are named above, so the remaining ${scopeRest} are added without a connector type. Pick one after adding`
+        : "Connector type not named. Pick one after adding. Check it does not repeat systems already listed above",
       snippet: snip(text, genericAt.index, genericAt[0].length),
       payload: { type: "", label: "Other applications", auth: false, qty: genericQty, generic: true },
     });
+  }
+
+  const sourceCount = new RegExp(`(?:^|[^\\w$.])${NUMTOK}\\s+(?:(?:separate|different|distinct|individual|authoritative|hr|workforce|identity|staff)\\s+){0,3}(?:sources?|hr\\s+systems?|hris(?:es)?)\\b`, "i").exec(masked);
+  if (sourceCount) {
+    const declared = toNum(sourceCount[1]);
+    const found = out.filter((f) => f.kind === "app" && f.payload.auth).reduce((t, f) => t + Number(f.payload.qty ?? 1), 0);
+    if (declared > found && declared <= 20) {
+      add({
+        id: "app:other-auth",
+        kind: "app",
+        label: declared - found > 1 ? `${declared - found} x Other authoritative sources` : "Other authoritative source",
+        detail: `The document states ${declared} authoritative sources but only ${found} could be named. Choose a connector type after adding`,
+        snippet: snip(text, sourceCount.index, sourceCount[0].length),
+        payload: { type: "", label: "Other authoritative sources", auth: true, qty: declared - found, generic: true },
+      });
+    }
+  }
+
+  const staff = /\b(?:permanent\s+employees?|employees?|staff|fte)\b/i;
+  const contingent = /\b(?:contingent(?:\s+workers?)?|contractors?|non[- ]employees?|external\s+workers?|agency\s+temps?)\b/i;
+  if (out.some((f) => f.kind === "app" && f.payload.auth)) {
+    const populations = /(\w+|\d+)\s+(?:distinct\s+|separate\s+|different\s+)?(?:employment\s+|worker\s+|workforce\s+|identity\s+)?(?:pipelines|populations|profiles|worker\s+types|workforce\s+types)/i.exec(masked);
+    const declaredPops = populations ? toNum(populations[1]) : NaN;
+    for (const m of text.matchAll(/\b(?:permanent\s+employees?|employees?|staff|fte|contingent(?:\s+workers?)?|contractors?)\b/gi)) {
+      const win = text.slice(Math.max(0, (m.index ?? 0) - 160), (m.index ?? 0) + 260);
+      if (staff.test(win) && contingent.test(win) && /worker|employment|identity|population|workforce|pipeline|profile|ingest|onboard/i.test(win)) {
+        const n = declaredPops >= 2 && declaredPops <= 6 ? declaredPops : 2;
+        add({
+          id: "profiles:multi",
+          kind: "profiles",
+          label: `${n} identity profiles on the authoritative source`,
+          detail: "Staff and contractors are handled as separate populations, so each authoritative source gets an identity profile for each. This also adds their lifecycle states when lifecycle management is selected",
+          snippet: snip(text, m.index ?? 0, m[0].length),
+          payload: { n },
+        });
+        break;
+      }
+    }
   }
 
   const feature = (key: string, label: string, re: RegExp) => {
@@ -376,9 +529,21 @@ export function applyFindings(base: Project, chosen: Finding[]): { project: Proj
   for (const f of chosen.filter((x) => x.kind === "app")) {
     const type = f.payload.type as string;
     const qty = Math.max(1, Number(f.payload.qty ?? 1));
+    if (f.payload.generic && f.payload.auth) {
+      added.push(newApp({ qty, name: "Other authoritative sources", type: "", auth: true }));
+      notes.push(`${qty} other authoritative source${qty > 1 ? "s were" : " was"} added without a connector type. Choose a connector on the Applications tab.`);
+      continue;
+    }
     if (f.payload.generic) {
       added.push(newApp({ qty, name: "Other applications", type: "", certs, lcm, pwd, ar, sod, write: lcm || pwd || ar ? "Auto" : "NA" }));
       notes.push(`"${qty} other applications" were added without a connector type. Choose a connector on the Applications tab.`);
+      continue;
+    }
+    if (f.payload.listed) {
+      const name = String(f.payload.label);
+      if (p.apps.some((a) => a.name.toLowerCase() === name.toLowerCase())) continue;
+      added.push(newApp({ qty, name, type: "", certs, lcm, pwd, ar, sod, write: lcm || pwd || ar ? "Auto" : "NA" }));
+      notes.push(`${name} is listed in your document but matches no connector in the library, so choose one on the Applications tab.`);
       continue;
     }
     if (f.payload.named || (!type && f.payload.auth)) {
@@ -423,7 +588,7 @@ export function applyFindings(base: Project, chosen: Finding[]): { project: Proj
       }),
     );
   }
-  if (!existing.has("ServiceNow") && has("integration", "snowgov")) {
+  if (!existing.has("ServiceNow") && !added.some((a) => a.type === "ServiceNow") && has("integration", "snowgov")) {
     added.push(newApp({ name: "ServiceNow (governance connector)", type: "ServiceNow" }));
   }
   const disc = chosen.find((f) => f.kind === "disconnected");
@@ -433,6 +598,12 @@ export function applyFindings(base: Project, chosen: Finding[]): { project: Proj
   }
   const all = [...p.apps, ...added];
   p.apps = [...all.filter((a) => a.auth), ...all.filter((a) => !a.auth)];
+  const profiles = chosen.find((f) => f.kind === "profiles");
+  if (profiles) {
+    const n = Number(profiles.payload.n ?? 2);
+    for (const a of p.apps.filter((x) => x.auth)) if ((a.profiles ?? 1) < n) a.profiles = n;
+    notes.push(`Authoritative sources were set to ${n} identity profiles (staff and contractors).`);
+  }
 
   if (has("integration", "snowtkt")) p.inputs[35] = 1;
   if (has("integration", "snowcat")) p.inputs[69] = 1;
@@ -445,7 +616,8 @@ export function applyFindings(base: Project, chosen: Finding[]): { project: Proj
     const field = f.payload.field as "impCount" | "saCount" | "pmOverride";
     p.params[field] = f.payload.value as number;
   }
-  if (added.some((a) => a.type === "SAP Direct")) notes.push('"SAP ERP" was mapped to the SAP Direct connector. Change it if a different SAP connector applies.');
+  const sap = added.find((a) => a.type === "SAP Direct");
+  if (sap) notes.push(`"${sap.name}" was mapped to the SAP Direct connector. Change it if a different SAP connector applies.`);
   notes.push("Quantities that were not in your documents use worksheet defaults. They are listed under Assumptions and can be changed under Refine.");
   return { project: p, notes };
 }

@@ -1,0 +1,782 @@
+OFFICIAL: Sensitive 
+AUSTRALIAN PRUDENTIAL REGULATION AUTHORITY   |   APRA.GOV.AU 
+Request for Quote (RFQ) 
+REQ000052 
+FOR THE PROVISION OF IAM IMPLEMENTATION PARTNER
+SERVICES 
+
+REQ000052 – For the Provision of IAM Implementation Partner Services   1 
+OFFICIAL: Sensitive 
+1.   About APRA 
+APRA was established 25 years ago as an independent statutory authority that supervises institutions across 
+banking, insurance and superannuation, and is accountable to the Australian Parliament. 
+APRA currently has approximately 1,000 employees and is headquartered in Sydney where the majority of 
+employees are based. Other offices include Melbourne, Brisbane and Canberra. 
+APRA regulates 1,400 financial institutions, including: 
+•   authorised deposit-taking institutions (such as banks, building societies and credit unions) 
+•   general insurers 
+•   life insurers 
+•   friendly societies 
+•   private health insurers 
+•   reinsurance companies, and 
+•   superannuation funds (other than self-managed funds). 
+Prudential regulation is concerned with maintaining the safety and soundness of financial institutions, so that the 
+community can have confidence that they will meet their financial commitments under all reasonable 
+circumstances. 
+APRA is tasked with protecting the interests of depositors, policyholders and superannuation fund members. 
+APRA promotes financial system stability by working closely with the   Australian Treasury, the   Reserve Bank of 
+Australia, and the   Australian Securities and Investments Commission. 
+Our mandate 
+Our purpose is to ensure Australians' financial interests are protected and that the financial system is stable, 
+competitive and efficient. 
+Our vision 
+APRA’s vision is focused on two strategic themes: Protected today, prepared for tomorrow. 
+Our values 
+Our values underpin the critical role we play in protecting the financial wellbeing of the Australian community. In all 
+our work, we seek to demonstrate: 
+Integrity   – we act without bias, are balanced in the use of our powers, and deliver on our commitments. 
+Collaboration   – we actively seek out and encourage diverse points of view, to produce well-founded decisions 
+Accountability   – we are open to challenge and scrutiny, and take responsibility for our actions 
+Respect   – we are always respectful of others, and their opinions and ideas 
+Excellence   – we maintain high standards of quality and professionalism in all that we do 
+
+REQ000052 – For the Provision of IAM Implementation Partner Services   2 
+OFFICIAL: Sensitive 
+2.   Background to the RFQ 
+The Australian Prudential Regulation Authority (APRA) is seeking responses from suitably qualified and
+experienced implementation partners to deliver an Identity and Access Management (IAM) solution that supports
+APRA’s identity security, access governance and regulatory compliance objectives. 
+Following a market assessment process, APRA has shortlisted   SailPoint Technologies   (Identity Security Cloud) 
+and   Saviynt Enterprise Identity Management   as the candidate platforms for implementation. Suppliers may
+submit a proposal for one or both platforms; however, APRA intends to appoint a single implementation partner to
+implement one selected IAM platform. The successful supplier will be responsible for solution implementation,
+configuration, integration, testing, knowledge transfer and transition to operational support. 
+APRA is conducting a separate RFQ process for the procurement of the IAM software licences, which is currently
+underway in the market. The outcome of that procurement will determine the IAM platform to be implemented.
+Accordingly, this RFQ seeks to establish APRA's preferred implementation partner capable of delivering SailPoint,
+Saviynt, or both shortlisted platforms, with APRA ultimately   selecting one platform and one implementation
+partner to deliver a single end-to-end IAM solution. 
+In the current state, APRA uses Microsoft Identity Manager (MIM) as its primary identity management platform for
+user account provisioning and lifecycle management. MIM integrates with several enterprise systems, including
+Oracle HCM, which serves as the authoritative source of workforce data and Microsoft Active Directory (AD). As
+part of this project,   APRA intends to replace MIM with a modern Identity and Access Management (IAM)
+platform . 
+APRA also utilises ServiceNow (internally referred to as SHOP) as its access request and fulfilment platform. Staff
+submit access requests through SHOP, which initiates the relevant approval workflows. Following approval, access
+requests are either provisioned automatically or in most cases, fulfilled manually by APRA's Service Desk team. 
+The future-state IAM solution is expected to increase automation, streamline access management processes and
+reduce manual fulfilment activities. 
+APRA is focused on achieving the key benefits from implementing IAM solution: 
+•   Enhanced Security   – Reduces unauthorised access by enforcing least-privilege and role-based access
+controls. 
+•   Automated Joiner-Mover-Leaver Processes   – Automatically provisions and removes access as employees
+join, move or leave the organisation. 
+•   Increased Operational Efficiency   – Automates access requests, approvals and provisioning workflows,
+reducing manual effort. 
+•   Faster Employee Onboarding   – Provides users with timely access to required systems and applications from
+day one. 
+•   Enterprise-Wide Visibility   – Delivers a single view of user identities, roles and entitlements across the
+organisation. 
+•   Reduced Access Risk   – Detects and remediates orphaned accounts, excessive privileges and SoD violations. 
+•   Stronger Access Governance   – Enables regular access reviews and certification campaigns to ensure
+appropriate access. 
+•   Improved Compliance   – Supports regulatory and audit requirements through consistent access governance
+and reporting. 
+
+REQ000052 – For the Provision of IAM Implementation Partner Services   3 
+OFFICIAL: Sensitive 
+•   Comprehensive Audit Trail   – Maintains complete records of access requests, approvals, changes, and user
+activities. 
+
+REQ000052 – For the Provision of IAM Implementation Partner Services   4 
+OFFICIAL: Sensitive 
+3.   Purpose 
+The purpose of this RFQ is to engage a suitably qualified implementation partner to design, configure, integrate, 
+test, deploy and transition a new cloud-based IAM platform into APRA’s operating environment. The 
+implementation should maximise out-of-the-box platform capability where practical, minimise unnecessary 
+customisation and establish reusable patterns for future application onboarding. 
+The implementation is expected to leverage IAM platform to establish the following core capabilities: 
+•   Authoritative Source Integration   - Integration with systems of record such as Oracle HCM / HR systems
+to drive identity lifecycle events. 
+•   Identity / User Account Management   - Centralised store for user identities, attributes, employment
+status, managers, roles and account mappings. 
+•   Access Request and Approval Workflow Management   – ServiceNow integrated self-service access
+request portal with configurable approval workflows based on manager, role owner, application owner or
+risk. 
+•   Automated Provisioning and Deprovisioning   – Automated creation, update, and removal of accounts
+and entitlements across connected applications. 
+•   Role-Based Access Control / Attribute-Based Access Control   – Business role and attribute-driven
+access model to assign appropriate birthright and role-based access. 
+•   User Access Reviews   – Periodic access reviews for managers, application owners, role owners and
+control owners to validate user access. 
+•   Roles and Entitlement Management   – Central catalogue of applications, roles, groups and entitlements
+available for request, governance and reporting. 
+•   Segregation of Duties and Policy Violation Management   – Detection and management of toxic access
+combinations, access policy violations and exception approvals. 
+•   Reconciliation and Discrepancy Reporting   – Continuous comparison between HCM, IAM, AD, Entra ID,
+and downstream systems to detect mismatched attributes or unauthorised access. 
+•   Auditing and Reporting   – Complete records of access requests, approvals, provisioning actions, reviews,
+policy violations and administrative changes. 
+•   Privileged Account Management –   Administrative account ownership and lifecycle management, with
+privileged access managed through integration with APRA’s Privileged Access Management (PAM)
+platform. 
+
+REQ000052 – For the Provision of IAM Implementation Partner Services   5 
+OFFICIAL: Sensitive 
+4.   Architectural Environment and Integration
+Components 
+APRA currently operates a hybrid Identity and Access Management (IAM) architecture that supports workforce
+identity lifecycle management, authentication, authorisation, access requests, privileged access management, and
+governance across on-premises and cloud environments. 
+The current landscape includes Oracle HCM as the authoritative source for workforce identities, Microsoft Identity
+Manager (MIM) for provisioning and lifecycle processes, ServiceNow (SHOP) for access requests and approvals,
+Microsoft Active Directory (AD) as the primary on-premises directory, Microsoft Entra ID for cloud identity and
+modern authentication with MFA, and CyberArk for privileged access management. These platforms collectively
+support joiner, mover and leaver processes, account and group management, provisioning and deprovisioning,
+access governance, compliance reporting, and integration across business applications; however, the environment
+remains distributed across multiple technologies and management interfaces, with some activities still dependent
+on manual processes. 
+As part of APRA’s IAM transformation program, APRA is seeking to modernise and centralise identity governance,
+lifecycle automation, access certification, role management, policy enforcement, and access management through
+a unified cloud-based IAM platform. 
+4.1   Current State Architecture 
+The diagram below summarises APRA’s current state IAM architecture: 
+
+REQ000052 – For the Provision of IAM Implementation Partner Services   6 
+OFFICIAL: Sensitive 
+4.2   Future State and key benefits to achieve 
+The diagram below summarises APRA’s future state IAM architecture: 
+
+REQ000052 – For the Provision of IAM Implementation Partner Services   7 
+OFFICIAL: Sensitive 
+Key benefits to achieve 
+•   Increased Automation (JML, RBAC, ABAC) and Reduced Manual Processes 
+•   Enhanced Security and Zero Trust Alignment 
+•   Improved Identity Governance and Compliance with User Access Reviews 
+•   Scalable and Future-Ready Architecture 
+•   Improved End User and IAM Administrator experience with self-service and ServiceNow integration 
+Core Integrations 
+Connector   Purpose 
+Oracle HCM   Integration with APRA's authoritative HR system. 
+Active Directory   Integration with on-premises directory services for identity and
+access provisioning. 
+Microsoft Entra ID   Integration with cloud identity services for identity and access
+provisioning. 
+ServiceNow 
+(APRA business name: SHOP) 
+Integration with APRA's IT Service Management platform. 
+Aurion   Integration with APRA's payroll management system. 
+Oracle Database   Integration with Contacts@APRA and other Oracle-based
+applications where required. 
+CyberArk   Integration with APRA’s privileged access management system. 
+Microsoft Sentinel   Integration with APRA’s Security information and event
+management (SIEM) system. 
+Microsoft Exchange (Hybrid)   Integration with APRA’s email system. 
+Microsoft OneDrive and SharePoint   Integration with APRA’s file and document sharing system. 
+Gallagher Command Centre   Integration with APRA’s physical security/ID card management
+system. 
+
+REQ000052 – For the Provision of IAM Implementation Partner Services   8 
+OFFICIAL: Sensitive 
+5.   Applications to be Onboarded 
+APRA aims to integrate with or explore integration possibilities with the following systems during the
+implementation. 
+HR and Payroll 
+Application/Service   Details 
+Oracle Fusion Cloud HCM   Oracle HCM is the Authoritative source of employee information and will need to
+be integrated with IAM platform. Oracle HCM manages the Joiner-Mover-Leaver
+(JML) scenarios such as new hires, promotions, transfers, higher duties and
+terminations. The changes in the Oracle HCM attributes are then picked up by
+IAM to manage user identities and downstream accesses associated with the user
+accounts. 
+Aurion   Aurion is a payroll platform designed for complex, high-volume payroll needs. It
+provides secure, compliant, end-to-end HR and payroll services. Aurion, currently
+hosted on premises, is the payroll system that APRA uses and will require
+integration to IAM platform. There is a plan to move Aurion to Cloud in coming
+months. 
+Identity Foundation Apps 
+Application/Service   Details 
+ServiceNow (SHOP)   SHOP is the APRA business name used for the ServiceNow, the software or tool
+that manages IT incidents (involving logging, tracking and resolving of requests),
+services request fulfilment (such as handling requests for new hardware, software,
+or access through structured workflows). HappySignals is the Experience
+Intelligence platform (integrated with SHOP to measure the human experience of
+IT and turns continuous employee feedback into the intelligence. 
+SHOP is currently and will continue to be used as a front end for users to request
+the access to various systems, roles and target applications , with approvals and
+fulfilment expected to be managed by the IAM platform. 
+Entra ID   Azure Active Directory (now Microsoft Entra ID) is a cloud-based service
+managing identities for cloud apps, APIs, and modern devices. Microsoft Entra ID
+provides Single Sign-On (SSO) and Multi-Factor Authentication (MFA) capabilities
+for APRA applications through modern identity federation protocols such as SAML
+2.0 and OpenID Connect (OIDC), enabling secure and seamless access to cloud
+and enterprise services. 
+Active Directory   Microsoft Active Directory (AD) serves as a centralized user store and identity
+management service, allowing administrators to manage users and groups from a
+single console. Its primary purpose is to authenticate users (verify identity) and 
+
+REQ000052 – For the Provision of IAM Implementation Partner Services   9 
+OFFICIAL: Sensitive 
+authorize access (determine permissions) to target applications. The IAM platform
+will integrate with AD to create the user accounts and provision access to target
+applications via AD Groups. 
+Internet Access   Internet traffic is currently routed via Macquarie Telecom managed Secure
+Internet Gateway which is being replaced by Fortinet SASE (ZTNA). IAM platform
+should be able to provision access (via AD/Entra ID groups) to Internet to staff as
+part of birth right access process. 
+Contacts @ APRA   Contacts @ APRA is a CRM (customer relationship management) system built on
+Oracle Database designed to store entities related information. 
+Audit and Security 
+Application/Service   Details 
+CyberArk   CyberArk   is APRA’s   Privileged Access Management (PAM) platform, offering a
+comprehensive solution to store, rotate/manage passwords, securing privileged
+credentials, monitoring sessions, and preventing unauthorized access to critical
+infrastructure. IAM will need to be integrated with CyberArk to manage access to
+privileged credentials and safes. 
+Business and Productivity Applications 
+Application/Service   Details 
+Microsoft 365   Includes License Provisioning, Teams (including phone number provisioning),
+Outlook,   OneDrive, SharePoint (Business Name: IM (Information Management) 
+Citrix Storefront   Citrix Storefront is an enterprise application store that acts as the front-end user
+interface for Citrix Virtual Apps and Desktops remotely 
+APRANet   APRAnet is APRA's central source of information, resources and news for internal
+use, with many people across the organisation trained to publish information as
+editors 
+IAM will need to provision access to APRANet as part of birth right access, based
+on the employee type. 
+Floorsense   Desk Booking System (Floorsense) is a tool where users can reserve a desk via a
+mobile app, web portal, or by directly tapping the user's building access card or
+mobile handset on a Floorsight Puck at the desk. 
+YSoft Printing   Printing is a background service that facilitates printing and scanning documents. 
+
+REQ000052 – For the Provision of IAM Implementation Partner Services   10 
+OFFICIAL: Sensitive 
+6.   Requirements 
+We are looking for an implementation partner that can help us achieve our future state.   Refer to Response Form
+Appendix 2 - RFQ REQ000052 - Requirements - For Vendor Response for more information on our detailed
+requirements for our future state. 
+Below provides a high level of what is in scope and out of scope. 
+In Scope: 
+•   Implement a new IAM platform leveraging Oracle HCM as the authoritative source for the User and Identity 
+data 
+•   Establish integration from IAM platform to core infrastructure downstream applications such as Active 
+Directory, Microsoft Entra ID, Aurion, Contacts @ APRA, Exchange and SIEM. 
+•   Application onboarding for applications listed under   Section 5 (Applications to be Onboarded ). 
+•   ServiceNow (SHOP) integration, with SHOP to serve as the user-facing access request portal, with 
+approvals and fulfilment managed by the IAM platform   for the onboarded systems. 
+•   Solution alignment and configuration to address the business requirements as described in   Response 
+Form Appendix 2 - RFQ REQ000052 - Requirements - For Vendor Response   (tab ‘IAM Requirements’) 
+•   System test strategy, planning and execution 
+•   User Acceptance Testing and Performance Testing planning and execution 
+•   Training of key users (train the trainer) 
+•   Solution Architecture and Security Design 
+•   Configuration management 
+•   Cutover planning and implementation 
+•   Post-implementation support (Hypercare) including technical knowledge transfer to help APRA adapt to the 
+new platform and address any issues that arise. 
+Out of Scope: 
+•   Change Management 
+•   Decommissioning MIM which is being replaced by IAM Solution 
+•   Ongoing managed system support services 
+•   Anything else not specified in ‘In scope’ section 
+
+REQ000052 – For the Provision of IAM Implementation Partner Services   11 
+OFFICIAL: Sensitive 
+7.   Supplier Expertise and Qualifications 
+7.1   Experience and Expertise 
+The supplier should provide evidence of expertise, qualifications and relevant project experience to demonstrate: 
+•   Experience with Enterprise IAM Platforms : Proven track record of successfully implementing enterprise
+Identity and Access Management (IAM) solutions, specifically SailPoint Identity Security Cloud and/or
+Saviynt Enterprise Identity Cloud. 
+•   Phased Implementation and Application Onboarding Experience:   Experience delivering IAM 
+programmes using a phased implementation approach, including establishment of foundational IAM 
+capabilities, onboarding of critical enterprise platforms, and development of reusable onboarding patterns, 
+standards and operating models to support scalable future onboarding activities. 
+•   Experience in Regulated Environments:   Proven experience delivering IAM implementations within
+government, regulatory agencies or other organisations with stringent security and compliance
+requirements. 
+•   Testing and Validation:   Demonstrated capability in planning and executing functional, system integration,
+user acceptance, performance and security testing activities to validate the IAM solution and associated
+integrations. 
+•   Project Delivery:   Proven project delivery capability, including governance, planning, risk management,
+stakeholder engagement, dependency management and reporting, ensuring delivery within agreed scope,
+schedule and budget. 
+•   Knowledge Transfer and Operational Readiness:   Experience providing training, documentation, SOPs,
+knowledge transfer and operational handover activities to support long-term sustainment and ongoing
+application onboarding by internal teams. 
+•   Proven Implementation Team:   Availability of suitably qualified and certified personnel with demonstrable
+experience delivering successful SailPoint and/or Saviynt implementations, including architects, technical
+consultants/SMEs, business analysts, project managers and change management specialists. 
+•   Reference Implementations:   Demonstrated delivery of comparable IAM implementations of similar size,
+complexity and scale within the last five years, including client references and examples of realised
+business outcomes. 
+7.2   Project Team 
+Please ensure your response addresses the following: 
+•   The supplier and personnel should have demonstrated experience delivering enterprise-scale IAM 
+implementations using Agile, Scrum or hybrid delivery methodologies. 
+•   Details of the proposed project team, including roles, responsibilities, relevant qualifications, certifications 
+and experience on comparable IAM implementations. Note that APRA expects your team skills to match 
+the presented company experience. 
+
+REQ000052 – For the Provision of IAM Implementation Partner Services   12 
+OFFICIAL: Sensitive 
+•   Proven experience implementing SailPoint and/or Saviynt platforms and applying industry best practices to 
+improve identity lifecycle management, access governance and compliance processes. 
+•   Confirmation that all personnel requiring access to APRA systems or data, hold a current   AGSVA NV1 
+Security Clearance   and based in Australia. 
+
+REQ000052 – For the Provision of IAM Implementation Partner Services   13 
+OFFICIAL: Sensitive 
+8.   Milestones, Deliverables and Acceptance
+Criteria 
+8.1   Overview 
+APRA requires Respondents to provide a milestone-based implementation approach for the proposed IAM solution.
+The proposed approach must include a detailed project plan, timeline, milestone deliverables, resource
+requirements, dependencies, assumptions, and   fixed-price implementation costs   aligned to the milestones
+outlined below. 
+The milestone structure below represents APRA's indicative implementation approach. Respondents may propose
+refinements to the milestone structure where justified; however, all deliverables and outcomes identified below
+must be addressed in the response. 
+8.2   Milestone-Based Delivery Schedule 
+Milestone   Key Deliverables   Acceptance Criteria   Payment
+(%) 
+1. Project Initiation &
+Discovery 
+Discovery workshops,
+project plan, governance
+framework, requirements
+validation 
+•   Discovery workshops completed. 
+•   Project Management Plan approved
+by APRA. 
+•   Project schedule baselined and
+agreed. 
+•   Governance framework established. 
+•   Functional and non-functional
+requirements validated and
+documented. 
+•   Risks, assumptions and
+dependencies identified and accepted
+by APRA. 
+10% 
+2. Solution
+Architecture and
+Design 
+High Level Architecture 
+Detailed Solution Design 
+Identity Data Model 
+Role Model 
+Joiner-Mover-Leaver (JML)
+design 
+Integration design 
+SoD Framework 
+•   High Level Design/Architecture
+approved. 
+•   Detailed Solution Design document
+approved. 
+•   Identity Data Model approved. 
+•   Role and Entitlement model approved. 
+•   JML processes documented and
+approved. 
+•   SoD framework documented and
+approved. 
+•   Integration designs completed and
+accepted. 
+•   Security and compliance requirements
+addressed. 
+15% 
+3. Platform Build and
+Configuration 
+Platform configuration 
+Workflow configuration 
+IAM policies and rules 
+•   Core IAM platform configured. 
+•   Access request workflows operational. 
+20% 
+
+REQ000052 – For the Provision of IAM Implementation Partner Services   14 
+OFFICIAL: Sensitive 
+Reporting framework 
+Role and entitlement
+management 
+Oracle HCM, Active
+Directory, Microsoft Entra ID,
+ServiceNow, CyberArk,
+SIEM, Exchange and other
+agreed integrations 
+•   Birthright access model implemented. 
+•   SoD controls configured. 
+•   Reports and notifications configured. 
+•   All agreed integrations configured and
+tested. 
+•   Identity synchronisation functioning
+successfully. 
+•   Automated provisioning and de-
+provisioning (JML) operational. 
+•   Reconciliation processes operational. 
+•   Integration testing completed
+successfully. 
+•   No unresolved Severity 1 defects. 
+•   Results approved by APRA. 
+•   System Security Plan (SSP)
+completed 
+4. Application
+Onboarding and
+Validation 
+Application onboarding,
+connectivity configuration,
+role and entitlement
+mapping, access request
+and provisioning workflow
+setup, integration validation 
+•   All in-scope applications (refer Section
+5) onboarded successfully. 
+•   Role mappings and entitlements
+verified. 
+•   Application Role Access Review
+verified 
+•   Application Access Request/Approval
+and fulfillment verified 
+•   No unresolved Severity 1 defects 
+•   APRA sign-off obtained for application
+onboarding. 
+10% 
+5. Testing & User
+Acceptance Testing
+(UAT) 
+System Integration Testing
+(SIT), UAT, defect
+remediation in Non-
+Production environment 
+•   SIT completed. 
+•   UAT completed successfully. 
+•   Mandatory requirements
+demonstrated. 
+•   IAM Platform’s security assessment
+assistance and remediation of any
+findings 
+•   No unresolved Severity 1 or Severity 2
+defects. 
+•   Approved remediation plan for any
+remaining defects. 
+•   UAT sign-off obtained from APRA. 
+15% 
+6. Production
+Deployment (Go-
+Live) 
+Production deployment,
+cutover activities and go-live
+validation 
+•   Production deployment completed
+successfully. 
+•   Cutover plan executed. 
+•   JML processes operational in
+production. 
+•   Access provisioning and de-
+provisioning verified. 
+•   Monitoring and alerting operational. 
+•   APRA Go-Live approval obtained. 
+15% 
+7. Hypercare &
+Stabilisation 
+Hypercare support, issue
+resolution and stabilisation
+activities 
+•   Hypercare support completed for the
+agreed period. 
+•   All Severity 1 and Severity 2 issues
+resolved. 
+•   Platform operating in accordance with
+agreed service levels. 
+•   Stabilisation report accepted by
+APRA. 
+10% 
+
+REQ000052 – For the Provision of IAM Implementation Partner Services   15 
+OFFICIAL: Sensitive 
+8. Knowledge
+Transfer & BAU
+Handover 
+Training, documentation,
+operational readiness and
+support handover 
+•   Administrator and support training
+completed. 
+•   Operational documentation, Service
+Transition document, Troubleshooting
+guides and runbooks delivered. 
+•   Knowledge transfer sessions
+completed. 
+•   All project related code and artefacts
+handed over to APRA for maintenance
+and stored in APRA’s designated
+repository. 
+•   Application onboarding templates and
+process documentation. 
+•   Project closure report approved by
+APRA. 
+5% 
+Total   100% 
+8.3   Payment 
+Payment for each milestone will only be made upon: 
+•   Completion of all milestone deliverables; 
+•   Satisfaction of the applicable acceptance criteria; 
+•   Submission of a Milestone Completion Report by the implementation partner; and 
+•   Formal written acceptance by APRA's nominated Project Manager. 
+APRA reserves the right to withhold milestone payments where deliverables or acceptance criteria have not been
+satisfactorily achieved. 
+8.4   Response Requirements 
+As mentioned in Background to the RFQ section, APRA has shortlisted the following IAM platforms for this
+procurement: 
+•   SailPoint Technologies (Identity Security Cloud) 
+•   Saviynt Enterprise Identity Management 
+Suppliers may submit a proposal for: 
+•   SailPoint only; 
+•   Saviynt only; or 
+•   Both SailPoint and Saviynt. 
+
+REQ000052 – For the Provision of IAM Implementation Partner Services   16 
+OFFICIAL: Sensitive 
+Where a supplier submits a proposal for both platforms, separate technical and commercial responses must be
+provided for each platform to enable independent evaluation. 
+Suppliers proposing both platforms should clearly identify any differences in: 
+•   Solution architecture; 
+•   Implementation methodology; 
+•   Project schedule; 
+•   Resource requirements; 
+•   Assumptions and dependencies; and 
+•   Commercial pricing. 
+Responses will be evaluated against the criteria set out in this RFQ. Submission of a proposal for both platforms
+will not provide any evaluation advantage. APRA reserves the right to evaluate each proposed platform
+independently and to select the solution that represents the best overall value for money and outcome for APRA. 
+Respondents must provide: 
+1.   A detailed implementation plan and approach to address the platform and solution requirements 
+2.   The key deliverables, activities and proposed duration for each milestone. 
+3.   Key resources (named), their roles, security clearance and relevant qualifications 
+4.   Whether any additional partners used, if so, please specify subcontractors 
+5.   APRA resource requirements and responsibilities. 
+3.   Key assumptions, dependencies (including interdependencies), risks and mitigations. 
+5.   Fixed-price milestone-based pricing (exclusive of GST). 
+6.   Warranty period including duration, coverage, defect rectification obligations, and any exclusions. 
+6.   Any proposed amendments to the milestone structure and associated justification. 
+7.   Any additional deliverables, accelerators or implementation activities that would enhance delivery
+outcomes for APRA. 
+8.   Please provide a rate card for any subsequent phases, additional application onboarding, customisation or
+any additional work that may be required in future. 
+9.   Change request management process. 
+8.5   Pricing Schedule 
+Respondents must provide a fixed-price cost for each milestone: - complete   Appendix 2 - RFQ REQ000052 -
+Requirements - For Vendor Response 
+8.6   APRA Responsibilities 
+APRA will work collaboratively with the successful implementation partner throughout the project. The
+responsibilities outlined below are indicative and are intended to support project delivery, governance,
+and timely decision-making. 
+
+REQ000052 – For the Provision of IAM Implementation Partner Services   17 
+OFFICIAL: Sensitive 
+Milestone   APRA Responsibilities 
+1. Project Initiation & Discovery   • Appoint a Project Sponsor and Project Manager. 
+• Provide access to key stakeholders and subject matter experts 
+(SMEs). 
+•   Participate in discovery workshops and requirements validation
+sessions. 
+• Review and approve project governance,   plans and deliverables. 
+2. Solution Architecture and Design   • Provide current -state architecture, process documentation and
+business requirements. 
+•   Participate in design workshops. 
+• Review and approve solution design artefacts. 
+• Confirm security,   compliance and operational requirements. 
+3. Platform Build and Configuration   • Provide timely feedback on configuration decisions. 
+• Participate in design reviews and configuration demonstrations. 
+• Validate business rules, approval workflows, role models and access
+policies. 
+• Facilitate access to in-scope systems, environments and technical
+resources. 
+• Coordinate with system owners and third-party vendors where
+required. 
+• Support integration testing and issue resolution activities. 
+• Support in development of the System Security Plan (SSP). 
+4. Testing & User Acceptance Testing
+(UAT) 
+• Prepare and provide test participants. 
+• Execute UAT scenarios and business validation activities. 
+• Review and prioritise defects. 
+• Provide formal UAT sign-off. 
+• Support security assessment of the IAM Platform. 
+5. Production Deployment (Go-Live)   •   Participate in go-live planning and readiness assessments. 
+• Approve cutover activities. 
+• Coordinate business communications and change activities. 
+• Provide formal Go -Live approval. 
+6. Hypercare & Stabilisation   •   Participate in daily or weekly operational review meetings. 
+•   Validate resolution of production issues. 
+•   Monitor operational performance against agreed success measures. 
+• Confirm readiness to exit Hypercare. 
+7. Knowledge Transfer & BAU
+Handover 
+• Ensure operational support personnel attend training and knowledge -
+transfer sessions. 
+• Review and accept operational documentation and runbooks. 
+• Confirm readiness to assume BAU ownership. 
+• Provide project closure approval. 
+8.7   APRA Project Approach 
+APRA will provide: 
+•   A dedicated Delivery Lead, Project Manager, Business Analyst, Scrum Master and Solution Architect. 
+•   Business, Technology, Security and People & Culture subject matter experts as required. 
+•   Access to relevant systems, documentation and environments. 
+•   Participation in workshops, testing, governance forums and design reviews. 
+•   Timely review and approval of deliverables. 
+•   Executive sponsorship and project governance oversight. 
+Respondents must   identify   any   additional   APRA responsibilities, dependencies, resource   requirements   or
+prerequisites   required   to successfully deliver the proposed implementation. 
+
+REQ000052 – For the Provision of IAM Implementation Partner Services   18 
+OFFICIAL: Sensitive 
+9.   Compliance 
+9.1   Security Requirements 
+The Supplier and their Specified Personnel must comply with the security requirements as advised by APRA from
+time to time. 
+Unless advised otherwise by APRA, each of the Specified Personnel engaged by or on behalf of the Supplier
+Provider must: 
+a)   hold an Australian Government security clearance to the level required by APRA; and/or 
+b)   undergo a Nationally Coordinated Criminal History Checks (police check) which will be initiated by APRA
+through its contracted service provider. 
+The Supplier must ensure that its Specified Personnel promptly complete the police check and provide APRA the
+relevant details to assist with the security clearance process, and the Supplier must notify APRA promptly in writing
+of any change in circumstances which is likely to affect the APRA’s assessment of the Specified Personnel’s
+entitlement to hold a security clearance. 
+The Supplier must implement governance arrangements to manage ongoing protective security requirements,
+including to notify APRA of any actual or suspected security incidents and to follow reasonable directions from
+APRA arising from incident investigations. 
+At the completion or termination of the Contract, APRA will apply appropriate security arrangements. This may
+include the recovery of records, deletion of APRA information from the Supplier’s ICT systems and/or formal
+acknowledgement from the Supplier and their personnel of their continuing obligations to maintain confidentiality. 
+9.2   Privacy Assessment 
+Please complete the vendor privacy questionnaire provided. 
+9.3   Work, Health and Safety 
+Work, Health and Safety as required by law. Throughout the Contract Term, APRA and the Supplier will proactively
+identify and cooperate to manage any Work Health and Safety issues that arise. 
+
+REQ000052 – For the Provision of IAM Implementation Partner Services   19 
+OFFICIAL: Sensitive 
+10. Lodgement and Conditions 
+10.1   Submitting your response 
+By submitting a response to this RFQ, the seller accepts the terms and conditions as set out in this request, Master 
+Agreement and the BuyICT terms –   Professional and Consulting Services . Sellers must advise any terms and 
+conditions they do not or partially comply with at the time of responding to this RFQ. 
+All responses must be submitted through the BuyICT portal. APRA will not accept late responses, and seller will be 
+unable to submit a response once the opportunity has closed. 
+All clarification questions relating to this RFQ will need to be submitted through the Q&A section on the BuyICT 
+portal. All Clarification questions will be visible to all suppliers. 
+Sellers are responsible for any costs associated with responding to this RFQ. 
+Please include the following in your response: 
+Supplier must complete and submit all the following RFQ documents for their response: 
+1.   Appendix 1 -Supplier Response Form - REQ000052 - FOR THE PROVISION OF IAM 
+IMPLEMENTATION PARTNER SERVICES 
+2.   Appendix 2 - RFQ REQ000052 - Requirements - For Vendor Response 
+3.   Appendix 3 -Vendor-Privacy-Questionnaire 
+Supplier may also submit additional supporting documentation to supplement their response where relevant. 
+10.2   Conditions of Participation 
+Please ensure that you can meet the following conditions prior to submitting your response. 
+•   APRA has adopted a Hybrid Working Environment, as such this means that all specified personnel will need to
+spend at a   minimum 50% of their   time in the APRA Sydney office over the term of the contract.   With no
+travel or other expenses paid by APRA . 
+•   Confirmation that all personnel requiring access to APRA systems or data, hold a current   AGSVA NV1   Security
+Clearance. A confidential deed poll will be required to be signed by the selected implementation partner. 
+•   The supplier and personnel should have demonstrated experience and expertise in delivering projects within
+an Agile/Scrum framework. 
+•   You agree APRA may utilise third parties to review your responses to ensure they meet our requirements and
+to assist us with project scoping and refinement. 
+•   Experience with IAM platform implementation: Proven track record of successfully implementing IAM platforms,
+specifically SailPoint and/or Saviynt. 
+
+REQ000052 – For the Provision of IAM Implementation Partner Services   20 
+OFFICIAL: Sensitive 
+•   APRA may hold additional clarification sessions to give you the opportunity to demonstrate your capabilities
+and ability to meet our requirements via a presentation, APRA would prepare an agenda for topics to be
+covered and will advise on the method of delivery (in person or virtual) 
+10.3   Validity Period 
+Your response remains valid for a period of up to 3 months from the opportunity closing datetime. 
+10.4   Key Activities and Dates 
+Activity 
+Estimated Timelines (All dates are based on 11:59
+pm NSW local time) 
+RFQ Launch Date   31/07/2026 
+Supplier briefing   10/08/2026   –   12/08/2026 
+RFQ Questions Closing Date   19/08/2026 
+RFQ Closing Date   27/08/2026 
+Supplier Demonstration   07/09/2026   –   09/09/2026 
+Expected Contract Execution Date   12/10/2026 
+10.5   RFQ Evaluation Criteria 
+RFQ proposals received will be evaluated against the following criteria: 
+Criteria 
+IAM Requirements 
+-   Ability to meet APRA’s   IAM requirements to implement the solution 
+-   Integration capabilities 
+-   Configuration and customisation abilities 
+Project Resources & References 
+-   IAM Solution Implementation expertise and qualifications 
+-   Demonstrated experience and references of similar IAM projects 
+-   Project Team and Resources 
+Implementation Plan & Approach 
+-   Detailed Implementation Plan and Approach 
+-   Timeframes/Schedule 
+-   Project Governance 
+
+REQ000052 – For the Provision of IAM Implementation Partner Services   21 
+OFFICIAL: Sensitive 
+-   Training and Hand-over (train the trainer) 
+-   Hypercare support 
+-   Implementation flexibility 
+Price / Value for Money 
+-   Cost to implement 
+-   Pricing structure and transparency 
+-   Price/Value for Money 
+
+REQ000052 – For the Provision of IAM Implementation Partner Services   22 
+OFFICIAL: Sensitive 
+11. Additional Terms and Conditions 
+An executed work order will incorporate the following additional clauses with the relevant wording noted below: 
+11.1   Customer Material 
+The Contractor/s must agree securely handle any data or documents used offsite, and agree to any other security
+requirements notified by APRA in relation to the provision of the Services 
+11.2   Secrecy Obligations 
+In addition to the Supplier’s confidentiality obligations, the Supplier: 
+a)   acknowledges in the course of providing the Goods and/or Services it may be the recipient of Protected
+Information and Protected Documents and understands that such information and documents are subject
+to secrecy obligations under Commonwealth laws; and 
+b)   agrees that if it requires Protected Information and Protected Documents in the course of providing the
+Goods and/or Services to provide an undertaking (in a form provided by APRA) not to disclose the
+Protected Information or not to produce the Protected Documents to any person, body or court unless
+approved by APRA in writing. 
+“Protected Information” and “Protected Documents” have the same meanings as in the   Australian Prudential
+Regulation Authority Act 1998 . 
+11.3   Intellectual Property 
+For the purposes of this clause, “Intellectual Property Rights” means all intellectual property rights which may
+subsist in Australia or elsewhere, whether or not they are current or future or registered or capable of being
+registered, including without limitation in relation to, copyright, designs, trade marks (including unregistered marks),
+business and company names, domain names, database, circuit layouts, patents, inventions, discoveries, know-
+how, trade secrets and confidential information, but excluding Moral Rights. 
+APRA owns the Intellectual Property Rights in the Material created under the Contract. 
+To the extent the Supplier or a third party holds any Intellectual Property Rights in any existing Material, the
+Supplier hereby agrees to licence APRA to enable APRA to exercise full rights and interests in the Intellectual
+Property Rights in any Material provided under the Contract. The Supplier agrees to create, execute or sign any
+documents and perform all acts which may be necessary to allow the use of those rights by APRA for any purpose. 
+APRA grants to the Supplier a non-exclusive, non-transferable, irrevocable, royalty-free licence for the Contract
+Term to exercise the Intellectual Property Rights in the Material for the sole purpose of fulfilling its obligations under
+the Contract. The licence in this clause is subject to any conditions or limitations of third parties that APRA notifies
+to the Supplier. 
+Intellectual Property Rights in Goods provided under the Contract or pre-existing Intellectual Property of the
+Supplier, set out below (if any), will not change as a result of the Contract. 
+
+REQ000052 – For the Provision of IAM Implementation Partner Services   23 
+OFFICIAL: Sensitive 
+11.4   Invoice frequency 
+Invoice frequency should be based on milestones delivered. 
+11.5   Modern Slavery 
+In this clause,   Modern Slavery   has the same meaning as it has in the   Modern Slavery Act 2018   (Cth). 
+The Supplier must take reasonable steps to identify, assess and address risks of Modern Slavery practices in the
+operations and supply chains used in the provisions of the Goods and/or Services. 
+If at any time the Supplier becomes aware of Modern Slavery practices in the operations and supply chains used in
+the performance of the Contract, the Supplier must as soon as reasonably practicable take all reasonable action to
+address or remove these practices, including where relevant by addressing any practices of other entities in its
+supply chains. 
