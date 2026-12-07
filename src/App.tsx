@@ -731,7 +731,6 @@ export default function App() {
                 return (
                   <button key={s.id} data-id={s.id} className={`tab ${step === s.id ? "active" : ""}`} onClick={() => go(s.id)}>
                     {s.label}
-                    {s.id === "start" && gaps === 0 && est.ready && <span className="badge ok">Done</span>}
                     {gaps > 0 && <span className="badge">{gaps}</span>}
                     {s.id === "pricebook" && est.skuLines.length > 0 && <span className="badge ok">{est.skuLines.length}</span>}
                   </button>
