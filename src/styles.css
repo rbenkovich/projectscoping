@@ -894,13 +894,14 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .wi-lever-head { display: flex; align-items: center; gap: 7px; cursor: pointer; }
 .wi-lever-head input { width: auto; margin: 0; flex: none; }
 .wi-lever .hint { font-size: 12px; line-height: 1.35; }
-.wi-grid { display: grid; grid-template-columns: 1fr 1.05fr; gap: 12px; align-items: start; }
+.wi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: stretch; }
+.wi-grid > .card { display: flex; flex-direction: column; }
 .wi-plan td, .wi-plan th { padding: 5px 8px; font-size: 13px; }
 .wi-plan th:first-child, .wi-plan td:first-child { text-align: left; width: 38%; }
 .wi-plan th.r, .wi-plan td.r { width: 20%; }
 .wi-notes { margin: 8px 0 0; font-size: 12.5px; }
-.wi-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
-.wi-cands-wrap { max-height: 260px; overflow-y: auto; }
+.wi-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: auto; padding-top: 12px; }
+.wi-cands-wrap { flex: 1; }
 .wi-cands td, .wi-cands th { padding: 5px 8px; font-size: 13px; }
 .wi-cands th.wi-check, .wi-cands td.wi-check { width: 42px; text-align: center; }
 .wi-cands td.wi-check input { width: auto; margin: 0; }
