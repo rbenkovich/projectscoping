@@ -46,7 +46,7 @@ export function Landing({ project, docs, setDocs, applied, setApplied, setProjec
   return (
     <main className="landing">
       <div className="landing-card">
-        <h1>New scoping project</h1>
+        <h1>New Scoping Project</h1>
         <p className="landing-sub">Who is this for? Add anything you already have that gives context, and we will pick out the details for you.</p>
 
         <div className="landing-top">
