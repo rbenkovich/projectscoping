@@ -598,7 +598,7 @@ export function applyFindings(base: Project, chosen: Finding[]): { project: Proj
   if (has("migration")) p.migration = true;
   const sap = added.find((a) => a.type === "SAP Direct");
   if (sap) notes.push(`"${sap.name}" was mapped to the SAP Direct connector. Change it if a different SAP connector applies.`);
-  notes.push("Quantities that were not in your documents use worksheet defaults. They are listed under Assumptions and can be changed under Refine.");
+  notes.push("Quantities that were not in your documents use Scoping Studio assumptions. They are listed under Assumptions and can be changed under Refine.");
   return { project: p, notes };
 }
 

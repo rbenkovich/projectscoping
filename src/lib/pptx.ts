@@ -249,7 +249,7 @@ function customerAssumptions(p: Project, e: Estimate): string[] {
       .filter((a) => a.id.startsWith("row-") && a.id !== "row-88")
       .map((a) =>
         a.text
-          .replace(/\s*\((worksheet|recommended)[^)]*\)/gi, (m) => (/day|hour/i.test(m) ? m.replace(/\((worksheet default of|worksheet assumption of|recommended)\s*/i, "(").replace(/;.*\)/, ")") : ""))
+          .replace(/\s*\((assumption|recommended)[^)]*\)/gi, (m) => (/day|hour/i.test(m) ? m.replace(/\((assumption of|recommended)\s*/i, "(").replace(/;.*\)/, ")") : ""))
           .replace(/,?\s*to teach the customer to fish/gi, "")
           .replace(/\s*:\s*(\d+)\s*$/, ": $1")
           .replace(/\.?$/, "."),

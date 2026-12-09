@@ -68,7 +68,7 @@ export function ContextStep({ project, docs, setDocs, applied, setApplied, setPr
       setDocs((d) => [...d, { id, name: file.name, size: file.size, status: "reading", text: "" }]);
       try {
         if (/\.(xlsx|xlsm|xltx)$/i.test(file.name) && (await onImport(file, true))) {
-          setDocs((d) => d.map((x) => (x.id === id ? { ...x, status: "done", text: "", note: "Worksheet: Step 1 and Step 2 imported" } : x)));
+          setDocs((d) => d.map((x) => (x.id === id ? { ...x, status: "done", text: "", note: "Scoping Studio: Step 1 and Step 2 imported" } : x)));
           continue;
         }
         const r = await extractText(file);
@@ -206,9 +206,9 @@ export function ContextStep({ project, docs, setDocs, applied, setApplied, setPr
         )}
 
         {!landing && <div className="import-row">
-          <span>Already have a completed worksheet?</span>
+          <span>Already have a completed Scoping Studio estimate?</span>
           <label className={`link-btn ${busy ? "disabled" : ""}`}>
-            {busy ? "Reading..." : "Import an .xlsx worksheet"}
+            {busy ? "Reading..." : "Import an .xlsx estimate"}
             <input
               type="file"
               accept=".xlsx,.xlsm"

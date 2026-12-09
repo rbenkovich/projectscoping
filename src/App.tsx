@@ -488,7 +488,7 @@ export default function App() {
       setSheetCheck(r.check);
       return true;
     } catch (e) {
-      if (!quiet) setImportNotes([`Could not read that file as an estimation worksheet: ${(e as Error).message}`]);
+      if (!quiet) setImportNotes([`Could not read that file as a Scoping Studio estimate: ${(e as Error).message}`]);
       return false;
     }
   };
@@ -563,7 +563,7 @@ export default function App() {
                 </button>
                 <button role="menuitem" className="menu-item" onClick={() => { setPanel("settings"); setGearOpen(false); }}>
                   <strong>General settings</strong>
-                  <span>Defaults for new scopes</span>
+                  <span>Assumptions for new scopes</span>
                 </button>
               </div>
             )}

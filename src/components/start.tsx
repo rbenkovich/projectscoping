@@ -99,7 +99,7 @@ export function StartStep(props: Props) {
               </div>
             </div>
           </Q>
-          <Q label="Project management" optional hint="PM Light is about 4 hours a week of Project Lead time. PM Heavy is about 20. Leave it blank to use the default for whether the customer provides a PM.">
+          <Q label="Project management" optional hint="PM Light is about 4 hours a week of Project Lead time. PM Heavy is about 20. Leave it blank to use the assumption for whether the customer provides a PM.">
             <div className="seg pm" role="group" aria-label="Project management level">
               {([["PM Light", 4], ["PM Heavy", 20]] as const).map(([label, hrs]) => (
                 <button

@@ -19,11 +19,11 @@ export function SheetCheck({ check, est, project, set }: Props) {
   const usd = (n: number) => money(n, "USD");
 
   return (
-    <Card title="Worksheet check">
+    <Card title="Scoping Studio check">
       <p className="hint">Scope came from Step 1 and Step 2 of {check.fileName}. Step 3 is only used to compare.</p>
       <table className="tbl mini">
         <thead>
-          <tr><th></th><th>Studio</th><th>Worksheet Step 3</th></tr>
+          <tr><th></th><th>Studio</th><th>Imported Step 3</th></tr>
         </thead>
         <tbody>
           <tr><td>Total hours</td><td>{est.totalHours.toLocaleString()}</td><td>{t.hours.toLocaleString()}</td></tr>
@@ -31,8 +31,8 @@ export function SheetCheck({ check, est, project, set }: Props) {
           <tr><td>Total cost</td><td>{money(est.totalCost, est.currency)}</td><td>{usd(t.cost)}</td></tr>
         </tbody>
       </table>
-      {match && <p className="ok-line">Matches the worksheet's Step 3.</p>}
-      {!match && !comparable && <p className="needs">Studio is showing {est.currency}; the worksheet is in USD, so totals will differ.</p>}
+      {match && <p className="ok-line">Matches the imported Step 3.</p>}
+      {!match && !comparable && <p className="needs">Studio is showing {est.currency}; the imported file is in USD, so totals will differ.</p>}
       {!match && waiting && <p className="hint">Choose a pace to complete the comparison.</p>}
       {!match && diffs.length > 0 && (
         <>
@@ -42,7 +42,7 @@ export function SheetCheck({ check, est, project, set }: Props) {
       )}
       {!match && (diffs.length > 0 || !comparable) && (
         <div className="row">
-          <button className="btn" onClick={() => set((p) => applyStep3(p, check))}>Use the worksheet's Step 3 settings</button>
+          <button className="btn" onClick={() => set((p) => applyStep3(p, check))}>Use the imported Step 3 settings</button>
         </div>
       )}
     </Card>

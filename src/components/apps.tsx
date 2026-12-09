@@ -203,7 +203,7 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
         const implied = list.filter((a) => a.qty > 0 && !a.lcm && a.ar);
         return implied.length > 0 && (
           <p className="hint-bar" role="note">
-            {implied.length === 1 ? `${implied[0].name || "One application"} has` : `${implied.length} applications have`} LCM off but Access Req on, so {implied.length === 1 ? "it is" : "they are"} still priced as lifecycle management (the worksheet counts an application there when LCM or Access Req is selected). Turn Access Req off as well to remove the lifecycle price.
+            {implied.length === 1 ? `${implied[0].name || "One application"} has` : `${implied.length} applications have`} LCM off but Access Req on, so {implied.length === 1 ? "it is" : "they are"} still priced as lifecycle management (Scoping Studio counts an application there when LCM or Access Req is selected). Turn Access Req off as well to remove the lifecycle price.
           </p>
         );
       })()}
@@ -277,7 +277,7 @@ export function AppsStep({ project, set, compact = false }: { project: Project; 
         )}
       </section>
       {group(compact ? "Applications and what they do" : "Applications", "Target applications and systems that identities are provisioned to or governed in.", targets, "+ Application", () => add())}
-      {project.apps.length > MAX_APP_LINES && <p className="needs">The worksheet supports up to {MAX_APP_LINES} lines. Enter repeated apps of the same type as a quantity instead.</p>}
+      {project.apps.length > MAX_APP_LINES && <p className="needs">Scoping Studio supports up to {MAX_APP_LINES} lines. Enter repeated apps of the same type as a quantity instead.</p>}
       {!compact && (
       <p className="hint">
         Patterned connectors: for many apps of the same type that reuse work, enter one line with quantity 1 and all use cases, then a second line with the remaining quantity and no use cases.

@@ -43,7 +43,7 @@ export function includedItems(p: Project, e: Estimate): [string, string][] {
   if ((L[52]?.e ?? 0) > 0 || (L[24]?.i ?? 0) + (L[26]?.i ?? 0) > 0)
     items.push([
       "Automatic joiner, mover and leaver handling",
-      `Accounts and access are created, changed and removed automatically as people join, move or leave${(L[53]?.e ?? 0) > 0 ? ` (${plural(L[53].e, "lifecycle event")} configured)` : ""}${(L[59]?.e ?? 0) > 0 ? `, with ${plural(L[59].e, "standard access role")} granted by default` : ""}.`,
+      `Accounts and access are created, changed and removed automatically as people join, move or leave${(L[53]?.e ?? 0) > 0 ? ` (${plural(L[53].e, "lifecycle event")} configured)` : ""}${(L[59]?.e ?? 0) > 0 ? `, with ${plural(L[59].e, "standard access role")} assumed to be granted` : ""}.`,
     ]);
   if ((L[61]?.e ?? 0) > 0)
     items.push(["Self-service access requests", `Staff can ask for access themselves and have it approved, covering ${plural(L[62]?.e ?? 0, "requestable item")}${(L[63]?.e ?? 0) > 0 ? ", with a workshop to design the request process" : ""}.`]);

@@ -177,7 +177,7 @@ export function ScopeDialog({ mode, initial, onSave, onClose, live, extra, regio
                   <span className="hint">Accent colour {brand}</span>
                 </>
               ) : (
-                <span className="hint">No accent colour. The default blue is used.</span>
+                <span className="hint">No accent colour. The assumed blue is used.</span>
               )}
             </div>
             {msg && <p className="hint warn">{msg}</p>}

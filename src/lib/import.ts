@@ -16,7 +16,7 @@ export async function importWorksheet(file: File): Promise<ImportResult> {
   const sheets = await readExcelFile(file);
   const pick = (name: string): Grid => {
     const s = sheets.find((x) => x.sheet === name);
-    if (!s) throw new Error(`Sheet "${name}" not found. Is this an ISC Services Estimation Worksheet?`);
+    if (!s) throw new Error(`Sheet "${name}" not found. Is this a Scoping Studio estimate?`);
     return s.data as Grid;
   };
   const s1 = pick("Step 1 App Input");
@@ -74,7 +74,7 @@ export async function importWorksheet(file: File): Promise<ImportResult> {
     const computed = est.lines[def.row]?.e ?? 0;
     if (imported !== null && Math.abs(imported - computed) > 1e-9) {
       p.overrides[def.row] = imported;
-      notes.push(`Line ${def.row} "${def.label.slice(0, 48)}": worksheet shows ${imported} but the app table calculates ${computed}. Kept the worksheet value as an override.`);
+      notes.push(`Line ${def.row} "${def.label.slice(0, 48)}": the imported file shows ${imported} but the app table calculates ${computed}. Kept the imported value as an override.`);
     }
   }
   notes.unshift(`Read Step 1 and Step 2 only: ${p.apps.length} application line(s) and ${Object.keys(p.inputs).length} questionnaire answers from "${file.name}".`);

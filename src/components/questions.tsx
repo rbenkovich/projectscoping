@@ -9,7 +9,7 @@ import type { ContextDoc } from "./context";
 
 const BASIS: Record<QuestionBasis, { label: string; help: string }> = {
   missing: { label: "Not found", help: "Nothing in the documents or notes answers this." },
-  assumed: { label: "Assumed", help: "The estimate uses a default that nobody has confirmed." },
+  assumed: { label: "Assumed", help: "The estimate uses an assumption that nobody has confirmed." },
   confirm: { label: "Confirm", help: "A figure from the documents or the scope that should be checked with the customer." },
 };
 

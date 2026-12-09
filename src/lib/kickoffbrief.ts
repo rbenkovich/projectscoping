@@ -78,7 +78,7 @@ export async function buildKickoffBrief(p: Project, e: Estimate): Promise<Blob> 
   if (q(52) > 0)
     sold.push([
       "Automatic joiner, mover and leaver handling",
-      `Accounts and access are created, changed and removed automatically as people join, move or leave (${q(53)} lifecycle events configured), with ${q(59)} standard access roles granted by default.`,
+      `Accounts and access are created, changed and removed automatically as people join, move or leave (${q(53)} lifecycle events configured), with ${q(59)} standard access roles assumed to be granted.`,
     ]);
   if (q(61) > 0)
     sold.push([

@@ -46,7 +46,7 @@ export function TimelineStep({ project, est, set }: { project: Project; est: Est
     setSelected(id);
   };
   const resetAll = () => {
-    if (!window.confirm("Reset the timeline to the default plan? Your changes to bars will be lost.")) return;
+    if (!window.confirm("Reset the timeline to the assumed plan? Your changes to bars will be lost.")) return;
     set(resetTimeline);
     setSelected(null);
   };
@@ -100,7 +100,7 @@ export function TimelineStep({ project, est, set }: { project: Project; est: Est
               <div className="tl-actions">
                 <div className="row" role="group" aria-label="Edit timeline">
                   <button className="btn small" onClick={addBar}>+ Add bar</button>
-                  <button className="btn small" disabled={!edited} onClick={resetAll} title="Put every bar back to the calculated plan">Reset to default</button>
+                  <button className="btn small" disabled={!edited} onClick={resetAll} title="Put every bar back to the calculated plan">Reset to assumed plan</button>
                 </div>
                 <span className="tl-sep" aria-hidden />
                 <div className="tl-export" role="group" aria-label="Export timeline">

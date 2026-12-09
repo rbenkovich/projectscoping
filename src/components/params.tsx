@@ -55,7 +55,7 @@ export function ParamsPanel({ project, est, set }: Props) {
     {
       id: "pm",
       label: "PM hours / week",
-      help: `Project Lead time charged for every project week. Default ${pmDefault} (${project.clientPm === false ? "no customer PM" : "customer PM provided"}).`,
+      help: `Project Lead time charged for every project week. Assumed ${pmDefault} (${project.clientPm === false ? "no customer PM" : "customer PM provided"}).`,
       value: pmValue,
       def: pmDefault,
       suffix: "hrs",
@@ -103,7 +103,7 @@ export function ParamsPanel({ project, est, set }: Props) {
     {
       id: "design",
       label: "Design weeks",
-      help: `Extra discovery weeks up front (default 0). Each week adds PM hours/week (currently ${pmValue}) plus a flat ${P.designSaHoursPerWeek} hours/week of Solution Architect time.`,
+      help: `Extra discovery weeks up front (assumed 0). Each week adds PM hours/week (currently ${pmValue}) plus a flat ${P.designSaHoursPerWeek} hours/week of Solution Architect time.`,
       value: P.designWeeks,
       def: 0,
       suffix: "wks",
@@ -137,7 +137,7 @@ export function ParamsPanel({ project, est, set }: Props) {
       <header className="card-head">
         <div>
           <h2>Project parameters</h2>
-          <p className="sub">Every value here is editable. Click a box and type to change it; the estimate updates straight away. Values marked Default can be overridden at any time.</p>
+          <p className="sub">Every value here is editable. Click a box and type to change it; the estimate updates straight away. Values marked Assumed can be overridden at any time.</p>
         </div>
       </header>
 
@@ -146,7 +146,7 @@ export function ParamsPanel({ project, est, set }: Props) {
           <div key={t.id} className={`tile ${t.changed ? "changed" : ""}`}>
             <label htmlFor={`p-${t.id}`}>
               {t.label}
-              <span className={`tile-tag ${t.changed ? "edited" : ""}`}>{t.changed ? "Edited" : "Default"}</span>
+              <span className={`tile-tag ${t.changed ? "edited" : ""}`}>{t.changed ? "Edited" : "Assumed"}</span>
             </label>
             {t.help && <p>{t.help}</p>}
             <div className="tile-input">
@@ -167,7 +167,7 @@ export function ParamsPanel({ project, est, set }: Props) {
                 }}
               />
               {t.suffix && <span className="unit">{t.suffix}</span>}
-              {t.changed && <button type="button" className="linkbtn" onClick={t.reset}>Reset to default</button>}
+              {t.changed && <button type="button" className="linkbtn" onClick={t.reset}>Reset to assumption</button>}
             </div>
           </div>
         ))}
@@ -212,8 +212,8 @@ export function ParamsPanel({ project, est, set }: Props) {
 
       {changedTiles.length > 0 && (
         <div className="differs">
-          <strong>Adjusted from defaults:</strong>{" "}
-          {changedTiles.map((t) => `${t.label} ${t.value ?? "-"}${t.suffix === "%" ? "%" : t.suffix ? ` ${t.suffix}` : ""} (default ${t.def ?? "by role"})`).join(" - ")}
+          <strong>Adjusted from assumptions:</strong>{" "}
+          {changedTiles.map((t) => `${t.label} ${t.value ?? "-"}${t.suffix === "%" ? "%" : t.suffix ? ` ${t.suffix}` : ""} (assumed ${t.def ?? "by role"})`).join(" - ")}
           <button type="button" className="linkbtn" onClick={() => { tiles.forEach((t) => t.reset()); }}>Reset all</button>
         </div>
       )}

@@ -408,7 +408,7 @@ function review(
   if (isConverted(p.params) && !(p.params.fxRate && p.params.fxRate > 0)) gap("fx", "start", `Enter the exchange rate from USD to ${p.params.currency}.`);
   if (p.apps.filter((a) => a.qty > 0).length === 0) gap("apps", "apps", "Add at least one application or system with a quantity above 0.");
   else if (!p.apps.some((a) => a.qty > 0 && a.auth)) gap("apps-auth", "apps", "Add at least one authoritative source (such as an HR system or directory) with a quantity above 0. Mark it with the Authoritative option.");
-  if (p.apps.length > MAX_APP_LINES) gap("apps-max", "apps", `The worksheet supports up to ${MAX_APP_LINES} application lines. Combine patterned apps into quantities.`);
+  if (p.apps.length > MAX_APP_LINES) gap("apps-max", "apps", `Scoping Studio supports up to ${MAX_APP_LINES} application lines. Combine patterned apps into quantities.`);
   p.apps.forEach((a, i) => {
     if (a.qty <= 0) return;
     const label = a.name.trim() || `Line ${i + 1}`;
@@ -444,12 +444,12 @@ function review(
     if (explicit) return;
     if (p.fromWorksheet) {
       const label = LINES.find((l) => l.row === row)?.label ?? `Line ${row}`;
-      assumptions.push({ id: `row-${row}`, text: `${label.slice(0, 70)}: blank in the worksheet, counted as 0.` });
+      assumptions.push({ id: `row-${row}`, text: `${label.slice(0, 70)}: blank in Scoping Studio, counted as 0.` });
     } else gap(`row-${row}`, "refine", text);
   };
   if (E(52) > 0) {
     need(53, "Lifecycle Management: how many lifecycle events (business processes) are in scope?");
-    need(54, "Lifecycle Management: how many identity attribute mapping sets (default is usually 1)?");
+    need(54, "Lifecycle Management: how many identity attribute mapping sets (usually 1 is assumed)?");
     need(59, 'Lifecycle Management: how many birthright roles (4 recommended - "teach to fish")?');
   }
   if (E(61) > 0) {
@@ -535,13 +535,13 @@ function review(
   });
   const adjusted = Object.entries(lines).filter(([, l]) => l.hEdited);
   if (adjusted.length)
-    warn("hours-edited", "info", `Hours per unit were adjusted from the worksheet on ${adjusted.length} line${adjusted.length === 1 ? "" : "s"}: ${adjusted.map(([r, l]) => `${LINES.find((d) => d.row === Number(r))?.label.slice(0, 48) ?? `Line ${r}`} (${l.baseH} to ${l.h} hrs)`).join("; ")}.`);
+    warn("hours-edited", "info", `Hours per unit were adjusted on ${adjusted.length} line${adjusted.length === 1 ? "" : "s"}: ${adjusted.map(([r, l]) => `${LINES.find((d) => d.row === Number(r))?.label.slice(0, 48) ?? `Line ${r}`} (${l.baseH} to ${l.h} hrs)`).join("; ")}.`);
   const prof = lines[PROFILE_ROW];
   if (prof && prof.e > 0) {
     const lcmOn = (lines[52]?.e ?? 0) > 0;
     assumptions.push({
       id: "profiles",
-      text: `${prof.e} additional identity profile${prof.e === 1 ? "" : "s"} on the authoritative sources (for example staff and contractors), ${prof.h} hrs each (${prof.i} hrs)${lcmOn ? `, plus ${PROFILE_LIFECYCLE_EVENTS} lifecycle events and ${PROFILE_MAPPING_SETS} identity attribute mapping set each (lines 53 and 54)` : ""}. These are not separate lines in the worksheet.`,
+      text: `${prof.e} additional identity profile${prof.e === 1 ? "" : "s"} on the authoritative sources (for example staff and contractors), ${prof.h} hrs each (${prof.i} hrs)${lcmOn ? `, plus ${PROFILE_LIFECYCLE_EVENTS} lifecycle events and ${PROFILE_MAPPING_SETS} identity attribute mapping set each (lines 53 and 54)` : ""}. These are not separate lines in Scoping Studio.`,
     });
   }
   if (p.thirdTenant)
