@@ -171,14 +171,14 @@ export function WhatIfStep({ project, est, set }: { project: Project; est: Estim
           <div className={`wi-lever${opts.offshore && canOffshore ? " on" : ""}`}>
             <div className="wi-lever-top">
               <label className="wi-lever-head"><input type="checkbox" checked={opts.offshore && canOffshore} disabled={!canOffshore} onChange={(e) => setOpts({ ...opts, offshore: e.target.checked })} /><strong>Shift implementers offshore</strong></label>
-              <NumInput label="Offshore rate percent" value={opts.offshoreRatePct} min={0} max={100} width={76} suffix="%" onChange={(v) => setOpts({ ...opts, offshoreRatePct: v ?? 60 })} />
+              <NumInput label="Offshore rate percent" value={opts.offshoreRatePct} min={0} max={100} width={88} suffix="%" onChange={(v) => setOpts({ ...opts, offshoreRatePct: v ?? 60 })} />
             </div>
             <p className="hint">{canOffshore ? "Moves implementers offshore one at a time (% of onshore rate)." : "Needs at least 2 implementers (% of onshore rate)."}</p>
           </div>
           <div className={`wi-lever${opts.cut ? " on" : ""}`}>
             <div className="wi-lever-top">
               <label className="wi-lever-head"><input type="checkbox" checked={opts.cut} onChange={(e) => setOpts({ ...opts, cut: e.target.checked })} /><strong>Reduce hourly rates</strong></label>
-              <NumInput label="Floor percent" value={opts.floorPct} min={0} max={50} width={76} suffix="%" onChange={(v) => setOpts({ ...opts, floorPct: v ?? 10 })} />
+              <NumInput label="Floor percent" value={opts.floorPct} min={0} max={50} width={88} suffix="%" onChange={(v) => setOpts({ ...opts, floorPct: v ?? 10 })} />
             </div>
             <p className="hint">Uniform cut across every role (max % drop).</p>
           </div>
@@ -186,22 +186,6 @@ export function WhatIfStep({ project, est, set }: { project: Project; est: Estim
       </Card>
 
       <div className="wi-grid">
-        <Card title="Plan">
-          <table className="tbl wi-plan">
-            <thead><tr><th>Measure</th><th className="r">Now</th><th className="r">With plan</th><th className="r">Change</th></tr></thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.label}><td>{r.label}</td><td className="r">{r.now}</td><td className={`r${r.strong ? " strong" : ""}`}>{r.strong ? <strong>{r.plan}</strong> : r.plan}</td><td className="r">{r.change}</td></tr>
-              ))}
-            </tbody>
-          </table>
-          {notes.length > 0 && <ul className="notes wi-notes">{notes.map((n) => <li key={n}>{n}</li>)}</ul>}
-          <div className="row wi-actions">
-            <button className="btn primary" disabled={!plan.changed} onClick={() => { run(() => plan.project); setTarget(null); }}>{plan.changed ? `Apply plan (saves ${money(est.totalCost - plan.est.totalCost, cur)})` : "Apply plan to scope"}</button>
-            <button className="btn ghost" disabled={target === null} onClick={() => setTarget(null)}>Reset target</button>
-          </div>
-        </Card>
-
         <Card title="Phase 2 candidates" subtitle="Tag items to defer first. Authoritative sources cannot be deferred.">
           {list.length === 0 ? (
             <div className="empty small">Nothing to tag yet.</div>
@@ -235,6 +219,22 @@ export function WhatIfStep({ project, est, set }: { project: Project; est: Estim
               </table>
             </div>
           )}
+        </Card>
+
+        <Card title="Plan">
+          <table className="tbl wi-plan">
+            <thead><tr><th>Measure</th><th className="r">Now</th><th className="r">With plan</th><th className="r">Change</th></tr></thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.label}><td>{r.label}</td><td className="r">{r.now}</td><td className={`r${r.strong ? " strong" : ""}`}>{r.strong ? <strong>{r.plan}</strong> : r.plan}</td><td className="r">{r.change}</td></tr>
+              ))}
+            </tbody>
+          </table>
+          {notes.length > 0 && <ul className="notes wi-notes">{notes.map((n) => <li key={n}>{n}</li>)}</ul>}
+          <div className="row wi-actions">
+            <button className="btn primary" disabled={!plan.changed} onClick={() => { run(() => plan.project); setTarget(null); }}>{plan.changed ? `Apply plan (saves ${money(est.totalCost - plan.est.totalCost, cur)})` : "Apply plan to scope"}</button>
+            <button className="btn ghost" disabled={target === null} onClick={() => setTarget(null)}>Reset target</button>
+          </div>
         </Card>
       </div>
     </div>

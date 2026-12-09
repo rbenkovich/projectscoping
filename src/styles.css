@@ -890,11 +890,11 @@ a.btn.disabled { opacity: 0.5; pointer-events: none; }
 .wi-lever { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 9px 12px; }
 .wi-lever-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .wi-lever-top .numwrap { flex: none; }
-.wi-lever-top .numwrap input { padding: 4px 6px; font-size: 13px; }
+.wi-lever-top .numwrap input { padding: 4px 28px 4px 8px; font-size: 13px; }
 .wi-lever-head { display: flex; align-items: center; gap: 7px; cursor: pointer; }
 .wi-lever-head input { width: auto; margin: 0; flex: none; }
 .wi-lever .hint { font-size: 12px; line-height: 1.35; }
-.wi-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 12px; align-items: start; }
+.wi-grid { display: grid; grid-template-columns: 1fr 1.05fr; gap: 12px; align-items: start; }
 .wi-plan td, .wi-plan th { padding: 5px 8px; font-size: 13px; }
 .wi-plan th:first-child, .wi-plan td:first-child { text-align: left; width: 38%; }
 .wi-plan th.r, .wi-plan td.r { width: 20%; }
