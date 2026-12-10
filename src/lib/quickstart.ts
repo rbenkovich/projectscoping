@@ -196,7 +196,7 @@ export function authoritativeSources(text: string): NamedSource[] {
   return out;
 }
 
-export type FindingKind = "app" | "feature" | "integration" | "disconnected" | "pace" | "migration" | "profiles";
+export type FindingKind = "app" | "feature" | "integration" | "disconnected" | "pace" | "migration" | "profiles" | "rates";
 
 export interface Finding {
   id: string;
@@ -604,6 +604,44 @@ export function detect(raw: string, source: string): Finding[] {
   const mig = find(/identityiq|\biiq\b|migrat(e|ion) (from|to)|saas upgrade/i);
   if (mig) add({ id: "migration", kind: "migration", label: "IIQ to ISC migration", detail: "Uses the migration multipliers and the migration blended rate", snippet: mig.snippet, payload: {} });
 
+  // Hourly & offshore rates in free text (e.g. "175 rate for offshore implementer, 250 rate for onshore PM + SA")
+  const validRate = (n: number) => Number.isFinite(n) && n >= 25 && n <= 2000;
+  const offBefore = /(?:^|[^\w$])\$?(\d{2,4})(?:\s*(?:\/hr|per\s+hour|hourly))?\s+(?:rate\s+)?(?:for\s+)?(?:an?\s+|(\d{1,2})\s+)?offshore\s+(?:implementer|implementor|imp|engineer|consultant|dev(?:eloper)?|resource)s?\b/i.exec(text);
+  const offAfter = /\b(?:(\d{1,2})\s+)?offshore\s+(?:implementer|implementor|imp|engineer|consultant|dev(?:eloper)?|resource)s?\s*(?:at|@|:|-|rate(?:\s+of)?)\s*\$?(\d{2,4})\b/i.exec(text);
+  const offMatch = offBefore ?? offAfter;
+  if (offMatch) {
+    const rate = Number(offBefore ? offBefore[1] : offAfter![2]);
+    const countRaw = Number(offBefore ? offBefore[2] : offAfter![1]);
+    const offshoreImp = Number.isFinite(countRaw) && countRaw >= 1 && countRaw <= 10 ? countRaw : 1;
+    if (validRate(rate)) {
+      add({
+        id: "rates:offshore",
+        kind: "rates",
+        label: `${offshoreImp} offshore implementer${offshoreImp === 1 ? "" : "s"} at ${rate}/hr`,
+        detail: `Sets offshore implementers to ${offshoreImp} with an offshore rate of ${rate}`,
+        snippet: snip(text, offMatch.index, offMatch[0].length),
+        payload: { offshoreImp, offshoreRate: rate },
+      });
+    }
+  }
+
+  const onBefore = /(?:^|[^\w$])\$?(\d{2,4})(?:\s*(?:\/hr|per\s+hour|hourly))?\s+(?:rate\s+)?(?:for\s+)?(?:onshore\b[^,.\n]{0,40}|(?:pm|project\s+lead|sa|solution\s+architect|blended|standard|default)\b)/i.exec(text);
+  const onAfter = /\b(?:onshore(?:\s+(?:pm|sa|team|rate|resources?|roles?))?|blended\s+rate|hourly\s+rate|default\s+rate|standard\s+rate)\s*(?:of|is|at|@|:|-)?\s*\$?(\d{2,4})\b/i.exec(text);
+  const onMatch = onBefore ?? onAfter;
+  if (onMatch) {
+    const rate = Number(onMatch[1]);
+    if (validRate(rate)) {
+      add({
+        id: "rates:hourly",
+        kind: "rates",
+        label: `Hourly rate: ${rate}/hr`,
+        detail: `Sets the default hourly rate to ${rate} across roles`,
+        snippet: snip(text, onMatch.index, onMatch[0].length),
+        payload: { hourlyRate: rate },
+      });
+    }
+  }
+
   return out;
 }
 
@@ -761,6 +799,21 @@ export function applyFindings(base: Project, chosen: Finding[]): { project: Proj
   const pace = chosen.find((f) => f.kind === "pace");
   if (pace) p.params.pace = pace.payload.pace as "fast" | "medium";
   if (has("migration")) p.migration = true;
+  const hourly = chosen.find((f) => f.id === "rates:hourly");
+  if (hourly && Number(hourly.payload.hourlyRate) > 0) {
+    const rate = Number(hourly.payload.hourlyRate);
+    p.params.hourlyRate = rate;
+    notes.push(`Hourly rate set to ${rate} across roles based on your notes.`);
+  }
+  const offshore = chosen.find((f) => f.id === "rates:offshore");
+  if (offshore && Number(offshore.payload.offshoreRate) > 0) {
+    const n = Math.max(1, Number(offshore.payload.offshoreImp ?? 1));
+    const rate = Number(offshore.payload.offshoreRate);
+    p.params.impCount = Math.max(p.params.impCount, n);
+    p.params.offshoreImp = n;
+    p.params.roleRates = { ...p.params.roleRates, impo: rate };
+    notes.push(`${n} offshore implementer${n === 1 ? "" : "s"} set at ${rate}/hr based on your notes.`);
+  }
   const sap = added.find((a) => a.type === "SAP Direct");
   if (sap) notes.push(`"${sap.name}" was mapped to the SAP Direct connector. Change it if a different SAP connector applies.`);
   notes.push("Quantities that were not in your documents use Scoping Studio assumptions. They are listed under Assumptions and can be changed under Refine.");

@@ -37,11 +37,12 @@ const KIND_LABEL: Record<Finding["kind"], string> = {
   pace: "Pace",
   migration: "Migration",
   profiles: "Identity profiles",
+  rates: "Rates and resourcing",
 };
 const GROUPS: { key: string; kind: Finding["kind"]; label: string; auth?: boolean }[] = [
   { key: "auth", kind: "app", label: "Authoritative sources", auth: true },
   { key: "app", kind: "app", label: KIND_LABEL.app, auth: false },
-  ...(["feature", "integration", "disconnected", "profiles", "pace", "migration"] as const).map((k) => ({ key: k, kind: k, label: KIND_LABEL[k] })),
+  ...(["feature", "integration", "disconnected", "profiles", "rates", "pace", "migration"] as const).map((k) => ({ key: k, kind: k, label: KIND_LABEL[k] })),
 ];
 
 function Wrap({ landing, children }: { landing: boolean; children: React.ReactNode }) {

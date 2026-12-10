@@ -173,4 +173,22 @@ Functionality
     const extraProfiles = auths.reduce((s, a) => s + Math.max(0, (a.profiles ?? 1) - 1), 0);
     expect((project.inputs[53] ?? 0) + extraProfiles * 2).toBe(10);
   });
+
+  it("allocates offshore implementer and default hourly rates from free text", () => {
+    const text = "Workday as HR source, AD provisioning. hours and will be 175 rate for offshore implementer, 250 rate for onshore PM + SA";
+    const findings = detect(text, "notes");
+    expect(findings.find((f) => f.id === "rates:offshore")?.payload).toEqual({ offshoreImp: 1, offshoreRate: 175 });
+    expect(findings.find((f) => f.id === "rates:hourly")?.payload).toEqual({ hourlyRate: 250 });
+
+    const { project } = applyFindings(newProject(), findings);
+    expect(project.params.hourlyRate).toBe(250);
+    expect(project.params.offshoreImp).toBe(1);
+    expect(project.params.impCount).toBeGreaterThanOrEqual(1);
+    expect(project.params.roleRates.impo).toBe(175);
+
+    // Also handles dollar signs and role-first phrasing
+    const f2 = detect("2 offshore implementers at $160, blended rate $280", "notes");
+    expect(f2.find((f) => f.id === "rates:offshore")?.payload).toEqual({ offshoreImp: 2, offshoreRate: 160 });
+    expect(f2.find((f) => f.id === "rates:hourly")?.payload).toEqual({ hourlyRate: 280 });
+  });
 });
