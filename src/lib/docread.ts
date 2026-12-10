@@ -132,10 +132,33 @@ export interface SectionAppItem {
 }
 
 const HR_HEADING = /^(?:hr\s+sources?(?:\s*(?:&|and)\s*identit(?:y|ies))?|authoritative\s+(?:hr\s+)?sources?|identity\s+sources?|hr\s+systems?|sources?\s+of\s+truth)\b/i;
-const APP_HEADING = /^(?:\d{1,3}\s+)?(?:downstream|target|in[- ]?scope|connected|onboarded|priority|core|business|key|mvp)?\s*(?:applications?|apps?|systems?)(?:\s+to\s+(?:onboard|integrate|connect))?(?:\s*(?:[:(\-\u2013\u2014].*|\d{1,3}(?:\s+total)?))?$/i;
-const OTHER_HEADING = /^(?:functionality|capabilities|features?|requirements?|assumptions?|timeline|notes?|deliverables?|integrations?|out\s+of\s+scope|phase\s+\d|governance|provisioning|certifications?|access\s+cert)/i;
+const APP_HEADING = /^(?:\d{1,3}\s+)?(?:(?:downstream|target|in[- ]?scope|connected|onboarded|priority|core|business|key|mvp|list\s+of)\s+)?(?:applications?|apps?|systems?)(?:\s+(?:in\s+scope|to\s+(?:be\s+)?(?:onboard(?:ed)?|integrate(?:d)?|connect(?:ed)?)|for\s+phase\s+\d+|\/\s*systems?))?(?:\s*(?:[:(\-\u2013\u2014].*|\d{1,3}(?:\s+total)?))?$/i;
+const APP_HEADING_EXCLUDE = /\b(?:connector|subscription|pricing|schedule|subtotal|milestone|cost|fee|licen[cs]e|module|details?|description|purpose|integration|architecture|matrix|overview|summary|requirement|support|environment)\b|app\s*#/i;
+const OTHER_HEADING = /^(?:functionality|capabilities|features?|requirements?|assumptions?|timeline|notes?|deliverables?|integrations?|out\s+of\s+scope|phase\s+\d|governance|provisioning|certifications?|access\s+cert|rates?|resourcing|commercial|pricing)/i;
 const BULLET_LINE = /^(\s*)(?:[\u2022\u00b7\u25aa*\-\u2013\u2014]|\d{1,3}[.)]|\d{1,3}\s*[-–—])\s+(.+)$/;
 const NUM_ONLY_LINE = /^(\s*)\d{1,3}\s+([A-Za-z].+)$/;
+
+function pushAppText(apps: SectionAppItem[], text: string, line: number) {
+  const clean = text.trim();
+  if (!clean) return;
+  // Support comma-separated app lists on one line (e.g. "AD, Cerner, HMS, MAQS, Karisma")
+  if ((clean.match(/,/g) || []).length >= 2 && !/[.;!?]$/.test(clean)) {
+    const parts = clean.split(/,\s*(?:and\s+)?|\s+and\s+/i).map((p) => p.trim()).filter(Boolean);
+    if (parts.length >= 3 && parts.every((p) => p.split(/\s+/).length <= 5)) {
+      for (const p of parts) {
+        const split = /^(.+?)\s+(?:[-\u2013\u2014]|:)\s+(.+)$/.exec(p);
+        const name = (split ? split[1] : p).trim();
+        const desc = (split ? split[2] : "").trim();
+        if (name && name.length <= 80) apps.push({ name, desc, rawLine: p, line });
+      }
+      return;
+    }
+  }
+  const split = /^(.+?)\s+(?:[-\u2013\u2014]|:)\s+(.+)$/.exec(clean);
+  const name = (split ? split[1] : clean).trim();
+  const desc = (split ? split[2] : "").trim();
+  if (name && name.length <= 80) apps.push({ name, desc, rawLine: clean, line });
+}
 
 /**
  * Parses structured free-text sections such as:
@@ -147,25 +170,36 @@ const NUM_ONLY_LINE = /^(\s*)\d{1,3}\s+([A-Za-z].+)$/;
  *   1. AD
  *   2. Exchange365 - Main App
  */
-export function sectionedLists(raw: string): { sources: SectionSourceItem[]; apps: SectionAppItem[]; declaredAppTotal: number } {
+export function sectionedLists(raw: string): { sources: SectionSourceItem[]; apps: SectionAppItem[]; declaredAppTotal: number; numberedRuns: SectionAppItem[][] } {
   const sources: SectionSourceItem[] = [];
   const apps: SectionAppItem[] = [];
+  const numberedRuns: SectionAppItem[][] = [];
   let declaredAppTotal = 0;
   const lines = raw.replace(/\r/g, "").split("\n");
   let mode: "none" | "hr" | "apps" = "none";
   let hrIndent = -1;
   let appIndent = -1;
   let sawBlankInApps = false;
+  let currentRun: SectionAppItem[] = [];
+  let lastNumVal = 0;
+
+  const flushRun = () => {
+    if (currentRun.length >= 3) numberedRuns.push(currentRun);
+    currentRun = [];
+    lastNumVal = 0;
+  };
 
   for (let i = 0; i < lines.length; i++) {
     const rawLine = lines[i].replace(/\u00a0/g, " ");
     const trimmed = rawLine.trim();
     if (!trimmed) {
       if (mode === "apps" && apps.length > 0) sawBlankInApps = true;
+      flushRun();
       continue;
     }
     if (/^[\s|+\-=_*~.:<>/\\^]{3,}$/.test(trimmed)) {
       mode = "none";
+      flushRun();
       continue;
     }
 
@@ -173,13 +207,38 @@ export function sectionedLists(raw: string): { sources: SectionSourceItem[]; app
     const numOnly = !bullet && mode === "apps" ? NUM_ONLY_LINE.exec(rawLine) : null;
     const isItem = !!bullet || !!numOnly;
 
+    // Track standalone numbered lists (even when there is no explicit Apps heading)
+    const numItem = /^\s*(\d{1,3})[.)]\s+(.+)$/.exec(rawLine);
+    if (mode !== "apps" && numItem) {
+      const val = Number(numItem[1]);
+      const text = numItem[2].trim();
+      const split = /^(.+?)\s+(?:[-\u2013\u2014]|:)\s+(.+)$/.exec(text);
+      const name = (split ? split[1] : text).trim();
+      const desc = (split ? split[2] : "").trim();
+      if (val === lastNumVal + 1 || (currentRun.length === 0 && val === 1)) {
+        if (name && name.length <= 80) currentRun.push({ name, desc, rawLine: text, line: i });
+        lastNumVal = val;
+      } else {
+        flushRun();
+      }
+    } else if (mode !== "apps") {
+      flushRun();
+    }
+
     if (!isItem) {
       if (HR_HEADING.test(trimmed) && trimmed.length <= 90) {
         mode = "hr";
         hrIndent = -1;
         continue;
       }
-      if (APP_HEADING.test(trimmed) && trimmed.length <= 90 && !/[.;!?]$/.test(trimmed) && trimmed.split(/\s+/).length <= 12) {
+      if (
+        APP_HEADING.test(trimmed) &&
+        !APP_HEADING_EXCLUDE.test(trimmed) &&
+        !HR_HEADING.test(trimmed) &&
+        trimmed.length <= 90 &&
+        !/[.;!?]$/.test(trimmed) &&
+        trimmed.split(/\s+/).length <= 10
+      ) {
         mode = "apps";
         appIndent = -1;
         sawBlankInApps = false;
@@ -215,17 +274,14 @@ export function sectionedLists(raw: string): { sources: SectionSourceItem[]; app
         const text = m[2].trim();
         if (appIndent < 0) appIndent = indent;
         if (indent > appIndent) continue;
-        const split = /^(.+?)\s+(?:[-\u2013\u2014]|:)\s+(.+)$/.exec(text);
-        const name = (split ? split[1] : text).trim();
-        const desc = (split ? split[2] : "").trim();
-        if (name && name.length <= 80) apps.push({ name, desc, rawLine: text, line: i });
-      } else if (!sawBlankInApps && trimmed.length <= 80 && !/[.;!?]$/.test(trimmed) && trimmed.split(/\s+/).length <= 8) {
-        const split = /^(.+?)\s+(?:[-\u2013\u2014]|:)\s+(.+)$/.exec(trimmed);
-        const name = (split ? split[1] : trimmed).trim();
-        const desc = (split ? split[2] : "").trim();
-        if (name) apps.push({ name, desc, rawLine: trimmed, line: i });
+        pushAppText(apps, text, i);
+      } else if (!sawBlankInApps && trimmed.length <= 160 && !/[.;!?]$/.test(trimmed)) {
+        if ((trimmed.match(/,/g) || []).length >= 2 || trimmed.split(/\s+/).length <= 8) {
+          pushAppText(apps, trimmed, i);
+        }
       }
     }
   }
-  return { sources, apps, declaredAppTotal };
+  flushRun();
+  return { sources, apps, declaredAppTotal, numberedRuns };
 }

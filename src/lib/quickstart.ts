@@ -289,11 +289,22 @@ export function detect(raw: string, source: string): Finding[] {
     });
   }
 
-  for (const a of sections.apps) {
+  const sectionApps = [...sections.apps];
+  if (sectionApps.length === 0) {
+    for (const run of sections.numberedRuns) {
+      const shortNames = run.filter((x) => x.name.split(/\s+/).length <= 6).length;
+      const knownHits = run.filter((x) => systemsIn(x.name, false).length > 0 || /\b(?:exchange\s*365|o365|m365|office\s*365)\b/i.test(x.name)).length;
+      if (shortNames >= Math.ceil(run.length * 0.7) && knownHits >= 2) {
+        sectionApps.push(...run);
+      }
+    }
+  }
+
+  for (const a of sectionApps) {
     blankLine(a.line);
     const { type, assumed } = guessConnector(a.name, a.desc);
     const slug = a.rawLine.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-    const id = !usedIds.has(`app:${type}`) ? `app:${type}` : `app:item:${slug}`;
+    const id = !assumed && !usedIds.has(`app:${type}`) ? `app:${type}` : `app:item:${slug}`;
     usedIds.add(id);
     seen.add(type);
     const label = a.desc ? `${a.name} - ${a.desc}` : a.name;

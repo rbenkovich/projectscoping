@@ -191,4 +191,21 @@ Functionality
     expect(f2.find((f) => f.id === "rates:offshore")?.payload).toEqual({ offshoreImp: 2, offshoreRate: 160 });
     expect(f2.find((f) => f.id === "rates:hourly")?.payload).toEqual({ hourlyRate: 280 });
   });
+
+  it("never groups named apps in standalone numbered lists or comma-separated lists and assigns Web Services when unknown", () => {
+    const noHeading = `1. AD\n2. Exchange365 - Main App\n3. O365 - Disconnect Sessions App\n4. Cerner\n5. HMS\n6. Sybase\n7. MAQS\n8. Karisma\n9. Rhapsody\n10. HealthTrack\n11. Gallagher`;
+    const { project } = applyFindings(newProject(), detect(noHeading, "notes"));
+    expect(project.apps).toHaveLength(11);
+    expect(project.apps.every((a) => a.qty === 1)).toBe(true);
+    for (const u of ["HMS", "MAQS", "Karisma", "Rhapsody", "HealthTrack", "Gallagher"]) {
+      expect(project.apps.find((a) => a.name === u)?.type).toBe("Web Services/REST/SaaS Connectivity");
+    }
+
+    const commaList = `Applications in scope\nAD, Cerner, HMS, MAQS, Karisma`;
+    const p2 = applyFindings(newProject(), detect(commaList, "notes")).project;
+    expect(p2.apps).toHaveLength(5);
+    expect(p2.apps.every((a) => a.qty === 1)).toBe(true);
+    expect(p2.apps.find((a) => a.name === "MAQS")?.type).toBe("Web Services/REST/SaaS Connectivity");
+    expect(p2.apps.find((a) => a.name === "Karisma")?.type).toBe("Web Services/REST/SaaS Connectivity");
+  });
 });
