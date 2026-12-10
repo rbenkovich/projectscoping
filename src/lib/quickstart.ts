@@ -483,24 +483,36 @@ export function detect(raw: string, source: string): Finding[] {
   }
 
   const staff = /\b(?:permanent\s+employees?|employees?|staff|fte)\b/i;
-  const contingent = /\b(?:contingent(?:\s+workers?)?|contractors?|non[- ]employees?|external\s+workers?|agency\s+temps?)\b/i;
+  const contingent = /\b(?:contingent(?:\s+workers?)?|contractors?|non[- ]employees?|external\s+workers?|agency\s+temps?|students?|volunteers?)\b/i;
   if (!perSourceProfiles && out.some((f) => f.kind === "app" && f.payload.auth)) {
     const populations = /(\w+|\d+)\s+(?:distinct\s+|separate\s+|different\s+)?(?:employment\s+|worker\s+|workforce\s+|identity\s+)?(?:pipelines|populations|profiles|worker\s+types|workforce\s+types)/i.exec(masked);
     const declaredPops = populations ? toNum(populations[1]) : NaN;
-    for (const m of text.matchAll(/\b(?:permanent\s+employees?|employees?|staff|fte|contingent(?:\s+workers?)?|contractors?)\b/gi)) {
+    let addedProfiles = false;
+    for (const m of text.matchAll(/\b(?:permanent\s+employees?|employees?|staff|fte|contingent(?:\s+workers?)?|contractors?|students?|volunteers?)\b/gi)) {
       const win = text.slice(Math.max(0, (m.index ?? 0) - 160), (m.index ?? 0) + 260);
-      if (staff.test(win) && contingent.test(win) && /worker|employment|identity|population|workforce|pipeline|profile|ingest|onboard/i.test(win)) {
-        const n = declaredPops >= 2 && declaredPops <= 6 ? declaredPops : 2;
+      if (staff.test(win) && contingent.test(win) && /worker|employment|identity|population|workforce|pipeline|profile|ingest|onboard|hr\s+source|authoritative/i.test(win)) {
+        const n = declaredPops >= 2 && declaredPops <= 9 ? declaredPops : 2;
         add({
           id: "profiles:multi",
           kind: "profiles",
           label: `${n} identity profiles on the authoritative source`,
-          detail: "Staff and contractors are handled as separate populations, so each authoritative source gets an identity profile for each. This also adds their lifecycle states when lifecycle management is selected",
+          detail: "Multiple identity populations were detected, so each authoritative source gets an identity profile for each. This also adds their lifecycle states when lifecycle management is selected",
           snippet: snip(text, m.index ?? 0, m[0].length),
           payload: { n },
         });
+        addedProfiles = true;
         break;
       }
+    }
+    if (!addedProfiles && populations && declaredPops >= 2 && declaredPops <= 9) {
+      add({
+        id: "profiles:multi",
+        kind: "profiles",
+        label: `${declaredPops} identity profiles on the authoritative source`,
+        detail: "Sets the Profiles count on each authoritative source. This also adds their lifecycle states when lifecycle management is selected",
+        snippet: snip(text, populations.index, populations[0].length),
+        payload: { n: declaredPops },
+      });
     }
   }
 
@@ -664,7 +676,11 @@ export function applyFindings(base: Project, chosen: Finding[]): { project: Proj
       const name = String(f.payload.label);
       const auth = !!f.payload.auth;
       const prof = typeof f.payload.profiles === "number" && f.payload.profiles > 1 ? f.payload.profiles : undefined;
-      if (p.apps.some((a) => a.name.toLowerCase() === name.toLowerCase() && a.type === type)) continue;
+      const existingApp = p.apps.find((a) => a.name.toLowerCase() === name.toLowerCase() && a.type === type);
+      if (existingApp) {
+        if (auth && prof && (existingApp.profiles ?? 1) < prof) existingApp.profiles = prof;
+        continue;
+      }
       added.push(
         newApp({
           qty,

@@ -129,10 +129,10 @@ export function ContextStep({ project, docs, setDocs, applied, setApplied, setPr
           {GROUPS.map((g) => {
             const list = open.filter((f) => f.kind === g.kind && (g.auth === undefined || !!f.payload.auth === g.auth));
             if (!list.length) return null;
-            const k = g.kind;
+            const total = g.kind === "app" ? list.reduce((n, f) => n + qtyOf(f), 0) : list.length;
             return (
               <div className="find-group" key={g.key}>
-                <h3>{g.label}</h3>
+                <h3>{g.label}{g.kind === "app" ? ` (${total})` : ""}</h3>
                 {list.map((f) => (
                   <div className="find" key={f.id}>
                     <label className="check">
