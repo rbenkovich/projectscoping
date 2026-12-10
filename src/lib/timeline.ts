@@ -62,11 +62,14 @@ export function defaultTimeline(project: Project, est: Estimate): Timeline {
 
   const totalFeat = features.reduce((s, f) => s + f.hours, 0) || 1;
   const foundHours = found.reduce((s, f) => s + f.hours, 0);
-  const foundLen = foundHours > 0 ? clamp(Math.round((buildLen * foundHours) / totalFeat) + 1, 1, buildLen) : 0;
+  const foundLen = foundHours > 0
+    ? (others.length === 0 ? buildLen : clamp(Math.round((buildLen * foundHours) / totalFeat) + 1, 1, buildLen))
+    : 0;
   if (foundLen > 0) {
     items.push({ id: "foundation", label: "Foundation and connected systems", note: "Install the product and connect each system so identity data flows in.", track: "build", start: s0, weeks: foundLen, hours: foundHours });
   }
 
+  const buildEnd = s0 + buildLen - 1;
   if (others.length) {
     const base = s0 + Math.max(0, Math.round(foundLen * 0.4));
     const raw = others.map((f) => Math.max(1, Math.round((f.hours / totalFeat) * buildLen * 1.4)));
@@ -77,23 +80,34 @@ export function defaultTimeline(project: Project, est: Estimate): Timeline {
       return { f, start, len: raw[i] };
     });
     const endRaw = Math.max(...placed.map((x) => x.start + x.len - 1));
-    const span = endRaw - base + 1;
-    const room = s0 + buildLen - base;
-    const k = span > room ? room / span : 1;
+    const span = Math.max(1, endRaw - base + 1);
+    const room = Math.max(1, s0 + buildLen - base);
+    const k = room / span;
+    let coveredEnd = foundLen > 0 ? s0 + foundLen - 1 : s0 - 1;
     placed.forEach(({ f, start, len }) => {
-      const st = base + Math.round((start - base) * k);
+      let st = base + Math.round((start - base) * k);
+      if (coveredEnd >= s0 && st > coveredEnd + 1) st = coveredEnd + 1;
       const ln = Math.max(1, Math.round(len * k));
-      const end = Math.min(s0 + buildLen - 1, st + ln - 1);
+      const endW = Math.min(buildEnd, st + ln - 1);
+      const finalStart = Math.min(st, endW);
+      const finalWeeks = Math.max(1, endW - finalStart + 1);
+      coveredEnd = Math.max(coveredEnd, finalStart + finalWeeks - 1);
       items.push({
         id: f.label,
         label: f.label.replace(" (foundation and advanced configuration)", ""),
         note: "",
         track: "build",
-        start: Math.min(st, end),
-        weeks: Math.max(1, end - Math.min(st, end) + 1),
+        start: finalStart,
+        weeks: finalWeeks,
         hours: f.hours,
       });
     });
+    const buildItems = items.filter((it) => it.track === "build");
+    if (buildItems.length) {
+      const latest = buildItems.reduce((a, b) => (a.start + a.weeks >= b.start + b.weeks ? a : b));
+      const latestEnd = latest.start + latest.weeks - 1;
+      if (latestEnd < buildEnd) latest.weeks += buildEnd - latestEnd;
+    }
   }
 
   let w = s0 + buildLen;

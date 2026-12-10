@@ -54,6 +54,47 @@ describe("timeline", () => {
     expect(weekDate("2027-01-04", 3)?.getDate()).toBe(18);
     expect(weekDate(undefined, 1)).toBeNull();
   });
+
+  it("never leaves an empty week gap between build and UAT/go-live on long or sparse-feature timelines", () => {
+    const checkNoGaps = (p: ReturnType<typeof newProject>) => {
+      const e = calculate(p);
+      const t = buildTimeline(p, e);
+      const delivery = t.items.filter((i) => i.id !== "pm");
+      for (let w = 1; w <= t.weeks; w++) {
+        const covered = delivery.some((i) => w >= i.start && w <= i.start + i.weeks - 1);
+        expect(covered, `week ${w} of ${t.weeks} has no delivery bar`).toBe(true);
+      }
+    };
+
+    // Large 11-app project with provisioning + certifications only (~50+ weeks)
+    const large = scoped(0, 11);
+    large.assumeDefaults = true;
+    large.apps[1].lcm = true;
+    large.apps[1].ar = false;
+    large.apps[1].certs = true;
+    checkNoGaps(large);
+
+    // With design weeks and multiple releases
+    for (const d of [0, 3]) {
+      for (const rel of [0, 1, 2, 3]) {
+        const p = scoped(d, 10);
+        p.assumeDefaults = true;
+        p.inputs[88] = rel;
+        checkNoGaps(p);
+      }
+    }
+
+    // Foundation-only scope (no extra features beyond source onboarding)
+    const foundOnly = newProject();
+    foundOnly.migration = false;
+    foundOnly.clientPm = true;
+    foundOnly.params.pace = "medium";
+    foundOnly.apps = [
+      newApp({ name: "HR", type: "Workday", auth: true, qty: 1 }),
+      newApp({ name: "App", type: "Web Services/REST/SaaS Connectivity", qty: 10 }),
+    ];
+    checkNoGaps(foundOnly);
+  });
 });
 
 describe("fixed price", () => {
