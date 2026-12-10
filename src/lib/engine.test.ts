@@ -41,7 +41,10 @@ function build(fx: any): Project {
   return p;
 }
 
-describe.each(fixtures as any[])("worksheet example: $name", (fx) => {
+// Worksheet Fast-pace examples follow the workbook throughput (hours per person); the studio adds implementers instead.
+const mediumFixtures = (fixtures as any[]).filter((f) => f.params?.pace !== "Fast");
+
+describe.each(mediumFixtures)("worksheet example: $name", (fx) => {
   const est = calculate(build(fx));
   const ex = fx.expected;
 
@@ -348,6 +351,29 @@ describe("currency by country", () => {
   });
 });
 
+describe("pace", () => {
+  it("fast adds implementers at standard hours each rather than making people work longer", () => {
+    const p = newProject();
+    p.migration = false;
+    p.clientPm = true;
+    p.assumeDefaults = true;
+    p.params.impCount = 2;
+    p.apps = [
+      newApp({ name: "HR", type: "Workday", auth: true, qty: 1 }),
+      newApp({ name: "AD", type: "Microsoft Active Directory", lcm: true, ar: true, qty: 6 }),
+    ];
+    const med = calculate(p);
+    const fast = calculate({ ...p, params: { ...p.params, pace: "fast" } });
+    const imp = (e: ReturnType<typeof calculate>) => e.roles.filter((r) => r.key === "imp" || r.key === "impo").reduce((n, r) => n + r.count, 0);
+    expect(imp(med)).toBe(2);
+    expect(imp(fast)).toBe(3);
+    expect(fast.roles.find((r) => r.key === "imp")!.perWeek).toBe(p.params.paceImpMed);
+    expect(fast.roles.find((r) => r.key === "sa")!.perWeek).toBe(p.params.paceSaMed);
+    expect(fast.hoursPerWeek).toBeGreaterThan(med.hoursPerWeek);
+    expect(fast.weeks).toBeLessThan(med.weeks);
+  });
+});
+
 describe("budgetary quote pdf", () => {
   it("builds a multi-section summary including customer and contacts", async () => {
     const p = newProject();
@@ -371,7 +397,7 @@ describe("budgetary quote pdf", () => {
   });
 });
 
-describe.each(fixtures as any[])("Step 3 check: $name", (fx) => {
+describe.each(mediumFixtures)("Step 3 check: $name", (fx) => {
   const x = fx.params;
   const check: Step3Check = {
     fileName: fx.name,

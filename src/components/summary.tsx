@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { regionName } from "../data/regions";
 import { DISCLAIMER, money, num } from "../lib/format";
+import { FAST_HEADCOUNT_FACTOR } from "../lib/engine";
 import type { Estimate, Project } from "../lib/model";
 import { partnerSummary } from "../lib/partner";
 import { FlagButtons } from "./flags";
@@ -253,8 +254,8 @@ export function SummaryView({ project, est: live, compact = false, dense = false
         <table className="tbl mini">
           <tbody>
             <tr><td>Additional Solution Architect hours (over 12 wks)</td><td className="r">{num(est.roles.find((r) => r.key === "asa")!.hours)}</td></tr>
-            <tr><td>Architect / implementer hrs per week - Fast</td><td className="r">{P.paceSaFast} / {P.paceImpFast}</td></tr>
-            <tr><td>Architect / implementer hrs per week - Medium</td><td className="r">{P.paceSaMed} / {P.paceImpMed}</td></tr>
+            <tr><td>Architect / implementer hrs per week (each person)</td><td className="r">{P.paceSaMed} / {P.paceImpMed}</td></tr>
+            <tr><td>Implementers at Fast pace</td><td className="r">{Math.ceil(P.impCount * FAST_HEADCOUNT_FACTOR)} (from {P.impCount})</td></tr>
           </tbody>
         </table>
       </Section>

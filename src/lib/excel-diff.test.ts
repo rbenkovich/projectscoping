@@ -56,7 +56,9 @@ describe.each([
   ["single toggles", toggles],
 ] as [string, any[]][])("workbook differential: $0", (_name, cases) => {
   cases.forEach(({ sc, ex }, i) => {
-    it(`scenario ${i}: ${sc.apps.length} apps, ${sc.migration ? "migration" : "standard"}`, () => {
+    // Fast pace deliberately differs from the workbook: it adds implementers at medium hours each
+    // instead of raising each person's weekly hours. Medium scenarios still match cell for cell.
+    it.skipIf(sc.params.pace === "Fast")(`scenario ${i}: ${sc.apps.length} apps, ${sc.migration ? "migration" : "standard"}`, () => {
       const before = mismatches.length;
       const est = calculate(build(sc));
       for (const [row, e] of Object.entries<any>(ex.E)) {

@@ -27,6 +27,8 @@ export const AUTH_CONFIG_ROW = 97;
 /** Fixed implementer hours, added after contingency, testing, overhead and the architect split so the total is exactly this. */
 export const AUTH_CONFIG_HOURS = 8;
 export const THIRD_TENANT_HOURS = 80;
+/** Fast pace adds implementers rather than asking each person to work longer hours (1.5x implementers, medium hours each). */
+export const FAST_HEADCOUNT_FACTOR = 1.5;
 /** Engine-only line for each identity profile beyond the first on an authoritative source. */
 export const PROFILE_ROW = 99;
 export const PROFILE_HOURS = 8;
@@ -203,9 +205,10 @@ export function calculate(project: Project): Estimate {
   const techHours = implHours + testingHours + overheadHours;
 
   const fast = P.pace === "fast";
-  const saPerWeek = fast ? P.paceSaFast : P.paceSaMed;
-  const impPerWeek = fast ? P.paceImpFast : P.paceImpMed;
-  const hoursPerWeek = saPerWeek * P.saCount + impPerWeek * P.impCount;
+  const saPerWeek = P.paceSaMed;
+  const impPerWeek = P.paceImpMed;
+  const impN = fast ? Math.ceil(P.impCount * FAST_HEADCOUNT_FACTOR) : P.impCount;
+  const hoursPerWeek = saPerWeek * P.saCount + impPerWeek * impN;
   const baseWeeks = hoursPerWeek > 0 ? roundUp(techHours / hoursPerWeek) : 0;
   const designWeeks = Math.max(0, P.designWeeks || 0);
   const weeks = baseWeeks + P.extraPmWeeks + designWeeks;
@@ -224,14 +227,14 @@ export function calculate(project: Project): Estimate {
   const rateFor = (k: RoleKey) => P.roleRates[k] ?? P.hourlyRate ?? defaultRate(k);
   const currency = locRate && !isConverted(P) ? locRate.currency : P.currency;
 
-  const denom = P.saCount + 2 * P.impCount;
+  const denom = P.saCount + 2 * impN;
   const saImpl = denom > 0 ? roundUp(techHours * (P.saCount / denom)) : 0;
-  const impImpl = denom > 0 ? roundUp(techHours * ((2 * P.impCount) / denom)) : 0;
+  const impImpl = denom > 0 ? roundUp(techHours * ((2 * impN) / denom)) : 0;
   const designSaHours = designWeeks * P.designSaHoursPerWeek;
   const addArchHours = weeks > 12 ? weeks * P.daHoursPerWeek : 0;
 
-  const offshore = Math.max(0, Math.min(P.impCount, Math.floor(P.offshoreImp ?? 0)));
-  const impOffHours = P.impCount > 0 ? roundUp((impImpl * offshore) / P.impCount) : 0;
+  const offshore = Math.max(0, Math.min(impN, Math.floor(P.offshoreImp ?? 0)));
+  const impOffHours = impN > 0 ? roundUp((impImpl * offshore) / impN) : 0;
   const impOnHours = impImpl - impOffHours;
 
   const mk = (key: RoleKey, count: number, perWeek: number, wk: number, hours: number, impHrs?: number, name?: string): RoleResult => {
@@ -243,7 +246,7 @@ export function calculate(project: Project): Estimate {
     mk("pl", 1, pmPerWeek, weeks, roundUp(pmPerWeek * weeks)),
     mk("sa", P.saCount, saPerWeek, weeks, saImpl + designSaHours, saImpl + designSaHours),
     mk("asa", addArchHours === 0 ? 0 : 1, 0, 0, addArchHours, addArchHours),
-    mk("imp", P.impCount - offshore, impPerWeek, weeks, impOnHours + authHours, impOnHours + authHours, offshore > 0 ? "Implementer (onshore)" : undefined),
+    mk("imp", impN - offshore, impPerWeek, weeks, impOnHours + authHours, impOnHours + authHours, offshore > 0 ? "Implementer (onshore)" : undefined),
     ...(offshore > 0 ? [mk("impo", offshore, impPerWeek, weeks, impOffHours, impOffHours)] : []),
     ...(project.thirdTenant ? [mk("ten", 1, 0, 0, THIRD_TENANT_HOURS, THIRD_TENANT_HOURS)] : []),
   ];

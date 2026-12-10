@@ -72,8 +72,6 @@ export function DeliveryStep({ project, est, set }: Props) {
           <summary>Advanced: pace throughput (tech hours per week)</summary>
           <div className="rates">
             {([
-              ["paceSaFast", "Architect - Fast"],
-              ["paceImpFast", "Implementer - Fast"],
               ["paceSaMed", "Architect - Medium"],
               ["paceImpMed", "Implementer - Medium"],
             ] as const).map(([k, label]) => (
