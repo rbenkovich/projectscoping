@@ -1,7 +1,7 @@
 import { getConnectors } from "./connectorstore";
 import { newApp } from "./defaults";
 import type { AppLine, Project } from "./model";
-import { listedApps, prepare, readStructure } from "./docread";
+import { listedApps, prepare, readStructure, sectionedLists } from "./docread";
 
 export const SAMPLE_PROMPTS = [
   "Provide an estimate for a massive rollout. Authoritative source is Workday. Provisioning to AWS, Azure, Google Workspace, SAP ERP, Salesforce, Zoom, and Slack. Include ServiceNow integration.",
@@ -36,11 +36,28 @@ const ALIASES: [RegExp, string, string][] = [
   [/\bzoom\b/i, "Zoom", "Zoom"],
   [/\bslack\b/i, "Slack", "Slack"],
   [/meditech/i, "MEDITECH", "MEDITECH"],
+  [/\bcerner\b/i, "Cerner Healthcare", "Cerner"],
+  [/\bsybase\b|\bsap\s+ase\b/i, "Sybase (SAP ASE)", "Sybase"],
+  [/\b(?:forms?\s+in\s+isc|isc\s+forms?|sailpoint\s+forms?|nelm|non[- ]employee\s+lifecycle\s+manager)\b/i, "NELM", "Forms in ISC"],
   [/\bepic\b/i, "Epic EMP", "Epic"],
   [/service\s?now/i, "ServiceNow", "ServiceNow"],
 ];
 
-const HR_SOURCES = new Set(["Workday", "SuccessFactors", "Oracle HCM Cloud", "SAP HR/HCM", "UKG Pro Core HCM", "Ceridian Dayforce HCM", "MEDITECH", "Oracle PeopleSoft HCM", "Oracle HRMS", "BambooHR"]);
+const DEFAULT_FALLBACK_CONNECTOR = "Web Services/REST/SaaS Connectivity";
+
+function guessConnector(name: string, desc = ""): { type: string; assumed: boolean } {
+  const combined = `${name} ${desc}`.trim();
+  const direct = systemsIn(name, false)[0] ?? systemsIn(combined, false)[0];
+  if (direct) return { type: direct.type, assumed: false };
+  if (/\b(?:exchange\s*365|exchange\s+online|o365|m365|office\s*365|microsoft\s*365)\b/i.test(combined)) return { type: "Microsoft Entra ID", assumed: true };
+  if (/\b(?:ms\s?sql|sql\s+server)\b/i.test(combined)) return { type: "Microsoft SQL Server", assumed: true };
+  if (/\b(?:oracle\s+db|oracle\s+database|postgres(?:ql)?|mysql|mariadb|jdbc|database|\bdb\b)\b/i.test(combined)) return { type: "JDBC", assumed: true };
+  if (/\bldap\b/i.test(combined)) return { type: "LDAP", assumed: true };
+  if (/\b(?:flat[- ]?file|delimited|csv|sftp)\b/i.test(combined)) return { type: "Delimited File/Flat File Generic", assumed: true };
+  return { type: DEFAULT_FALLBACK_CONNECTOR, assumed: true };
+}
+
+const HR_SOURCES = new Set(["Workday", "SuccessFactors", "Oracle HCM Cloud", "SAP HR/HCM", "UKG Pro Core HCM", "Ceridian Dayforce HCM", "MEDITECH", "Oracle PeopleSoft HCM", "Oracle HRMS", "BambooHR", "NELM"]);
 const NUM_WORDS: Record<string, number> = { one: 1, a: 1, an: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20 };
 const NUMTOK = "(\\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)";
 const NOUNS = "(?:domains?|forests?|instances?|tenants?|orgs?|organi[sz]ations?|accounts?|environments?|servers?|directories|installations?|deployments?|sources?|connectors?|connections?)";
@@ -222,6 +239,64 @@ export function detect(raw: string, source: string): Finding[] {
   let rest = text;
   const names = [...getConnectors().map((c) => c.name)].sort((a, b) => b.length - a.length);
   const seen = new Set<string>();
+  const usedIds = new Set<string>();
+  const handledLines = new Set<number>();
+
+  // Parse explicit HR Sources and Downstream Apps sections first so each line becomes its own item
+  // and indented sub-bullets under an HR source set its identity profile count.
+  const sections = sectionedLists(raw);
+  const blankLine = (lineIdx: number) => {
+    handledLines.add(lineIdx);
+    const start = offsets[lineIdx];
+    if (start === undefined) return;
+    const end = lineIdx + 1 < offsets.length ? offsets[lineIdx + 1] - 1 : rest.length;
+    if (end > start) rest = rest.slice(0, start) + " ".repeat(end - start) + rest.slice(end);
+  };
+  let perSourceProfiles = false;
+
+  for (const s of sections.sources) {
+    blankLine(s.line);
+    const { type, assumed } = guessConnector(s.name);
+    const id = usedIds.has(`app:${type}`) ? `app:src:${s.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}` : `app:${type}`;
+    usedIds.add(id);
+    seen.add(type);
+    const profiles = s.subItems.length >= 2 ? s.subItems.length : undefined;
+    if (profiles) perSourceProfiles = true;
+    const subNote = s.subItems.length > 0 ? ` (${s.subItems.length} identity profile${s.subItems.length === 1 ? "" : "s"}: ${s.subItems.join(", ")})` : "";
+    const detail = type === "NELM"
+      ? `Connector: NELM — Non-Employee Lifecycle Manager / Forms in ISC${subNote}`
+      : `${assumed ? "Assumed connector" : "Connector"}: ${type} (authoritative source${subNote ? `, ${subNote.slice(2, -1)}` : ""})`;
+    add({
+      id,
+      kind: "app",
+      label: s.name,
+      detail,
+      snippet: snip(text, offsets[s.line] ?? 0, s.name.length),
+      payload: { type, label: s.name, auth: true, qty: 1, distinct: true, ...(profiles ? { profiles } : {}) },
+    });
+  }
+
+  for (const a of sections.apps) {
+    blankLine(a.line);
+    const { type, assumed } = guessConnector(a.name, a.desc);
+    const slug = a.rawLine.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const id = !usedIds.has(`app:${type}`) ? `app:${type}` : `app:item:${slug}`;
+    usedIds.add(id);
+    seen.add(type);
+    const label = a.desc ? `${a.name} - ${a.desc}` : a.name;
+    const detail = assumed
+      ? `Assumed connector: ${type} (no exact match in the connector library; change on the Applications tab if needed)`
+      : `Connector: ${type}`;
+    add({
+      id,
+      kind: "app",
+      label,
+      detail,
+      snippet: snip(text, offsets[a.line] ?? 0, a.rawLine.length),
+      payload: { type, label, auth: false, qty: 1, distinct: true },
+    });
+  }
+
   const foundApp = (type: string, label: string, ms: RegExpMatchArray[]) => {
     if (seen.has(type) || ms.length === 0) return;
     seen.add(type);
@@ -277,7 +352,7 @@ export function detect(raw: string, source: string): Finding[] {
       : "Named in your document as the authoritative source. No connector matches this name, so choose one on the Applications tab";
     if (existing) {
       existing.payload.auth = true;
-      existing.detail = `${note}${Number(existing.payload.qty) > 1 ? `. Quantity ${existing.payload.qty}, as stated in your text` : ""}`;
+      if (!existing.payload.distinct) existing.detail = `${note}${Number(existing.payload.qty) > 1 ? `. Quantity ${existing.payload.qty}, as stated in your text` : ""}`;
       continue;
     }
     const at = text.slice(src.index, src.index + 1);
@@ -294,7 +369,7 @@ export function detect(raw: string, source: string): Finding[] {
   const authIds = new Set(authoritativeSources(text).map((a) => (a.type ? `app:${a.type}` : `app:named:${a.label.toLowerCase()}`)));
   if (authIds.size) {
     for (const f of out) {
-      if (f.kind === "app" && f.payload.auth && HR_SOURCES.has(String(f.payload.type)) && !authIds.has(f.id)) {
+      if (f.kind === "app" && f.payload.auth && !f.payload.distinct && HR_SOURCES.has(String(f.payload.type)) && !authIds.has(f.id)) {
         f.payload.auth = false;
         f.detail = "Named in your document, but another system is stated as the authoritative source, so this is added as an application to provision";
       }
@@ -396,7 +471,7 @@ export function detect(raw: string, source: string): Finding[] {
 
   const staff = /\b(?:permanent\s+employees?|employees?|staff|fte)\b/i;
   const contingent = /\b(?:contingent(?:\s+workers?)?|contractors?|non[- ]employees?|external\s+workers?|agency\s+temps?)\b/i;
-  if (out.some((f) => f.kind === "app" && f.payload.auth)) {
+  if (!perSourceProfiles && out.some((f) => f.kind === "app" && f.payload.auth)) {
     const populations = /(\w+|\d+)\s+(?:distinct\s+|separate\s+|different\s+)?(?:employment\s+|worker\s+|workforce\s+|identity\s+)?(?:pipelines|populations|profiles|worker\s+types|workforce\s+types)/i.exec(masked);
     const declaredPops = populations ? toNum(populations[1]) : NaN;
     for (const m of text.matchAll(/\b(?:permanent\s+employees?|employees?|staff|fte|contingent(?:\s+workers?)?|contractors?)\b/gi)) {
@@ -420,11 +495,26 @@ export function detect(raw: string, source: string): Finding[] {
     const f = find(re);
     if (f) add({ id: `feature:${key}`, kind: "feature", label, snippet: f.snippet, payload: { key } });
   };
-  feature("lcm", "Lifecycle management / provisioning", /provision|lifecycle|joiner|mover|leaver|\blcm\b/i);
+  feature("lcm", "Lifecycle management / provisioning", /provision|lifecycle|joiner|mover|leaver|\blcm\b|\blcs\b|attribute\s+sync/i);
   feature("pwd", "Password management", /password (management|reset|sync)|self[- ]service password|\bsspr\b/i);
   feature("ar", "Access request", /access request|request(ing)? access|request portal/i);
-  feature("certs", "Access certifications", /certification|attestation|access review|recertif/i);
+  feature("certs", "Access certifications", /certification|attestation|access\s+review|access\s+certs?|\bcerts\b|\buar\b|user\s+access\s+review|recertif/i);
   feature("sod", "Separation of duties", /\bsod\b|separation of duties|segregation of duties/i);
+
+  const lcsMatches = [...text.matchAll(/\b(\d{1,2})\s*(?:lcs|lifecycle\s+(?:states?|events?))\b/gi)];
+  if (lcsMatches.length > 0) {
+    const totalLcs = lcsMatches.reduce((sum, m) => sum + Number(m[1]), 0);
+    if (totalLcs > 0 && totalLcs <= 50) {
+      add({
+        id: "feature:lcs",
+        kind: "feature",
+        label: `${totalLcs} lifecycle states (LCS)`,
+        detail: `Sets Lifecycle Events to ${totalLcs} based on the states listed in your notes`,
+        snippet: snip(text, lcsMatches[0].index ?? 0, lcsMatches[0][0].length),
+        payload: { key: "lcs", count: totalLcs },
+      });
+    }
+  }
 
   const snow = find(/service[\s-]?now/i) ?? find(/\bSNOW\b/);
   if (snow) {
@@ -544,6 +634,28 @@ export function applyFindings(base: Project, chosen: Finding[]): { project: Proj
       notes.push(`${name} is named as the authoritative source. No connector in the library matches that name, so choose one on the Applications tab.`);
       continue;
     }
+    if (f.payload.distinct) {
+      const name = String(f.payload.label);
+      const auth = !!f.payload.auth;
+      const prof = typeof f.payload.profiles === "number" && f.payload.profiles > 1 ? f.payload.profiles : undefined;
+      if (p.apps.some((a) => a.name.toLowerCase() === name.toLowerCase() && a.type === type)) continue;
+      added.push(
+        newApp({
+          qty,
+          name,
+          type,
+          auth,
+          ...(prof ? { profiles: prof } : {}),
+          certs,
+          lcm: !auth && lcm,
+          pwd: !auth && pwd,
+          ar: !auth && ar,
+          sod: !auth && sod,
+          write: !auth && (lcm || pwd || ar) ? "Auto" : "NA",
+        }),
+      );
+      continue;
+    }
     if (existing.has(type)) {
       const cur = p.apps.find((a) => a.type === type);
       if (cur && f.payload.auth && !cur.auth) {
@@ -587,6 +699,13 @@ export function applyFindings(base: Project, chosen: Finding[]): { project: Proj
     const n = Number(profiles.payload.n ?? 2);
     for (const a of p.apps.filter((x) => x.auth)) if ((a.profiles ?? 1) < n) a.profiles = n;
     notes.push(`Authoritative sources were set to ${n} identity profiles (staff and contractors).`);
+  }
+  const lcs = chosen.find((f) => f.kind === "feature" && f.payload.key === "lcs");
+  if (lcs && Number(lcs.payload.count) > 0) {
+    const total = Number(lcs.payload.count);
+    const extraProfiles = p.apps.filter((a) => a.auth && a.qty > 0).reduce((s, a) => s + Math.max(0, (a.profiles ?? 1) - 1) * a.qty, 0);
+    p.inputs[53] = Math.max(0, total - extraProfiles * 2);
+    notes.push(`Lifecycle events (line 53) set to ${total} LCS based on your notes.`);
   }
 
   if (has("integration", "snowtkt")) p.inputs[35] = 1;

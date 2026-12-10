@@ -117,3 +117,97 @@ export function listedApps(raw: string): { name: string; text: string }[] {
   }
   return rows;
 }
+
+export interface SectionSourceItem {
+  name: string;
+  subItems: string[];
+  line: number;
+}
+
+export interface SectionAppItem {
+  name: string;
+  desc: string;
+  rawLine: string;
+  line: number;
+}
+
+const HR_HEADING = /^(?:hr\s+sources?(?:\s*(?:&|and)\s*identit(?:y|ies))?|authoritative\s+(?:hr\s+)?sources?|identity\s+sources?|hr\s+systems?|sources?\s+of\s+truth)\b/i;
+const APP_HEADING = /^(?:downstream|target|in[- ]?scope|connected|onboarded|priority|core|business)?\s*(?:applications?|apps?|systems?(?:\s+to\s+onboard)?)\b(?:\s*[:(\-\u2013\u2014].*)?$/i;
+const OTHER_HEADING = /^(?:functionality|capabilities|features?|requirements?|assumptions?|timeline|notes?|deliverables?|integrations?|out\s+of\s+scope|phase\s+\d|governance|provisioning|certifications?|access\s+cert)/i;
+const BULLET_LINE = /^(\s*)(?:[\u2022\u00b7\u25aa*\-\u2013\u2014]|\d{1,3}[.)])\s+(.+)$/;
+const NUM_ONLY_LINE = /^(\s*)\d{1,3}\s+([A-Za-z].+)$/;
+
+/**
+ * Parses structured free-text sections such as:
+ *   HR Sources & Identities
+ *   - SAP SuccessFactors
+ *     - Staff
+ *     - Students
+ *   Downstream Apps - 11 total
+ *   1. AD
+ *   2. Exchange365 - Main App
+ */
+export function sectionedLists(raw: string): { sources: SectionSourceItem[]; apps: SectionAppItem[] } {
+  const sources: SectionSourceItem[] = [];
+  const apps: SectionAppItem[] = [];
+  const lines = raw.replace(/\r/g, "").split("\n");
+  let mode: "none" | "hr" | "apps" = "none";
+  let hrIndent = -1;
+  let appIndent = -1;
+
+  for (let i = 0; i < lines.length; i++) {
+    const rawLine = lines[i].replace(/\u00a0/g, " ");
+    const trimmed = rawLine.trim();
+    if (!trimmed) continue;
+    if (/^[\s|+\-=_*~.:<>/\\^]{3,}$/.test(trimmed)) {
+      mode = "none";
+      continue;
+    }
+
+    const bullet = BULLET_LINE.exec(rawLine);
+    const numOnly = !bullet && mode === "apps" ? NUM_ONLY_LINE.exec(rawLine) : null;
+    const isItem = !!bullet || !!numOnly;
+
+    if (!isItem) {
+      if (HR_HEADING.test(trimmed)) {
+        mode = "hr";
+        hrIndent = -1;
+        continue;
+      }
+      if (APP_HEADING.test(trimmed) && trimmed.length <= 80 && !/[.;!?]$/.test(trimmed)) {
+        mode = "apps";
+        appIndent = -1;
+        continue;
+      }
+      if (OTHER_HEADING.test(trimmed) || (trimmed.length <= 50 && /^[A-Z][A-Za-z0-9\s&/()-]+:?$/.test(trimmed) && mode !== "none")) {
+        mode = "none";
+        continue;
+      }
+    }
+
+    if (mode === "hr" && bullet) {
+      const indent = bullet[1].length;
+      const text = bullet[2].trim();
+      if (hrIndent < 0 || indent <= hrIndent) {
+        hrIndent = hrIndent < 0 ? indent : Math.min(hrIndent, indent);
+        sources.push({ name: text, subItems: [], line: i });
+      } else if (sources.length > 0) {
+        sources[sources.length - 1].subItems.push(text);
+      }
+      continue;
+    }
+
+    if (mode === "apps" && isItem) {
+      const m = (bullet ?? numOnly)!;
+      const indent = m[1].length;
+      const text = m[2].trim();
+      if (appIndent < 0) appIndent = indent;
+      if (indent > appIndent) continue;
+      const split = /^(.+?)\s+(?:[-\u2013\u2014]|:)\s+(.+)$/.exec(text);
+      const name = (split ? split[1] : text).trim();
+      const desc = (split ? split[2] : "").trim();
+      if (name && name.length <= 80) apps.push({ name, desc, rawLine: text, line: i });
+    }
+  }
+  return { sources, apps };
+}

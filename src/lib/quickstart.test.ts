@@ -101,4 +101,77 @@ describe("application quantities from context", () => {
     expect(r.project.apps.find((x) => x.type === "Microsoft Active Directory")?.qty).toBe(5);
     expect(r.notes.some((n) => /raised from 1 to 5/.test(n))).toBe(true);
   });
+
+  it("parses structured free-text scope with HR profiles, Forms in ISC, 11 downstream apps, LCS counts, and certs/provisioning only", () => {
+    const notes = `-----------------------
+HR Sources & Identities
+- SAP SuccessFactors
+  - Staff (Clinical and Non-Clinical)
+  - Students
+- Forms in ISC
+  - Volunteers
+  - Contractors
+
+Downstream Apps - 11 total
+1. AD
+2. Exchange365 - Main App
+3. O365 - Disconnect Sessions App
+4. Cerner
+5. HMS
+6. Sybase
+7. MAQS
+8. Karisma
+9. Rhapsody
+10. HealthTrack
+11. Gallagher
+
+Functionality 
+- Provisioning
+  - Contractors - 2 LCS
+  - Staff - 5 LCS
+  - Students, Volunteers - 3 LCS
+  - Attribute Sync
+- Access Certs - currently manual
+  - Define a pilot UAR for phase 1
+-------------------`;
+    const findings = detect(notes, "notes");
+    expect(findings.some((f) => f.id === "app:other")).toBe(false);
+
+    const { project } = applyFindings(newProject(), findings);
+    const auths = project.apps.filter((a) => a.auth);
+    const targets = project.apps.filter((a) => !a.auth);
+
+    // Authoritative sources: SuccessFactors (2 profiles) + Forms in ISC (NELM, 2 profiles)
+    expect(auths).toHaveLength(2);
+    const sf = auths.find((a) => a.type === "SuccessFactors")!;
+    expect(sf.profiles).toBe(2);
+    const forms = auths.find((a) => a.type === "NELM")!;
+    expect(forms.name).toBe("Forms in ISC");
+    expect(forms.profiles).toBe(2);
+
+    // All 11 downstream apps onboarded with smart connector assumptions + Web Services fallback
+    expect(targets).toHaveLength(11);
+    expect(targets.find((a) => a.name === "AD")?.type).toBe("Microsoft Active Directory");
+    expect(targets.find((a) => a.name.startsWith("Exchange365"))?.type).toBe("Microsoft Entra ID");
+    expect(targets.find((a) => a.name.startsWith("O365"))?.type).toBe("Microsoft Entra ID");
+    expect(targets.find((a) => a.name === "Cerner")?.type).toBe("Cerner Healthcare");
+    expect(targets.find((a) => a.name === "Sybase")?.type).toBe("Sybase (SAP ASE)");
+    for (const unknown of ["HMS", "MAQS", "Karisma", "Rhapsody", "HealthTrack", "Gallagher"]) {
+      expect(targets.find((a) => a.name === unknown)?.type).toBe("Web Services/REST/SaaS Connectivity");
+    }
+
+    // Provisioning and Certifications only (no PWD, AR, or SOD)
+    for (const t of targets) {
+      expect(t.lcm).toBe(true);
+      expect(t.certs).toBe(true);
+      expect(t.write).toBe("Auto");
+      expect(t.pwd).toBe(false);
+      expect(t.ar).toBe(false);
+      expect(t.sod).toBe(false);
+    }
+
+    // 2 + 5 + 3 = 10 LCS total (engine adds extraProfiles * 2 on top of inputs[53])
+    const extraProfiles = auths.reduce((s, a) => s + Math.max(0, (a.profiles ?? 1) - 1), 0);
+    expect((project.inputs[53] ?? 0) + extraProfiles * 2).toBe(10);
+  });
 });
