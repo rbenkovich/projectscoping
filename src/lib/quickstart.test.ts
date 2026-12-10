@@ -141,13 +141,12 @@ Functionality
     const auths = project.apps.filter((a) => a.auth);
     const targets = project.apps.filter((a) => !a.auth);
 
-    // Authoritative sources: SuccessFactors (2 profiles) + Forms in ISC (NELM, 2 profiles)
-    expect(auths).toHaveLength(2);
+    // Authoritative source: SuccessFactors only (2 profiles); Forms in ISC goes to Workflows & Forms (line 79), NOT as an app
+    expect(auths).toHaveLength(1);
     const sf = auths.find((a) => a.type === "SuccessFactors")!;
     expect(sf.profiles).toBe(2);
-    const forms = auths.find((a) => a.type === "NELM")!;
-    expect(forms.name).toBe("Forms in ISC");
-    expect(forms.profiles).toBe(2);
+    expect(project.apps.some((a) => /forms|nelm/i.test(a.name) || a.type === "NELM")).toBe(false);
+    expect(project.inputs[79]).toBe(1);
 
     // All 11 downstream apps onboarded with smart connector assumptions + Web Services fallback
     expect(targets).toHaveLength(11);

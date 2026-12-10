@@ -38,7 +38,6 @@ const ALIASES: [RegExp, string, string][] = [
   [/meditech/i, "MEDITECH", "MEDITECH"],
   [/\bcerner\b/i, "Cerner Healthcare", "Cerner"],
   [/\bsybase\b|\bsap\s+ase\b/i, "Sybase (SAP ASE)", "Sybase"],
-  [/\b(?:forms?\s+in\s+isc|isc\s+forms?|sailpoint\s+forms?|nelm|non[- ]employee\s+lifecycle\s+manager)\b/i, "NELM", "Forms in ISC"],
   [/\bepic\b/i, "Epic EMP", "Epic"],
   [/service\s?now/i, "ServiceNow", "ServiceNow"],
 ];
@@ -254,8 +253,24 @@ export function detect(raw: string, source: string): Finding[] {
   };
   let perSourceProfiles = false;
 
+  const FORMS_RE = /\b(?:forms?\s+in\s+isc|isc\s+forms?|sailpoint\s+forms?)\b/i;
+  let formsDetected = false;
+
   for (const s of sections.sources) {
     blankLine(s.line);
+    if (FORMS_RE.test(s.name)) {
+      formsDetected = true;
+      const subNote = s.subItems.length > 0 ? ` for ${s.subItems.join(" and ")}` : "";
+      add({
+        id: "integration:forms",
+        kind: "integration",
+        label: `Forms in ISC${subNote}`,
+        detail: "Adds Medium Complexity Advanced Use Cases / Workflows & Forms (line 79) to the scope, not as an onboarded application",
+        snippet: snip(text, offsets[s.line] ?? 0, s.name.length),
+        payload: { key: "forms", count: 1 },
+      });
+      continue;
+    }
     const { type, assumed } = guessConnector(s.name);
     const id = usedIds.has(`app:${type}`) ? `app:src:${s.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}` : `app:${type}`;
     usedIds.add(id);
@@ -263,9 +278,7 @@ export function detect(raw: string, source: string): Finding[] {
     const profiles = s.subItems.length >= 2 ? s.subItems.length : undefined;
     if (profiles) perSourceProfiles = true;
     const subNote = s.subItems.length > 0 ? ` (${s.subItems.length} identity profile${s.subItems.length === 1 ? "" : "s"}: ${s.subItems.join(", ")})` : "";
-    const detail = type === "NELM"
-      ? `Connector: NELM — Non-Employee Lifecycle Manager / Forms in ISC${subNote}`
-      : `${assumed ? "Assumed connector" : "Connector"}: ${type} (authoritative source${subNote ? `, ${subNote.slice(2, -1)}` : ""})`;
+    const detail = `${assumed ? "Assumed connector" : "Connector"}: ${type} (authoritative source${subNote ? `, ${subNote.slice(2, -1)}` : ""})`;
     add({
       id,
       kind: "app",
@@ -428,7 +441,7 @@ export function detect(raw: string, source: string): Finding[] {
   const ADD_WORDS = /^(?:other|additional|more|further|extra|remaining)\b/i;
   const generic = new RegExp(`(?:^|[^\\w$.])${NUMTOK}\\s+((?:(?:other|additional|more|further|extra|remaining|priority|target|in[- ]scope|mvp|key|critical|core|saas|cloud|business|custom|downstream|connected|integrated|managed|onboarded|production|enterprise|legacy|on[- ]?prem(?:ise)?|lob|line[- ]of[- ]business|identity|iga|iam)\\s+){0,3})(?:applications?|apps|systems)\\b`, "gi");
   let additive = 0;
-  let scope = 0;
+  let scope = sections.declaredAppTotal;
   let genericAt: RegExpExecArray | null = null;
   for (let gm = generic.exec(masked); gm; gm = generic.exec(masked)) {
     const n = toNum(gm[1]);
@@ -440,16 +453,16 @@ export function detect(raw: string, source: string): Finding[] {
   const namedTargets = out.filter((f) => f.kind === "app" && !f.payload.auth).reduce((t, f) => t + Number(f.payload.qty ?? 1), 0);
   const scopeRest = Math.max(0, scope - namedTargets);
   const genericQty = additive + scopeRest;
-  if (genericQty > 0 && genericAt) {
+  if (genericQty > 0 && (genericAt || sections.declaredAppTotal > 0)) {
     add({
       id: "app:other",
       kind: "app",
       label: genericQty > 1 ? `${genericQty} x Other applications` : "Other application",
       detail: scope > 0 && additive === 0
-        ? `The document states ${scope} applications in scope and ${namedTargets} of them are named above, so the remaining ${scopeRest} are added without a connector type. Pick one after adding`
+        ? `The document states ${scope} applications in scope and ${namedTargets} of them are named above, so the remaining ${scopeRest} are added with Web Services as the assumed connector. Change if needed`
         : "Connector type not named. Pick one after adding. Check it does not repeat systems already listed above",
-      snippet: snip(text, genericAt.index, genericAt[0].length),
-      payload: { type: "", label: "Other applications", auth: false, qty: genericQty, generic: true },
+      snippet: genericAt ? snip(text, genericAt.index, genericAt[0].length) : snip(text, 0, Math.min(80, text.length)),
+      payload: { type: scope > 0 && additive === 0 && sections.declaredAppTotal > 0 ? DEFAULT_FALLBACK_CONNECTOR : "", label: "Other applications", auth: false, qty: genericQty, generic: true },
     });
   }
 
@@ -552,6 +565,19 @@ export function detect(raw: string, source: string): Finding[] {
   if (slack) add({ id: "integration:slack", kind: "integration", label: "Slack integration (access request approvals)", snippet: slack.snippet, payload: { key: "slack" } });
   const teams = find(/(ms|microsoft)? ?teams (integration|approvals?)/i);
   if (teams) add({ id: "integration:teams", kind: "integration", label: "Microsoft Teams integration", snippet: teams.snippet, payload: { key: "teams" } });
+  if (!formsDetected) {
+    const forms = find(FORMS_RE);
+    if (forms) {
+      add({
+        id: "integration:forms",
+        kind: "integration",
+        label: "Forms in ISC",
+        detail: "Adds Medium Complexity Advanced Use Cases / Workflows & Forms (line 79) to the scope, not as an onboarded application",
+        snippet: forms.snippet,
+        payload: { key: "forms", count: 1 },
+      });
+    }
+  }
 
   const disc = find(/(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:\w+\s+)?(?:disconnected|manual|non[- ]connected)\s+(?:app|application|system)/i);
   if (disc) {
@@ -610,8 +636,8 @@ export function applyFindings(base: Project, chosen: Finding[]): { project: Proj
       continue;
     }
     if (f.payload.generic) {
-      added.push(newApp({ qty, name: "Other applications", type: "", certs, lcm, pwd, ar, sod, write: lcm || pwd || ar ? "Auto" : "NA" }));
-      notes.push(`"${qty} other applications" were added without a connector type. Choose a connector on the Applications tab.`);
+      added.push(newApp({ qty, name: "Other applications", type: type || "", certs, lcm, pwd, ar, sod, write: lcm || pwd || ar ? "Auto" : "NA" }));
+      notes.push(type ? `"${qty} other applications" were added with ${type} as the assumed connector.` : `"${qty} other applications" were added without a connector type. Choose a connector on the Applications tab.`);
       continue;
     }
     if (f.payload.listed) {
@@ -712,6 +738,10 @@ export function applyFindings(base: Project, chosen: Finding[]): { project: Proj
   if (has("integration", "snowcat")) p.inputs[69] = 1;
   if (has("integration", "slack")) p.inputs[71] = 1;
   if (has("integration", "teams")) p.inputs[70] = 1;
+  if (has("integration", "forms")) {
+    p.inputs[79] = Math.max(p.inputs[79] ?? 0, 1);
+    notes.push("Forms in ISC was added under Advanced Use Cases / Workflows & Forms (line 79), not as an onboarded application.");
+  }
   const pace = chosen.find((f) => f.kind === "pace");
   if (pace) p.params.pace = pace.payload.pace as "fast" | "medium";
   if (has("migration")) p.migration = true;
